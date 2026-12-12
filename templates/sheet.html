@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>depthsmith: concepts</title>
+<!--
+  Copy to .depthsmith/sheet.html and edit SAMPLES below. Each sample runs live in its own frame;
+  scroll inside a frame to see its chapter. "Phone" shows the same sample at 375px.
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #f4f4f2; color: #16161a; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 32px; }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .lede { color: #5a5a63; margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px; }
+  .card { background: #fff; border: 1px solid #e3e3e0; border-radius: 14px; overflow: hidden; }
+  .card.pick { outline: 2px solid #3b5bdb; }
+  .meta { padding: 16px 18px; display: grid; gap: 6px; }
+  .meta h2 { font-size: 17px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+  .meta .badge { font-size: 12px; background: #e7ecff; color: #24399c; padding: 2px 8px; border-radius: 6px; }
+  .meta p { color: #4a4a52; }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; color: #5a5a63; }
+  .swatches span { display: inline-flex; align-items: center; gap: 4px; }
+  .swatches i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #0002; display: inline-block; }
+  .frame { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; background: #ddd; }
+  .frame iframe { position: absolute; top: 0; left: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; }
+  .frame.phone { aspect-ratio: auto; height: 560px; display: flex; justify-content: center; background: #ececea; }
+  .frame.phone iframe { position: static; width: 375px; height: 812px; transform: scale(0.68); transform-origin: top center; }
+  .actions { display: flex; gap: 8px; padding: 12px 18px 16px; }
+  .actions a, .actions button { font: inherit; font-size: 14px; padding: 8px 14px; min-height: 44px; border-radius: 8px;
+    border: 1px solid #d4d4d0; background: #fff; color: inherit; text-decoration: none; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Three concepts for <span id="product">the product</span></h1>
+<p class="lede">Each frame is the live sample. Scroll inside a frame to see its chapter.</p>
+<div class="grid" id="grid"></div>
+
+<script>
+// EDIT: one entry per sample. `pick: true` marks your recommendation.
+// palette: the concept's roles from references/palette.md, shown as swatches. Grey placeholders here on purpose.
+const PRODUCT = 'the product';
+const SAMPLES = [
+  { id: 'A', name: 'Concept name', idea: 'One sentence: product truth + metaphor.', path: 'samples/a.html',
+    palette: { ground: '#222222', paper: '#eeeeee', ink: '#111111', action: '#555555', object: '#999999' }, pick: true },
+  { id: 'B', name: 'Concept name', idea: 'One sentence.', path: 'samples/b.html',
+    palette: { ground: '#222222', paper: '#eeeeee', ink: '#111111', action: '#555555', object: '#999999' } },
+  { id: 'C', name: 'Concept name', idea: 'One sentence.', path: 'samples/c.html',
+    palette: { ground: '#222222', paper: '#eeeeee', ink: '#111111', action: '#555555', object: '#999999' } },
+];
+
+document.getElementById('product').textContent = PRODUCT;
+const grid = document.getElementById('grid');
+for (const s of SAMPLES) {
+  const card = document.createElement('article');
+  card.className = 'card' + (s.pick ? ' pick' : '');
+  card.innerHTML = `
+    <div class="frame"><iframe loading="lazy" title="Sample ${s.id}"></iframe></div>
+    <div class="meta">
+      <h2>${s.id}. <span class="name"></span>${s.pick ? '<span class="badge">Recommended</span>' : ''}</h2>
+      <p class="idea"></p>
+      <div class="swatches">${Object.entries(s.palette).map(([k, v]) => `<span><i style="background:${v}"></i>${k} ${v}</span>`).join('')}</div>
+    </div>
+    <div class="actions"><a target="_blank" rel="noopener">Open full size</a><button type="button">Phone view</button></div>`;
+  card.querySelector('.name').textContent = s.name;
+  card.querySelector('.idea').textContent = s.idea;
+  const frame = card.querySelector('.frame');
+  const iframe = card.querySelector('iframe');
+  iframe.src = s.path;
+  card.querySelector('a').href = s.path;
+  const fit = () => { if (!frame.classList.contains('phone')) iframe.style.transform = `scale(${frame.clientWidth / 1440})`; };
+  new ResizeObserver(fit).observe(frame);
+  card.querySelector('button').addEventListener('click', (e) => {
+    const phone = frame.classList.toggle('phone');
+    iframe.style.transform = phone ? '' : `scale(${frame.clientWidth / 1440})`;
+    e.target.textContent = phone ? 'Desktop view' : 'Phone view';
+  });
+  grid.appendChild(card);
+}
+</script>
+</body>
+</html>

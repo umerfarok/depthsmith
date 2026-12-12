@@ -1,0 +1,61 @@
+# Brief: <product>
+
+Fill every part from sources you read. Write "unknown" rather than guessing. See references/research.md.
+
+## The product
+
+- **In one sentence:**
+- **For whom:**
+- **The one action the page must get:**
+- **The one thing only it does:**
+
+## Truths with proof (8 to 12)
+
+| Truth | Proof (page, doc, price, feature flag, file) |
+| --- | --- |
+| | |
+
+## The product's world
+
+- **Verbs** (what it does):
+- **Nouns** (what it touches or produces):
+- **Process** (3 to 6 steps, first contact to outcome):
+  1.
+  2.
+  3.
+- **Numbers** (real limits, prices, counts, times):
+- **Constraints** (what it deliberately does not do, or limits):
+
+## Positioning (see references/copy.md)
+
+- **Alternatives** (what customers use instead, including doing nothing):
+- **Unique attributes:**
+- **Value** (outcomes):
+- **Best-fit customers:**
+- **Category:**
+- **Statement:** For <who> who <need>, <product> is the <category> that <value>, unlike <alternative>.
+- **Real proof available** (customers, numbers, demos, guarantees):
+
+## Brand
+
+- **Fixed:** logo (path), colours (hex), fonts, voice rules
+- **Open:** what the page may decide
+
+## Category
+
+| Site | Visual device | Story |
+| --- | --- | --- |
+| | | |
+
+**Shared clichés to avoid:**
+
+## Search
+
+- **Terms customers use** (5 to 10):
+- **Pages to link** (features, pricing, docs, contact):
+
+## Constraints for the build
+
+- **Stack:**
+- **Where the page lives** (route, repo, deploy):
+- **What the user asked for or rejected before:**

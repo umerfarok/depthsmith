@@ -1,0 +1,54 @@
+# Palette
+
+A palette for a 3D scroll page has roles, not just colours. Assign every colour a role, then measure.
+
+## Roles
+
+The variable is the CSS custom property in the samples and the flag `scripts/contrast.mjs` takes.
+
+| Role | Variable | What it is | Rule |
+| --- | --- | --- | --- |
+| Ground light | `--paper` | The light sections | Off-white or a soft tint; enough contrast with the dark ground that section changes read |
+| Ground dark | `--ground` | The dark sections | Near-black with the palette's temperature, never pure black |
+| Ink | `--ink` | Text on the light ground | 7:1 or more on `--paper` |
+| Light text | `--light` | Text on the dark ground | 7:1 or more on `--ground` |
+| Muted | `--muted` | Secondary text on light | 4.5:1 or more on `--paper` |
+| Muted dark | `--muted-dark` | Secondary text on dark | 4.5:1 or more on `--ground` |
+| Action | `--action` | Buttons, links, the continuity device if it is a mark, highlights | One colour; text on it 4.5:1 or more |
+| Object | `--object` | The 3D objects' main colour, icons, UI accents | If objects meet dark letters, light enough for 7:1 against them; far in hue from the action colour |
+
+A page may use only one ground. Leave out the roles it does not have.
+
+Two chromatic colours (action and object) plus neutrals is enough for almost any page. A third
+chromatic colour needs a reason.
+
+## Inventing the palette from the product
+
+Start from the concept's material and the product's world, not from a trend:
+
+- What is the metaphor made of? Glass, paper, thread, clay, light, metal: each has natural colours.
+- Is there a fixed brand colour? Give it the role it can carry (often the action or the accent) and check
+  it; if it fails a role, a neutral takes that role and the brand colour keeps the one it passes.
+- What temperature fits the product's promise? Calm and trustworthy, warm and human, sharp and technical.
+- What do competitors all use? Being the one page that is not the category's blue is worth a lot.
+
+Temper the neutrals toward the palette: a near-black and an off-white tinted with its hue feel more
+intentional than pure grey.
+
+## Measuring
+
+```bash
+node <skill>/scripts/contrast.mjs --ink <hex> --paper <hex> --ground <hex> --light <hex> \
+  --action <hex> --object <hex> --muted <hex> --muted-dark <hex>
+```
+
+It prints WCAG contrast for each role pair and the hue distance between the action and object colours. Fix
+any failing pair before the samples go to the user.
+
+For objects, measure the rendered pixels, not the base colour: lighting and glass change it. Sample the
+object body in a screenshot (median of its pixels) and compare that against the letters and the ground.
+
+## Choosing between palettes
+
+Never pick from swatches alone. Render the same page section in two or three palettes, put them side by
+side with the contrast numbers, recommend one with a reason, and let the user choose.

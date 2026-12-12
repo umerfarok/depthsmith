@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// depthsmith palette check: WCAG contrast for each role pair, and how far apart the action and object colours are.
+// Roles are the ones in references/palette.md. Give the pairs the page uses: --ink with --paper for light
+// sections, --light with --ground for dark ones, or both. Pairs with a missing role are skipped.
+// Usage: node contrast.mjs --ink <hex> --paper <hex> [--ground <hex>] [--light <hex>] [--muted <hex>]
+//          [--muted-dark <hex>] [--action <hex>] [--object <hex>] [--json]
+// Usage (dark-only page): node contrast.mjs --light <hex> --ground <hex> --muted-dark <hex> --action <hex> --object <hex>
+const args = process.argv.slice(2);
+const get = (k) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
+const roles = Object.fromEntries(['ink', 'paper', 'ground', 'light', 'muted', 'muted-dark', 'action', 'object'].map((k) => [k, get(k)]).filter(([, v]) => v));
+if (!(roles.ink && roles.paper) && !(roles.light && roles.ground)) {
+  console.error('Need a text and ground pair: --ink and --paper (light sections) or --light and --ground (dark). Optional: --ground --light --muted --muted-dark --action --object --json');
+  process.exit(1);
+}
+
+const hex = (h) => {
+  let s = h.replace('#', '').trim();
+  if (s.length === 3) s = [...s].map((c) => c + c).join('');
+  if (!/^[0-9a-f]{6}$/i.test(s)) throw new Error(`Not a hex colour: ${h}`);
+  return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
+};
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const lum = (h) => { const [r, g, b] = hex(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const oklab = (h) => {
+  const [r, g, b] = hex(h).map(lin);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+};
+const hue = (h) => { const [, a, b] = oklab(h); return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360; };
+
+const rows = [];
+const add = (label, a, b, need, note = '') => {
+  if (!roles[a] || !roles[b]) return;
+  const r = ratio(roles[a], roles[b]);
+  rows.push({ pair: label, a: roles[a], b: roles[b], ratio: +r.toFixed(2), need, pass: r >= need, note });
+};
+add('ink on paper', 'ink', 'paper', 7, 'body text');
+add('muted on paper', 'muted', 'paper', 4.5, 'secondary text');
+add('light on ground', 'light', 'ground', 7, 'text on dark');
+add('muted on ground', 'muted-dark', 'ground', 4.5, 'secondary text on dark');
+add('paper vs ground', 'paper', 'ground', 3, 'section change reads');
+add('action on paper', 'action', 'paper', 2.5, 'buttons and marks visible');
+add('action on ground', 'action', 'ground', 3, 'buttons and marks visible');
+add('object vs ink', 'object', 'ink', 7, 'objects beside dark letters');
+add('object vs paper', 'object', 'paper', 1.4, 'object edge needs rim or shadow below this');
+add('object vs ground', 'object', 'ground', 4.5, 'objects on dark');
+if (roles.action) {
+  const label = ['ink', 'ground', 'light'].filter((k) => roles[k]).map((k) => [k, ratio(roles[k], roles.action)]).sort((a, b) => b[1] - a[1])[0];
+  if (label) rows.push({ pair: `label (${label[0]}) on action`, a: roles[label[0]], b: roles.action, ratio: +label[1].toFixed(2), need: 4.5, pass: label[1] >= 4.5, note: 'button text' });
+}
+let distance = null;
+if (roles.action && roles.object) {
+  const d = Math.abs(hue(roles.action) - hue(roles.object));
+  const hd = Math.min(d, 360 - d);
+  const [l1, a1, b1] = oklab(roles.action); const [l2, a2, b2] = oklab(roles.object);
+  const de = Math.hypot(l1 - l2, a1 - a2, b1 - b2) * 100;
+  distance = { hueDegrees: +hd.toFixed(0), deltaE: +de.toFixed(1), pass: hd >= 60 };
+}
+
+if (args.includes('--json')) { console.log(JSON.stringify({ roles, rows, actionObject: distance }, null, 2)); process.exit(0); }
+const pad = (s, n) => String(s).padEnd(n);
+console.log(pad('pair', 26) + pad('ratio', 8) + pad('need', 6) + pad('', 6) + 'note');
+for (const r of rows) console.log(pad(r.pair, 26) + pad(r.ratio, 8) + pad(r.need, 6) + pad(r.pass ? 'ok' : 'FAIL', 6) + r.note);
+if (distance) console.log(`\naction vs object: ${distance.hueDegrees} degrees apart in hue, deltaE ${distance.deltaE} ${distance.pass ? 'ok' : 'FAIL (they may merge; aim for 60+ degrees)'}`);
+process.exit(rows.some((r) => !r.pass) || (distance && !distance.pass) ? 2 : 0);

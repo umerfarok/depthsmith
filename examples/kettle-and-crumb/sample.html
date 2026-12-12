@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Kettle &amp; Crumb: order bread tonight, collect from your shelf at 7:00</title>
+<meta name="description" content="Pre-order from our Lisbon bakery before 22:00. We bake only confirmed orders at dawn, and your bag waits on a numbered shelf at 7:00.">
+<!-- depthsmith sample B, "Shelf 23". See concepts.md. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Instrument+Sans:wght@400;600&display=swap">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  :root {
+    --ground: #0F1517;   /* pre-dawn, blue-green near-black */
+    --counter: #151D20;
+    --light: #F2EEE6;
+    --muted: #A7B1AE;
+    --action: #9CCBF2;   /* first light */
+    --object: #D9BC8F;   /* pale oak */
+    --paper: #EEE8DD;
+    --glow: #FFB25A;
+    --display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+    --body: 'Instrument Sans', system-ui, sans-serif;
+    --head: 64px;
+    --gutter: clamp(20px, 5vw, 64px);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ground); color: var(--light); font: 400 17px/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  a:focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
+
+  .top { position: fixed; inset: 0 0 auto 0; height: var(--head); z-index: 10; display: flex; align-items: center;
+         justify-content: space-between; padding: 0 var(--gutter); background: var(--ground);
+         border-bottom: 1px solid rgb(242 238 230 / 0.08); }
+  .brand { font: 800 24px/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
+  .code i { font-style: normal; }
+  .code { display: flex; align-items: center; gap: 10px; font: 600 12px/1 var(--body); letter-spacing: 0.08em;
+          text-transform: uppercase; color: var(--muted); }
+  .cells { display: flex; gap: 4px; }
+  .cells b { display: grid; place-items: center; width: 26px; height: 34px; border-radius: 4px; color: transparent;
+             border: 1px solid rgb(242 238 230 / 0.22); font: 800 22px/1 var(--display); transition: color .25s, border-color .25s, background .25s; }
+  .code { transition: opacity .3s; }
+  .code.landed { opacity: 0; }
+  .cells b.on { color: var(--ground); background: var(--action); border-color: var(--action); }
+
+  .action { display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 6px;
+            background: var(--action); color: var(--ground); text-decoration: none; font-weight: 600; }
+  .secondary { display: inline-flex; align-items: center; min-height: 52px; padding: 0 6px; color: var(--light);
+               text-underline-offset: 5px; font-weight: 600; }
+
+  /* Composition: zoom. Hero = words above, the whole wall below. Chapter = the wall rises, words sit on a counter. */
+  .world { position: relative; }
+  .stage { position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; z-index: 0; pointer-events: none; }
+  .opening { position: relative; z-index: 1; min-height: 100vh; padding: calc(var(--head) + 6vh) var(--gutter) 0;
+             display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .opening h1 { font: 800 clamp(46px, 6vw, 96px)/0.9 var(--display); text-transform: uppercase; letter-spacing: 0.005em; }
+  .opening h1 span { display: block; }
+  .opening h1 em { font-style: normal; color: var(--object); }
+  .opening .lede { margin: 20px 0 24px; max-width: 54ch; color: var(--muted); font-size: clamp(16px, 1.25vw, 19px); }
+  .proof { margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+  /* The chapter overlaps the opening by 40vh, so the counter arrives as the headline leaves: no empty screen between. */
+  .chapter { position: relative; z-index: 1; height: 300vh; margin-top: -40vh; }
+  .pin { position: sticky; top: 0; height: 100vh; }
+  .counter { position: absolute; inset: auto 0 0 0; height: 34vh; min-height: 240px; background: var(--counter);
+             border-top: 1px solid rgb(242 238 230 / 0.14); box-shadow: 0 -40px 80px rgb(0 0 0 / 0.45); }
+  .beats { position: relative; max-width: 1180px; height: 100%; margin: 0 auto; }
+  .beat { position: absolute; inset: 0 var(--gutter); display: grid; align-content: center; align-items: center;
+          grid-template-columns: minmax(150px, 230px) 1fr; gap: 0 48px; }
+  .beat .time { font: 800 clamp(56px, 6.4vw, 104px)/0.86 var(--display); color: var(--object); }
+  .beat h2 { font: 800 clamp(30px, 3.1vw, 48px)/1 var(--display); text-transform: uppercase; }
+  .beat p { color: var(--muted); max-width: 54ch; margin-top: 12px; }
+
+  .ending { position: relative; z-index: 1; min-height: 100vh; display: grid; align-content: center; justify-items: center;
+            text-align: center; padding: 12vh var(--gutter); background: var(--ground); }
+  .ticket { display: flex; align-items: center; gap: 14px; margin-bottom: 32px; font: 800 22px/1 var(--display);
+            text-transform: uppercase; letter-spacing: 0.06em; color: var(--object); }
+  .ticket .cells b { width: 44px; height: 58px; font-size: 38px; }
+  .ending h2 { font: 800 clamp(40px, 5.4vw, 84px)/0.92 var(--display); text-transform: uppercase; max-width: 15ch; }
+  .ending p { color: var(--muted); max-width: 44ch; margin: 20px 0 30px; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 24px; }
+
+  @media (max-width: 720px) {
+    .code i { display: none; }
+    .counter { height: 46vh; }
+    .beat { grid-template-columns: 1fr; }
+    .beat .time { font-size: 44px; margin-bottom: 8px; }
+    .beat p { font-size: 16px; }
+  }
+  .reduced .chapter { height: auto; margin-top: 0; }
+  .reduced .pin { position: relative; height: auto; padding-top: 62vh; }
+  .reduced .counter { position: relative; height: auto; }
+  .reduced .beat { position: relative; inset: auto; padding: 28px var(--gutter); opacity: 1 !important; align-content: start; }
+  .reduced .cells b { transition: none; }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Kettle &amp; Crumb</span>
+  <div class="code" aria-hidden="true"><span><i>Shelf </i>code</span><div class="cells"><b>4</b><b>1</b><b>7</b><b>2</b></div></div>
+</header>
+
+<main>
+  <div class="world">
+    <div class="stage" id="stage"></div>
+
+    <section class="opening" id="opening">
+      <h1><span>Order tonight.</span> <span>It's on your shelf <em>at 7:00.</em></span></h1>
+      <p class="lede">Choose from 38 breads and pastries before 22:00. We bake your order at dawn and it waits on your own
+        numbered shelf at seven. No queue, nothing sold out.</p>
+      <a class="action" href="#end">Order for tomorrow</a>
+      <p class="proof">2,100 regulars · baked only for confirmed orders</p>
+    </section>
+
+    <section class="chapter" id="chapter">
+      <div class="pin"><div class="counter"><div class="beats">
+        <div class="beat"><span class="time">22:00</span><div><h2>Choose tonight, pay in the app</h2>
+          <p>Browse 38 breads and pastries and this week's special before ten. Your order claims a numbered shelf and a 4-digit code.</p></div></div>
+        <div class="beat"><span class="time">04:30</span><div><h2>The ovens are lit for your order</h2>
+          <p>We bake only what was ordered, so every loaf already has a shelf and nothing goes in the bin. Empty shelves stay dark.</p></div></div>
+        <div class="beat"><span class="time">07:00</span><div><h2>Shelf 23. Code 4172. Done.</h2>
+          <p>Walk in at seven, find your shelf, match your code and take your bag. Want the same every weekday? Make it your usual.</p></div></div>
+      </div></div></div>
+    </section>
+  </div>
+
+  <section class="ending" id="end">
+    <div class="ticket" aria-hidden="true">Shelf 23 <div class="cells"><b>4</b><b>1</b><b>7</b><b>2</b></div></div>
+    <h2>Your bread can't sell out. It's already yours.</h2>
+    <p>Order before 22:00 for 7:00 tomorrow, or set up your usual and it's on your shelf every weekday.</p>
+    <div class="actions"><a class="action" href="#order">Order for tomorrow</a><a class="secondary" href="#usual">Set up your usual</a></div>
+  </section>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createEngine, range, lerp, ease } from '../../templates/blocks/engine.js';
+import { createStage } from '../../templates/blocks/stage.js';
+import { roundedBox } from '../../templates/blocks/shapes.js';
+
+const $ = (s) => document.querySelector(s);
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+await document.fonts.load("800 64px 'Big Shoulders Display'"); // the number plates are drawn with it
+
+const engine = createEngine();
+const stage = createStage($('#stage'), { fov: 30, exposure: 1.05, keyLight: 1.1 });
+stage.scene.environmentIntensity = 0.45; // night: let the shelf lights do the work
+const opening = engine.chapter($('#opening'), { start: 0, end: 0.4, reducedAt: 0 });
+const chapter = engine.chapter($('#chapter'));
+const ending = engine.chapter($('#end'), { start: 1, end: 1 });
+const beats = [...document.querySelectorAll('.beat')];
+const headCells = [...document.querySelectorAll('.top .cells b')];
+const ticketCells = [...document.querySelectorAll('.ticket .cells b')];
+
+// The hero object: the shelf wall. Pale oak boards, enamel plates, a light and a paper bag per ordered shelf.
+const CW = 1, CH = 0.8, D = 0.6, T = 0.07, TH = 0.1, MINE = 22; // shelf 23, counted from the top left
+const paper = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 });
+const band = new THREE.MeshStandardMaterial({ color: '#26343a', roughness: 0.7 });
+const crust = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55, map: (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#b8783a'; g.fillRect(0, 0, 64, 256);
+  g.strokeStyle = "#ecc17f"; g.lineWidth = 11; g.lineCap = 'round';
+  for (let y = 16; y < 240; y += 34) for (const x of [0, 64]) { g.beginPath(); g.moveTo(x - 16, y + 14); g.lineTo(x + 16, y - 14); g.stroke(); } // scores, on the side facing out (u = 0)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})() });
+const glowColor = new THREE.Color(css('--glow'));
+const wall = new THREE.Group();
+const spill = new THREE.PointLight(glowColor, 0, 0, 2); // the shelves' light falling on the oak
+spill.position.set(0, 0.4, 1.6);
+wall.add(spill);
+stage.scene.add(wall);
+const rng = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function canvasTexture(w, h, draw) {
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+// Oak grain: pale streaks drawn once, laid along each board's length.
+const grain = (turn) => {
+  const t = canvasTexture(256, 256, (g, w, h) => {
+    const r = rng(5);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) {
+      const x = r() * w;
+      g.strokeStyle = `rgba(110, 76, 36, ${0.05 + r() * 0.12})`; g.lineWidth = 0.6 + r() * 2.4;
+      g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (r() - 0.5) * 14, h / 3, x + (r() - 0.5) * 14, h * 0.66, x, h); g.stroke();
+    }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.center.set(0.5, 0.5); t.rotation = turn;
+  return t;
+};
+const oakAlong = new THREE.MeshStandardMaterial({ color: css('--object'), map: grain(0), roughness: 0.6 });
+const oakAcross = new THREE.MeshStandardMaterial({ color: css('--object'), map: grain(Math.PI / 2), roughness: 0.6 });
+
+// A paper bag: pinched flat at the top where it is folded shut, slightly crumpled, with the fold over the front.
+function bagGeometry() {
+  const g = new THREE.BoxGeometry(0.3, 0.46, 0.19, 6, 12, 4), pos = g.attributes.position, r = rng(3);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i), h = (y + 0.23) / 0.46, pinch = THREE.MathUtils.smoothstep(h, 0.62, 1);
+    pos.setXYZ(i, pos.getX(i) * (1 + pinch * 0.04) + (r() - 0.5) * 0.006, y, pos.getZ(i) * (1 - pinch * 0.82) + (r() - 0.5) * 0.008);
+  }
+  const lip = new THREE.BoxGeometry(0.31, 0.07, 0.014).rotateX(-0.35).translate(0, 0.2, 0.03);
+  const out = mergeGeometries([g, lip]);
+  out.computeVertexNormals();
+  return out;
+}
+
+const glowMap = canvasTexture(128, 128, (g) => {
+  const r = g.createRadialGradient(64, 100, 6, 64, 84, 96);
+  r.addColorStop(0, '#fff'); r.addColorStop(0.55, '#8a8a8a'); r.addColorStop(1, '#262626');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+});
+const haloMap = canvasTexture(128, 128, (g) => {
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, '#fff'); r.addColorStop(1, '#000');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+});
+const plate = (g, x, y, w, h, n, bg, fg) => {
+  g.fillStyle = bg; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h * 0.18); g.fill();
+  g.fillStyle = fg; g.font = `800 ${h * 0.8}px 'Big Shoulders Display'`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(String(n), x, y + h * 0.04);
+};
+
+let shelf = null;
+function build(cols, rows) {
+  wall.remove(spill);
+  wall.traverse((o) => { o.geometry?.dispose(); if (o.material?.map && o.material.map !== glowMap && o.material.map !== haloMap) o.material.map.dispose(); });
+  wall.clear();
+  wall.add(spill);
+  const W = cols * CW, H = rows * CH, FW = W + T, FH = H + TH, r = rng(11);
+  const uprights = [], shelves = [new THREE.BoxGeometry(FW, FH, 0.04).translate(0, 0, -D / 2 - 0.02)];
+  for (let i = 0; i <= cols; i++) uprights.push(new THREE.BoxGeometry(T, FH, D).translate(-W / 2 + i * CW, 0, 0));
+  for (let j = 0; j <= rows; j++) shelves.push(new THREE.BoxGeometry(FW, TH, D).translate(0, -H / 2 + j * CH, 0));
+  wall.add(new THREE.Mesh(mergeGeometries(uprights), oakAlong), new THREE.Mesh(mergeGeometries(shelves), oakAcross));
+
+  const cells = [];
+  for (let k = 0; k < cols * rows; k++) {
+    const x = -W / 2 + (k % cols + 0.5) * CW, y = H / 2 - (Math.floor(k / cols) + 0.5) * CH;
+    cells.push({ k, x, y, filled: k === MINE || r() < 0.6, rank: r() * 0.65, turn: (r() - 0.5) * 0.5, dx: (r() - 0.5) * 0.2, stick: r() < 0.5 });
+  }
+  const glows = new THREE.InstancedMesh(new THREE.PlaneGeometry(CW - T, CH - TH), new THREE.MeshBasicMaterial({ map: glowMap }), cells.length);
+  cells.forEach((c, i) => glows.setMatrixAt(i, new THREE.Matrix4().makeTranslation(c.x, c.y, -D / 2 + 0.003)));
+  wall.add(glows);
+
+  // Orders: tall paper bags (some with a loaf poking out) and flat pastry boxes, each with the bakery's band.
+  const filled = cells.filter((c) => c.filled);
+  const slots = { bag: 0, box: 0 };
+  filled.forEach((c) => { c.kind = c.k === MINE || r() < 0.62 ? 'bag' : 'box'; c.slot = slots[c.kind]++; });
+  const make = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); m.count = n; wall.add(m); return m; };
+  const items = {
+    bag: [make(bagGeometry(), paper, slots.bag)],
+    box: [make(mergeGeometries([roundedBox({ width: 0.5, height: 0.15, depth: 0.34, radius: 0.015, segments: 2 }).translate(0, -0.145, 0),
+      roundedBox({ width: 0.52, height: 0.05, depth: 0.36, radius: 0.015, segments: 2 }).translate(0, -0.06, 0)]), paper, slots.box),
+      make(new THREE.BoxGeometry(0.018, 0.212, 0.366).translate(0, -0.115, 0), band, slots.box)],
+  };
+  const sticks = make(new THREE.CapsuleGeometry(0.036, 0.44, 6, 12).scale(1.2, 1, 1), crust, slots.bag);
+  const whites = ['#f3eee5', '#ebe4d7', '#f7f4ee'].map((h) => new THREE.Color(h));
+  filled.forEach((c) => items[c.kind][0].setColorAt(c.slot, whites[c.k % 3]));
+
+  const k = 1600 / FW;
+  const plates = canvasTexture(1600, Math.round(FH * k), (g) => cells.forEach((c) =>
+    plate(g, (c.x + FW / 2) * k, (FH / 2 - (c.y - CH / 2)) * k, 0.22 * k, 0.075 * k, c.k + 1, '#e9e3d6', '#1b2022')));
+  const plateMesh = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH), new THREE.MeshStandardMaterial({ map: plates, transparent: true, roughness: 0.4 }));
+  plateMesh.position.z = D / 2 + 0.003;
+  const mine = cells[MINE];
+  const mineMap = canvasTexture(220, 75, (g, w, h) => plate(g, w / 2, h / 2, w, h, MINE + 1, css('--action'), css('--ground')));
+  const minePlate = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.075), new THREE.MeshBasicMaterial({ map: mineMap, transparent: true, toneMapped: false }));
+  minePlate.position.set(mine.x, mine.y - CH / 2, D / 2 + 0.006);
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(W * 2.4, H * 3), new THREE.MeshBasicMaterial({
+    map: haloMap, color: glowColor, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.position.z = -D / 2 - 0.8;
+  const sticker = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.075), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false,
+    map: canvasTexture(340, 150, (g, w, h) => plate(g, w / 2, h / 2, w, h, '4172', css('--action'), css('--ground'))) }));
+  sticker.matrixAutoUpdate = false;
+  wall.add(plateMesh, minePlate, halo, sticker);
+  shelf = { cols, rows, W, H, cells, filled, glows, items, sticks, minePlate, halo, mine, sticker };
+}
+
+// Framing: fit the wall into a band of the viewport. The camera looks straight down -z, so a point at
+// distance `dist` lands at NDC (0, ny) when the camera sits at target - ny * dist * tan(fov / 2).
+const frames = {};
+function fit(w, h, top, bottom, side) {
+  const vh = stage.size.height, tanH = Math.tan(THREE.MathUtils.degToRad(stage.camera.fov / 2));
+  const dist = Math.max(h / (((bottom - top) / vh) * 2 * tanH), w / (side * 2 * tanH * stage.camera.aspect));
+  return { dist, ny: 1 - (top + bottom) / vh };
+}
+function layout() {
+  const phone = innerWidth / innerHeight < 0.75;
+  const [cols, rows] = phone ? [5, 6] : [9, 5];
+  if (!shelf || shelf.cols !== cols) build(cols, rows);
+  const vh = innerHeight, head = 64;
+  const heroBottom = Math.min($('.proof').getBoundingClientRect().bottom + scrollY + vh * 0.04, vh * 0.62);
+  const counterTop = vh - $('.counter').offsetHeight;
+  const w = shelf.W + 0.4, h = shelf.H + 0.4;
+  frames.hero = fit(w, h, heroBottom, vh * 0.94, 0.82);
+  frames.wall = fit(w, h, head + vh * 0.04, counterTop - vh * 0.04, 0.94);
+  const zoomCols = phone ? 2.6 : 5.4;
+  const tanH = Math.tan(THREE.MathUtils.degToRad(stage.camera.fov / 2));
+  frames.zoom = { dist: Math.max(zoomCols / (2 * tanH * stage.camera.aspect), frames.wall.dist * 0.3), ny: frames.wall.ny };
+}
+new ResizeObserver(layout).observe(document.documentElement);
+document.fonts.ready.then(layout);
+layout();
+
+const tint = new THREE.Color();
+const stickAt = new THREE.Matrix4().compose(new THREE.Vector3(0.06, 0.21, 0.01), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1, 0, -0.36)), new THREE.Vector3(1, 1, 1));
+const stickerAt = new THREE.Matrix4().makeTranslation(0, -0.04, 0.1);
+const hidden = new THREE.Matrix4().makeScale(1e-3, 1e-3, 1e-3), m4b = new THREE.Matrix4();
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
+function pose({ out, p, time, reduced }) {
+  const { cells, filled, glows, items, sticks, minePlate, halo, mine, sticker } = shelf;
+  const claim = 0.4 + 0.6 * range(p, 0.04, 0.34);   // 22:00: orders claim shelves (some already have)
+  const bake = range(p, 0.38, 0.66);                  // 04:30: bags arrive, lights turn to oven amber
+  const zoom = ease.inOutCubic(range(p, 0.7, 0.95));  // 07:00: travel to shelf 23
+
+  cells.forEach((c, i) => {
+    let light = 0.05;
+    if (c.filled) light += range(claim, c.rank, c.rank + 0.35) * 0.3 + range(bake, c.rank, c.rank + 0.35) * 0.75;
+    light *= c.k === MINE ? 1 + zoom * 0.5 : 1 - zoom * 0.5;
+    glows.setColorAt(i, tint.copy(glowColor).multiplyScalar(light));
+  });
+  glows.instanceColor.needsUpdate = true;
+
+  filled.forEach((c) => {
+    const t = ease.outCubic(range(bake, c.rank, c.rank + 0.35));
+    v3.set(c.x + c.dx, c.y - CH / 2 + TH / 2 + 0.22 + (1 - t) * 0.3, (1 - t) * 1.8);
+    m4.compose(v3, q.setFromEuler(e3.set(0, c.turn, 0)), s3.setScalar(Math.max(0.001, t)));
+    for (const mesh of items[c.kind]) mesh.setMatrixAt(c.slot, m4);
+    if (c.kind === 'bag') sticks.setMatrixAt(c.slot, m4b.multiplyMatrices(m4, c.stick ? stickAt : hidden));
+    if (c === mine) sticker.matrix.multiplyMatrices(m4, stickerAt);
+  });
+  for (const mesh of [...items.bag, ...items.box, sticks]) mesh.instanceMatrix.needsUpdate = true;
+  minePlate.material.opacity = range(p, 0.04, 0.2);
+  sticker.material.opacity = range(p, 0.72, 0.85);
+  halo.material.opacity = 0.07 + bake * 0.1;
+  spill.intensity = 1.5 + claim * 2 + bake * 5 - zoom * 3;
+  spill.position.set(lerp(0, mine.x, zoom), lerp(0.4, mine.y - 0.15, zoom), 1.7);
+
+  const a = ease.inOutSine(out);
+  wall.rotation.set(0.04 * (1 - zoom), lerp(lerp(-0.3, -0.14, a), 0, zoom) + (reduced ? 0 : Math.sin(time * 0.35) * 0.01), 0);
+  wall.updateMatrixWorld();
+  let dist = lerp(frames.hero.dist, frames.wall.dist, a) * (1 - range(p, 0, 0.68) * 0.06);
+  let ny = lerp(frames.hero.ny, frames.wall.ny, a);
+  const target = new THREE.Vector3().lerp(wall.localToWorld(v3.set(mine.x, mine.y, 0)), zoom);
+  dist = lerp(dist, frames.zoom.dist, zoom); ny = lerp(ny, frames.zoom.ny, zoom);
+  const tanH = Math.tan(THREE.MathUtils.degToRad(stage.camera.fov / 2));
+  stage.camera.position.set(target.x, target.y - ny * dist * tanH, target.z + dist);
+}
+
+engine.onFrame(({ time, reduced }) => {
+  const p = chapter();
+  document.documentElement.classList.toggle('reduced', reduced);
+  pose({ out: opening(), p, time, reduced });
+  const windows = [[-1, 0.36], [0.36, 0.68], [0.68, 2]];
+  beats.forEach((el, i) => {
+    const [a, b] = windows[i];
+    const o = Math.min(range(p, a + 0.005, a + 0.045), 1 - range(p, b - 0.045, b - 0.005)); // one out, then the next in
+    el.style.opacity = reduced ? 1 : o;
+    el.style.transform = reduced ? '' : `translateY(${(1 - o) * 14}px)`;
+  });
+  const shown = (p > 0.06) + (p > 0.4) + (p > 0.72) + (ending() > 0.5);
+  headCells.forEach((el, i) => el.classList.toggle('on', i < Math.min(3, shown)));
+  $('.top .code').classList.toggle('landed', shown > 3); // the last digit lands in the final section
+  ticketCells.forEach((el, i) => el.classList.toggle('on', i < shown));
+  stage.render();
+});
+</script>
+</body>
+</html>

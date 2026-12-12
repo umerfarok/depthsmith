@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample: concept name</title>
+<link rel="icon" href="data:,">
+<!--
+  depthsmith sample scaffold. It is deliberately unstyled: grey, wireframe, no palette, no layout opinion.
+  Nothing here is a design. Every visual decision comes from the concept (references/concept.md):
+  the palette, the type, the composition, the hero object, the story and the continuity device.
+
+  Copy to .depthsmith/samples/<id>.html and replace every part marked CONCEPT.
+  Keep the engine rules: motion is a pure function of scroll (references/motion.md).
+  Serve with: node <skill>/scripts/serve.mjs .depthsmith   then open /samples/<id>.html
+-->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  /* CONCEPT: replace these with the concept's palette roles (references/palette.md) and type voice.
+     --paper is the light ground and --ground the dark one; add --ground and --light if the concept has dark
+     sections. The names match scripts/contrast.mjs, so the same values can be measured. */
+  :root {
+    --paper: #e9e9e9;
+    --ink: #1a1a1a;
+    --muted: #666;
+    --action: #1a1a1a;
+    --object: #9a9a9a;
+    --display: system-ui, sans-serif;
+    --body: system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font: 400 17px/1.6 var(--body); }
+  a { color: inherit; }
+  .action { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px;
+            border: 2px solid var(--action); color: var(--action); text-decoration: none; font-weight: 600; }
+  .placeholder-note { position: fixed; right: 12px; top: 12px; z-index: 20; font: 12px/1.4 monospace;
+                      background: #fff; border: 1px dashed #999; padding: 6px 8px; color: #555; }
+
+  /* CONCEPT: the composition is the concept's decision (split, centred, full-bleed object, type as object,
+     horizontal track, stacked cards...). This scaffold only provides a sticky stage and a pinned chapter. */
+  .world { position: relative; }
+  .stage { position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; z-index: 0; pointer-events: none; }
+  section { position: relative; z-index: 1; padding: 6vw; }
+  .opening { min-height: 100vh; display: grid; align-content: end; }
+  .opening h1 { font: 700 clamp(36px, 5vw, 72px)/1.05 var(--display); max-width: 14ch; }
+  .opening p { margin: 16px 0 24px; max-width: 40ch; color: var(--muted); }
+  .chapter { height: 300vh; padding: 0; }
+  .chapter .pin { position: sticky; top: 0; height: 100vh; display: grid; align-content: end; padding: 6vw; }
+  /* All beats share one grid cell, so the box is as tall as the longest beat at every width. */
+  .beats { display: grid; }
+  .beat { grid-area: 1 / 1; max-width: 46ch; }
+  .beat h2 { font: 700 clamp(26px, 3vw, 44px)/1.1 var(--display); }
+  .beat p { color: var(--muted); margin-top: 8px; }
+  .ending { min-height: 80vh; display: grid; align-content: center; }
+  .ending h2 { font: 700 clamp(32px, 4.5vw, 64px)/1.05 var(--display); margin-bottom: 24px; max-width: 16ch; }
+
+  /* Phones: the stage holds the top half and the words the bottom half, so no text rests under the object.
+     CONCEPT: decide the phone story (references/phones-a11y.md): a smaller live object, a still per chapter... */
+  @media (max-width: 767px) {
+    .stage { height: 50svh; margin-bottom: -50svh; }
+    .opening, .chapter .pin { min-height: 100svh; padding-top: 52svh; }
+  }
+  @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+    .stage { position: relative; margin-bottom: 0; }
+    .opening { min-height: 0; padding-top: 6vw; }
+    .chapter .pin { min-height: 0; padding-top: 6vw; }
+  }
+
+  /* Reduced motion: no pin, every beat in normal flow and readable. The script shows each chapter's final state. */
+  @media (prefers-reduced-motion: reduce) {
+    .chapter { height: auto; }
+    .chapter .pin { position: static; height: auto; }
+    .beats { gap: 32px; }
+    .beat { grid-area: auto; }
+  }
+</style>
+</head>
+<body>
+<p class="placeholder-note" aria-hidden="true">depthsmith scaffold: replace every CONCEPT part</p>
+
+<main>
+  <div class="world">
+    <div class="stage" id="stage"></div>
+
+    <!-- CONCEPT: the real headline, sentence and action from the brief (references/copy.md). -->
+    <section class="opening" id="opening">
+      <h1>Headline from the brief</h1>
+      <p>The value proposition in one sentence.</p>
+      <a class="action" href="#end">Primary action</a>
+    </section>
+
+    <!-- CONCEPT: one chapter of the story. One beat per product process step. -->
+    <section class="chapter" id="chapter">
+      <div class="pin"><div class="beats">
+        <div class="beat"><h2>Beat 1</h2><p>Process step 1, in the customer's words.</p></div>
+        <div class="beat"><h2>Beat 2</h2><p>Process step 2, with its proof.</p></div>
+        <div class="beat"><h2>Beat 3</h2><p>The outcome.</p></div>
+      </div></div>
+    </section>
+  </div>
+
+  <section class="ending" id="end">
+    <h2>The one action, restated</h2>
+    <a class="action" href="#">Primary action</a>
+  </section>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { createEngine, range } from '../blocks/engine.js';
+import { createStage } from '../blocks/stage.js';
+
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const engine = createEngine();
+const stage = createStage(document.getElementById('stage'));
+const opening = engine.chapter(document.getElementById('opening'), { start: 0, end: 0, reducedAt: 0 });
+const chapter = engine.chapter(document.getElementById('chapter'));
+const beats = [...document.querySelectorAll('.beat')];
+
+// CONCEPT: build the hero object from the concept's metaphor, with the blocks you need:
+//   blocks/shapes.js     extruded SVG marks, rounded boxes, tubes, lathed profiles
+//   blocks/materials.js  glass, satin, pearl, clay, metal, emissive, edges
+//   blocks/points.js     particles sampled from shapes, morphing on the GPU
+//   blocks/path-draw.js  an SVG path that follows layout anchors and draws by progress
+//   blocks/labels.js     HTML labels pinned to points on 3D objects
+// This grey wireframe cube is a placeholder that must not survive into a sample.
+function buildObject() {
+  const geometry = new THREE.BoxGeometry(1.4, 1.4, 1.4);
+  const object = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: css('--object') }));
+  stage.scene.add(object);
+  return object;
+}
+const object = buildObject();
+
+// CONCEPT: the object's state for the opening and the chapter, as a pure function of progress.
+function pose({ out, p }) {
+  object.rotation.set(0.4 + out * 0.3, p * Math.PI * 2, 0);
+  const phone = stage.size.width < 768;
+  object.scale.setScalar(phone ? 1 : 0.8);
+  object.position.y = phone ? 0 : 0.85 - out * 0.3;
+}
+
+engine.onFrame(({ reduced }) => {
+  const p = chapter();
+  pose({ out: opening(), p });
+  // Each beat owns an equal share of the chapter and is fully readable through it; it fades out just
+  // before its share ends and the next fades in just after, so two beats never overlap.
+  const n = beats.length;
+  const fade = 0.06;
+  beats.forEach((el, i) => {
+    const a = i / n;
+    const b = (i + 1) / n;
+    const fadeIn = i === 0 ? 1 : range(p, a, a + fade);
+    const fadeOut = i === n - 1 ? 1 : 1 - range(p, b - fade, b);
+    el.style.opacity = reduced ? 1 : Math.min(fadeIn, fadeOut);
+  });
+  stage.render();
+});
+</script>
+</body>
+</html>
