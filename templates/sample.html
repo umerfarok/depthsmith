@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sample: concept name</title>
+<!-- CONCEPT: what the product does, for whom, in about 70 to 155 characters (references/seo.md). -->
+<meta name="description" content="CONCEPT: what the product does and for whom, in the customer's words, in about 70 to 155 characters.">
 <link rel="icon" href="data:,">
 <!--
   depthsmith sample scaffold. It is deliberately unstyled: grey, wireframe, no palette, no layout opinion.
@@ -32,6 +34,7 @@
     --object: #9a9a9a;
     --display: system-ui, sans-serif;
     --body: system-ui, sans-serif;
+    --scrim: var(--paper);   /* behind the words on phones: the ground they sit on (--ground on a dark page) */
   }
   * { box-sizing: border-box; margin: 0; }
   body { background: var(--paper); color: var(--ink); font: 400 17px/1.6 var(--body); }
@@ -43,10 +46,12 @@
 
   /* CONCEPT: the composition is the concept's decision (split, centred, full-bleed object, type as object,
      horizontal track, stacked cards...). This scaffold only provides a sticky stage and a pinned chapter. */
+  /* The stage keeps its height in the flow and the opening is pulled up over it, so the stage stays pinned
+     exactly as long as .world lasts and scrolls away with the chapter's end, never over the ending. */
   .world { position: relative; }
-  .stage { position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; z-index: 0; pointer-events: none; }
+  .stage { position: sticky; top: 0; height: 100vh; z-index: 0; pointer-events: none; }
   section { position: relative; z-index: 1; padding: 6vw; }
-  .opening { min-height: 100vh; display: grid; align-content: end; }
+  .opening { min-height: 100vh; margin-top: -100vh; display: grid; align-content: end; }
   .words { display: grid; }
   .opening h1 { font: 700 clamp(36px, 5vw, 72px)/1.05 var(--display); max-width: 14ch; }
   .opening p { margin: 16px 0 24px; max-width: 40ch; color: var(--muted); }
@@ -63,24 +68,28 @@
   /* Phones: the stage holds the top half and the words the bottom half, so no text rests under the object.
      CONCEPT: decide the phone story (references/phones-a11y.md): a smaller live object, a still per chapter... */
   @media (max-width: 767px) {
-    .stage { height: 50svh; margin-bottom: -50svh; }
+    .stage { height: 50svh; }
+    .opening { margin-top: -50svh; }
     .opening, .chapter .pin { min-height: 100svh; padding-top: 52svh; }
     /* On their way out the words scroll up through the object. A scrim in the ground colour keeps them
        readable as they cross it; at rest it matches the ground and shows nothing. */
-    .words, .beat { border-radius: 12px; background: var(--paper); box-shadow: 0 0 20px 16px var(--paper); }
-  }
-  @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-    .stage { position: relative; margin-bottom: 0; }
-    .opening { min-height: 0; padding-top: 6vw; }
-    .chapter .pin { min-height: 0; padding-top: 6vw; }
+    .words, .beat { border-radius: 12px; background: var(--scrim); box-shadow: 0 0 20px 16px var(--scrim); }
   }
 
-  /* Reduced motion: no pin, every beat in normal flow and readable. The script shows each chapter's final state. */
+  /* Reduced motion, every width: nothing is pinned. The opening's words come first, then the object as a
+     still picture in its resting pose (each chapter's reducedAt), then every beat in normal flow. */
   @media (prefers-reduced-motion: reduce) {
-    .chapter { height: auto; }
-    .chapter .pin { position: static; height: auto; }
+    .world { display: flex; flex-direction: column; }
+    .opening { order: 0; min-height: 0; margin-top: 0; padding-top: 12vh; }
+    .stage { order: 1; position: relative; height: 60vh; }
+    .chapter { order: 2; height: auto; }
+    .chapter .pin { position: static; height: auto; min-height: 0; padding-top: 6vw; }
     .beats { gap: 32px; }
     .beat { grid-area: auto; }
+  }
+  @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+    .opening { padding-top: 18vw; }
+    .stage { height: 50svh; }
   }
 </style>
 </head>

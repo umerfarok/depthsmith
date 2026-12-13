@@ -23,7 +23,7 @@ depthsmith works the other way round:
 2. **Invent three concepts that differ in kind.** Each is a metaphor taken from the product, a 3D motif and
    a scroll story that walks through what the product really does.
 3. **Build a minimal sample of each:** one hero object, one scroll chapter, the real words, the palette. It
-   takes minutes, runs in a browser, and is enough to choose by.
+   is small (300 to 450 lines), runs in a browser, and is enough to choose by.
 4. **Blend the chosen sample into the full page** in the project's own stack. Every section carries a
    product truth, one continuity device runs from the first screen to the last, and search engines and
    assistants can read every word.
@@ -42,6 +42,8 @@ a scroll-drawn path or a particle morph is used only when the concept calls for 
   `node <skill>/scripts/shoot.mjs`, which takes headless screenshots at any width and scroll position.
 - Where it says "an independent reviewer", use a subagent, a second agent session, or at least a fresh
   context that has not seen your reasoning.
+- In PowerShell, quote any argument that contains `#` (`--ink "#14231b"`, `--at '0,#chapter:0.5'`): an
+  unquoted `#` starts a comment and silently drops the rest of the command.
 
 ## The run
 
@@ -78,7 +80,8 @@ Follow `references/concept.md`. Each concept is:
 
 There is no house style. `concept.md` has catalogues of mechanisms (compositions, story structures, motif
 techniques, grounds, type voices), and the three concepts may share at most two of them. Pass its variety
-guard: the thumbnail test, the project history in `.depthsmith/history.md`, and one bold option. If a
+guard: one line per first screen (the pixel thumbnail test comes with the samples), the histories in
+`.depthsmith/history.md` and `~/.depthsmith/history.md`, your own habits, and one bold option. If a
 competitor could use a concept unchanged, it is not invented yet.
 
 ### 3. Build minimal samples, then let the user pick
@@ -93,7 +96,8 @@ Follow `references/samples.md`:
 3. Serve them with `node <skill>/scripts/serve.mjs .depthsmith`. Check each at 1440px and 375px, forwards
    and backwards, and after a reload mid-chapter. Fix anything broken before showing.
 4. Fill `templates/sheet.html` as `.depthsmith/sheet.html` to show the three side by side, with the contrast
-   table from `node <skill>/scripts/contrast.mjs`.
+   table from `node <skill>/scripts/contrast.mjs`. Its strip of 200px first screens is the thumbnail test:
+   if two look alike, replace one concept before showing anything.
 5. Show the user the sheet or screenshots, one plain line per concept, your recommendation and its reason.
    Ask one question: which one, or which mix ("A's object with B's palette").
 
@@ -157,8 +161,8 @@ Learned on real builds, from measured failures:
 - **The continuity device must arrive somewhere.** One that stops mid-page reads as a bug.
 - **Phones get the story, not a hole.** Where the desktop has a 3D stage, the phone has a still from the
   same scene, sized so no empty gap is left.
-- **Colour is chosen from rendered options,** never from one swatch: render two or three palettes, measure
-  them, then pick.
+- **Colour is chosen from rendered options,** never from one swatch. The three samples are the first
+  options; a later change is rendered as two or three palettes side by side, measured, then picked.
 - **Measure, then claim.** Contrast, frame timing, target sizes, overflow and Lighthouse scores are measured,
   not estimated.
 
@@ -183,6 +187,7 @@ Learned on real builds, from measured failures:
 | `templates/sheet.html` | Side-by-side comparison of the samples |
 | `templates/blocks/*.js` | Building blocks: engine, stage, materials, shapes, path drawing, particles, 3D-pinned labels, stills |
 | `scripts/serve.mjs` | Tiny static server |
-| `scripts/shoot.mjs` | Headless screenshots at any width and scroll position |
+| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress; audit; rendered-colour sampling |
 | `scripts/contrast.mjs` | Contrast table for a palette |
 | `scripts/audit.js` | In-page audit to paste or inject |
+| `examples/` | Three samples made by following the skill, with their concepts: read them for the level of finish, never to copy a look |

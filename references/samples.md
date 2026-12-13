@@ -5,9 +5,10 @@ the hero object and one scroll chapter with the real words. Nothing else.
 
 ## Budget
 
-- One sample: about 10 to 20 minutes of work, about 300 to 450 lines.
-- All three: under an hour. If a sample takes longer, the concept is too complicated for its value; simplify
-  it rather than polishing it.
+- One sample: about 300 to 450 lines and a few shoot-and-fix rounds. Most of the time goes into fitting the
+  composition to a desktop and a phone, not into the object.
+- If a sample needs more than about five rounds, the concept is too complicated for its value; simplify it
+  rather than polishing it.
 
 ## How to build one
 
@@ -22,8 +23,11 @@ the hero object and one scroll chapter with the real words. Nothing else.
    - the chapter: its beats' copy and `pose({ out, p })`, the function that sets the object's state from the
      hero's exit progress `out` and the chapter's progress `p`, each 0 to 1;
    - optionally the continuity device with `blocks/path-draw.js`.
-4. Keep the scaffold's engine: progress is a pure function of scroll, reduced motion renders the end state,
-   the canvas is `aria-hidden`.
+4. Keep the scaffold's engine: progress is a pure function of scroll, reduced motion renders each chapter's
+   resting state (`reducedAt`) with nothing pinned, the canvas is `aria-hidden`.
+5. Samples keep the live scene on phones, in the scaffold's half-height stage with the words below it. Stills
+   for phones come in the blend (`phones-a11y.md`); a sample only has to show that the concept survives a
+   narrow screen.
 
 ## Look before showing
 
@@ -40,10 +44,20 @@ Then in the browser at `http://127.0.0.1:4477/samples/a.html`:
 - reload mid-chapter: it shows the right state;
 - the console has no errors.
 
-Take one screenshot at rest and one mid-chapter for each sample.
+Without a browser tool, `shoot.mjs` does the same walk and keeps each page's shots in its own folder:
 
-Then run the thumbnail test from `concept.md`: the three first screens side by side at 200px wide must look
-like three different pages. If two look alike, replace one concept before showing anything.
+```bash
+node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/samples/a.html --widths 1440,375 --at 0,#chapter:0.5,#chapter:1 --audit
+node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/samples/a.html --widths 375 --height 667 --at 0,#chapter:0.5
+node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/samples/a.html --widths 1440,375 --reduced-motion
+```
+
+`#chapter:0.5` is halfway through the pinned section with id `chapter`. In PowerShell, quote any argument
+with a `#` in it (`--at '0,#chapter:0.5'`): an unquoted `#` starts a comment.
+
+Then run the thumbnail test from `concept.md`. The comparison sheet below opens with a strip of the three
+first screens at 200px wide: they must look like three different pages. If two look alike, replace one
+concept before showing anything.
 
 ## The comparison sheet
 

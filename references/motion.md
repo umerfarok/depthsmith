@@ -43,6 +43,15 @@ A pinned chapter is a tall section with a `position: sticky` stage inside:
 Use CSS sticky, not JavaScript pinning. The chapter's progress runs while the stage stays put. Keep pins
 short: about 2 to 3 viewport heights. A long pin with nothing changing feels broken.
 
+When one stage serves several sections (the hero and a chapter, as in the scaffold), put it first in a
+wrapper with them, keep its height in the flow and pull the first section up over it with a negative
+`margin-top`. Then the stage stays pinned exactly as long as the wrapper lasts. A negative `margin-bottom` on
+the stage looks the same at first, but it lets the stage stay pinned a full viewport past the wrapper, over
+whatever section comes next.
+
+Under reduced motion nothing is pinned: release the stage into the flow, as a still picture between the
+words it belongs to (the scaffold puts it after the hero's words and before the beats).
+
 ## Hand-offs
 
 The next words should arrive while the last ones leave. Scroll through each boundary (hero to first chapter,

@@ -28,6 +28,14 @@
   .frame iframe { position: absolute; top: 0; left: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; }
   .frame.phone { aspect-ratio: auto; height: 560px; display: flex; justify-content: center; background: #ececea; }
   .frame.phone iframe { position: static; width: 375px; height: 812px; transform: scale(0.68); transform-origin: top center; }
+  .thumbs { margin-bottom: 28px; }
+  .thumbs h2 { font-size: 15px; font-weight: 600; }
+  .thumbs p { color: #5a5a63; margin-bottom: 10px; }
+  .strip { display: flex; gap: 16px; flex-wrap: wrap; }
+  .thumb { display: grid; gap: 4px; font-size: 13px; color: #5a5a63; }
+  .thumb div { position: relative; width: 200px; height: 125px; overflow: hidden; border-radius: 6px; background: #ddd; }
+  .thumb iframe { position: absolute; top: 0; left: 0; width: 1440px; height: 900px; border: 0; pointer-events: none;
+                  transform: scale(0.13889); transform-origin: 0 0; }
   .actions { display: flex; gap: 8px; padding: 12px 18px 16px; }
   .actions a, .actions button { font: inherit; font-size: 14px; padding: 8px 14px; min-height: 44px; border-radius: 8px;
     border: 1px solid #d4d4d0; background: #fff; color: inherit; text-decoration: none; cursor: pointer; }
@@ -36,6 +44,11 @@
 <body>
 <h1>Three concepts for <span id="product">the product</span></h1>
 <p class="lede">Each frame is the live sample. Scroll inside a frame to see its chapter.</p>
+<section class="thumbs" aria-labelledby="thumbs-title">
+  <h2 id="thumbs-title">Thumbnail test</h2>
+  <p>The three first screens at 200px wide. If two look alike, replace one concept, not its colours.</p>
+  <div class="strip" id="strip"></div>
+</section>
 <div class="grid" id="grid"></div>
 
 <script>
@@ -53,7 +66,14 @@ const SAMPLES = [
 
 document.getElementById('product').textContent = PRODUCT;
 const grid = document.getElementById('grid');
+const strip = document.getElementById('strip');
 for (const s of SAMPLES) {
+  const thumb = document.createElement('figure');
+  thumb.className = 'thumb';
+  thumb.innerHTML = `<div><iframe tabindex="-1" aria-hidden="true"></iframe></div><figcaption>${s.id}</figcaption>`;
+  thumb.querySelector('iframe').src = s.path;
+  strip.appendChild(thumb);
+
   const card = document.createElement('article');
   card.className = 'card' + (s.pick ? ' pick' : '');
   card.innerHTML = `

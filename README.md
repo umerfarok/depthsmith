@@ -48,8 +48,8 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    story ==> composition. A variety guard keeps the three different in kind: layout, story structure, 3D
    technique, ground and type voice. A competitor test throws out ideas any rival could use.
 3. **Minimal samples.** It builds one small HTML file per concept: the hero object, one scroll chapter, the
-   real headline and the palette. Each takes minutes. You compare them side by side on a desktop and a phone
-   frame, and pick one.
+   real headline and the palette. You compare them side by side on a desktop and a phone frame, with a
+   200px thumbnail strip that shows at a glance whether they are really different, and pick one.
 4. **Blend.** It writes the words first: the positioning, the message hierarchy, and a section for every
    question a visitor asks. Then it builds the full page in your stack (React, Next.js, Vue, Svelte, Astro or
    plain HTML), with one device that carries the eye from the first screen to the last action.
@@ -112,7 +112,7 @@ The agent runs research, shows you three samples, waits for your pick, then buil
 | `templates/sheet.html` | A comparison sheet for three samples, at desktop and phone widths |
 | `templates/blocks/` | Small ES modules: scroll engine, stage, materials, shapes (SVG extrusion and more), drawn paths, particle morphs, labels pinned to 3D points, stills for phones |
 | `scripts/serve.mjs` | A zero-dependency static server for samples |
-| `scripts/shoot.mjs` | Headless screenshots at any width and scroll position, plus the audit report |
+| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus the audit report and rendered-colour sampling |
 | `scripts/audit.js` | An in-page report: small targets, overflow, images, headings, SEO meta, JSON-LD, CLS, LCP |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, and how far apart the action and object colours are |
 | `examples/` | A building-blocks demo and example concepts and samples for fictional products |

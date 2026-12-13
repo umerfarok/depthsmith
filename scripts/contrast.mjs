@@ -5,8 +5,10 @@
 // Usage: node contrast.mjs --ink <hex> --paper <hex> [--ground <hex>] [--light <hex>] [--muted <hex>]
 //          [--muted-dark <hex>] [--action <hex>] [--action-ink <hex>] [--object <hex>] [--json]
 // --action-ink is the button label colour the page uses. Without it the best of ink, ground and light is shown.
-// "object vs ink" is advisory: it matters only where an object touches or crosses dark letters, so it is
-// printed as "check" and does not fail the run.
+// "object vs ink" and "object vs paper" are advisory, printed as "check" without failing the run: the first
+// matters only where an object touches dark letters, the second only if no shadow or rim draws the edge.
+// The leading # is optional. In PowerShell, quote any value that has one ("#14231b"): an unquoted # starts a
+// comment and drops the rest of the line.
 // Usage (dark-only page): node contrast.mjs --light <hex> --ground <hex> --muted-dark <hex> --action <hex> --object <hex>
 const args = process.argv.slice(2);
 const get = (k) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
@@ -33,6 +35,9 @@ const oklab = (h) => {
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 };
 const hue = (h) => { const [, a, b] = oklab(h); return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360; };
+const chroma = (h) => { const [, a, b] = oklab(h); return Math.hypot(a, b); };
+// Below this OKLab chroma a colour reads as a neutral, and its hue angle is noise.
+const NEUTRAL = 0.04;
 
 const rows = [];
 const add = (label, a, b, need, note = '', advisory = false) => {
@@ -48,7 +53,7 @@ add('paper vs ground', 'paper', 'ground', 3, 'section change reads');
 add('action on paper', 'action', 'paper', 2.5, 'buttons and marks visible');
 add('action on ground', 'action', 'ground', 3, 'buttons and marks visible');
 add('object vs ink', 'object', 'ink', 7, 'only where an object touches dark letters', true);
-add('object vs paper', 'object', 'paper', 1.4, 'object edge needs rim or shadow below this');
+add('object vs paper', 'object', 'paper', 1.4, 'below this the edge must come from a shadow or rim', true);
 add('object vs ground', 'object', 'ground', 4.5, 'objects on dark');
 if (roles.action) {
   const candidates = roles['action-ink'] ? ['action-ink'] : ['ink', 'ground', 'light'].filter((k) => roles[k]);
@@ -56,18 +61,28 @@ if (roles.action) {
   const note = roles['action-ink'] ? 'button text' : 'button text, best available; pass --action-ink to check yours';
   if (label) rows.push({ pair: `label (${label[0]}) on action`, a: roles[label[0]], b: roles.action, ratio: +label[1].toFixed(2), need: 4.5, pass: label[1] >= 4.5, note, advisory: false });
 }
+// Two chromatic colours must sit 60 degrees apart in hue. When either is a neutral its hue means nothing, so
+// the two must instead differ by deltaE (OKLab, x100) of 20 or more.
 let distance = null;
 if (roles.action && roles.object) {
-  const d = Math.abs(hue(roles.action) - hue(roles.object));
-  const hd = Math.min(d, 360 - d);
   const [l1, a1, b1] = oklab(roles.action); const [l2, a2, b2] = oklab(roles.object);
   const de = Math.hypot(l1 - l2, a1 - a2, b1 - b2) * 100;
-  distance = { hueDegrees: +hd.toFixed(0), deltaE: +de.toFixed(1), pass: hd >= 60 };
+  const neutral = Math.min(chroma(roles.action), chroma(roles.object)) < NEUTRAL;
+  const d = Math.abs(hue(roles.action) - hue(roles.object));
+  const hd = Math.min(d, 360 - d);
+  distance = neutral
+    ? { test: 'deltaE, one colour is neutral', hueDegrees: null, deltaE: +de.toFixed(1), pass: de >= 20 }
+    : { test: 'hue', hueDegrees: +hd.toFixed(0), deltaE: +de.toFixed(1), pass: hd >= 60 };
 }
+const failed = rows.some((r) => !r.pass && !r.advisory) || (distance && !distance.pass);
 
-if (args.includes('--json')) { console.log(JSON.stringify({ roles, rows, actionObject: distance }, null, 2)); process.exit(0); }
+if (args.includes('--json')) { console.log(JSON.stringify({ roles, rows, actionObject: distance }, null, 2)); process.exit(failed ? 2 : 0); }
 const pad = (s, n) => String(s).padEnd(n);
 console.log(pad('pair', 30) + pad('ratio', 8) + pad('need', 6) + pad('', 6) + 'note');
 for (const r of rows) console.log(pad(r.pair, 30) + pad(r.ratio, 8) + pad(r.need, 6) + pad(r.pass ? 'ok' : r.advisory ? 'check' : 'FAIL', 6) + r.note);
-if (distance) console.log(`\naction vs object: ${distance.hueDegrees} degrees apart in hue, deltaE ${distance.deltaE} ${distance.pass ? 'ok' : 'FAIL (they may merge; aim for 60+ degrees)'}`);
-process.exit(rows.some((r) => !r.pass && !r.advisory) || (distance && !distance.pass) ? 2 : 0);
+if (distance) {
+  console.log(distance.test === 'hue'
+    ? `\naction vs object: ${distance.hueDegrees} degrees apart in hue, deltaE ${distance.deltaE} ${distance.pass ? 'ok' : 'FAIL (they may merge; aim for 60+ degrees)'}`
+    : `\naction vs object: one is a neutral, so hue is not compared; deltaE ${distance.deltaE} ${distance.pass ? 'ok' : 'FAIL (they may merge; aim for 20+)'}`);
+}
+process.exit(failed ? 2 : 0);

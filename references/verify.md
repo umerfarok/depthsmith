@@ -15,7 +15,9 @@ server: dev mode hides real performance and some hydration bugs.
 3. **Phone 375 by 812, then 375 by 667.** Walk every section: stills in place of scenes, no empty gaps,
    nothing sideways, no object over the words at rest, and words still readable as they scroll past the
    object. The short phone is where a fixed-fraction layout puts the object over the headline.
-4. **Reduced motion.** Emulate `prefers-reduced-motion: reduce`: every chapter shows its final state.
+4. **Reduced motion.** Emulate `prefers-reduced-motion: reduce`: nothing is pinned, every chapter shows its
+   resting state (`reducedAt`: the final state, or the start for an exit chapter such as the hero), and every
+   beat that carries its own picture still shows it.
 5. **Console.** No errors or warnings from the page.
 
 No browser tool? Use `node <skill>/scripts/shoot.mjs <url> --widths 1440,375 --at 0,0.25,0.5,0.75,1 --audit`,

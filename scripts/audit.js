@@ -88,6 +88,15 @@
     seo: {
       title, titleLength: title.length,
       description, descriptionLength: description?.length ?? 0,
+      // Limits from references/seo.md: a title over about 60 characters and a description over about 155 are
+      // cut off in results; one under about 70 says too little.
+      problems: [
+        !title && 'no <title>',
+        title.length > 60 && `title is ${title.length} characters (about 60 at most)`,
+        !description && 'no meta description',
+        description && description.length > 155 && `description is ${description.length} characters (about 155 at most)`,
+        description && description.length < 70 && `description is ${description.length} characters (say more, 70 or more)`,
+      ].filter(Boolean),
       canonical: meta('link[rel="canonical"]', 'href'),
       lang: document.documentElement.lang || null,
       ogImage: meta('meta[property="og:image"]'),

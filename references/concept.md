@@ -110,17 +110,27 @@ more than two of: composition, story structure, motif technique, ground, type vo
 
 1. **Differ in kind.** Check the "no more than two shared" rule above. Count each concept's main choice in
    each column (its hero technique, its layout); a secondary motif does not count.
-2. **Thumbnail test.** Put the three samples' first screens side by side at 200px wide. If two look alike,
-   replace one concept, not its colours.
-3. **History.** Read `.depthsmith/history.md` if it exists (concepts already built in this project or this
-   workspace). Do not reuse a previous concept's composition and motif together. After the user picks, append
-   the chosen concept to the history.
+2. **Thumbnail test.** It needs pixels, so the real test runs in step 3: the comparison sheet opens with
+   the three first screens at 200px wide. If two look alike, replace one concept, not its colours. Here in
+   step 2, run the cheap version: write each first screen in one line (ground, where the object sits, how big
+   the type is) and compare the three lines.
+3. **History.** Read two files if they exist: `.depthsmith/history.md` in this project, and
+   `~/.depthsmith/history.md`, your history across every project. Do not reuse a previous concept's
+   composition and motif together, and do not repeat the ground, display face or action hue family of the
+   last two cross-project entries unless this product gives the reason. After the user picks, append one line
+   to both files:
+
+   ```
+   2026-12-13 · Ledgerline · The ruled line · split · primitive objects · light paper · Fraunces · action #1f6b47
+   ```
 4. **Bold option.** At least one concept is bolder than the user would have asked for. One may be the safe,
    clear option.
 5. **Your own habits.** Agents drift to the same picks whatever the product: a near-black ground, a condensed
    grotesk display face, a pale blue or orange button, warm glows in the dark. Each of these is allowed
    only when the product gives the reason (a bakery at dawn might; flour, paper and morning light might argue
-   for a light ground instead). Across the three concepts, at least one uses a light or colour-field ground,
+   for a light ground instead). The reason must come from the product (its customers' hours, its material,
+   its setting), not from the metaphor chosen to show it: "a departures board is dark by nature" is the
+   metaphor talking, and a light board works too. Across the three concepts, at least one uses a light or colour-field ground,
    no two share a display face, and no two share an action hue family. Blue is the usual trap: it is the
    complement of every warm object, so warm objects pull every concept towards a blue button. Pick the
    action from the product's world first (jam, a field, a signal lamp, a stamp's ink) and check its distance

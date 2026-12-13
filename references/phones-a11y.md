@@ -8,7 +8,10 @@ Most visitors arrive on a phone. They must get the same story, readable and fast
   unless a live scene measures smoothly on a real mid-range phone and the concept needs it.
 - Stills sit where the stage was and are sized for it, so no empty gap is left. Gaps where 3D used to be are
   the most common phone failure.
-- **Fit the object above the words you measured,** not into fixed fractions of the screen. The words' height
+- **Give the object its own box, or fit it above the words you measured.** The scaffold does the first: on
+  a phone the stage is the top half and the words are padded below it, so they can never rest under the
+  object. A full-height stage needs the second: fit the object above the words, not into fixed fractions of
+  the screen. The words' height
   changes with the phone's height and the font, so a fraction that clears them at 812px covers the headline
   at 667px. Read each section's text top (`offsetTop`) on load, on resize and after `document.fonts.ready`,
   and end the object's region there.
@@ -32,7 +35,10 @@ When `prefers-reduced-motion: reduce` is set:
   (the final state) by default and 0 for an exit chapter such as the hero's progress out of view;
 - no time-based motion, parallax or camera travel;
 - drawn paths are drawn whole;
-- stills replace live scenes on every screen size if the scene's point is motion.
+- stills replace live scenes on every screen size if the scene's point is motion;
+- a chapter whose middle beats each show something of their own (words landing on lines, a fold, a stamp)
+  gives each beat its own still beside its words, rendered from the scene at that beat's progress. One still
+  of the final state loses the middle of the story.
 
 The content and the story stay identical; only the movement goes.
 

@@ -47,10 +47,16 @@ It prints WCAG contrast for each role pair and the hue distance between the acti
 exits 2 if a pair fails. Fix any failing pair before the samples go to the user. "object vs ink" prints
 `check` instead of failing: it matters only where an object touches or crosses dark letters.
 
-For objects, measure the rendered pixels, not the base colour: lighting and glass change it. Sample the
-object body in a screenshot (median of its pixels) and compare that against the letters and the ground.
+For objects, measure the rendered pixels, not the base colour: lighting, tone mapping and glass change it.
+`node <skill>/scripts/shoot.mjs <url> --at 0 --sample x,y,w,h` prints the median colour of a box over the
+object body; run `contrast.mjs` again with that value as `--object`.
+
+In PowerShell, quote every value with a `#` (`--ink "#14231b"`) or leave the `#` out (`--ink 14231b`): an
+unquoted `#` starts a comment and the rest of the command is lost.
 
 ## Choosing between palettes
 
-Never pick from swatches alone. Render the same page section in two or three palettes, put them side by
-side with the contrast numbers, recommend one with a reason, and let the user choose.
+Never pick from swatches alone. In the samples step, the three samples are the palette options, each
+rendered with its own palette and its contrast table. When the user wants a different palette later, render
+the chosen page in two or three palettes, put them side by side with the contrast numbers, recommend one
+with a reason, and let the user choose.

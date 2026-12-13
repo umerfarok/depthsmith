@@ -12,6 +12,7 @@ export function createStage(container, {
   environment = true,
   environmentIntensity = 1,
   keyLight = 1.4,
+  shadows = false,
 } = {}) {
   if (!container) throw new Error('createStage: container not found');
 
@@ -20,6 +21,11 @@ export function createStage(container, {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = toneMapping;
   renderer.toneMappingExposure = exposure;
+  // Shadows ground a light object on a light ground, where its edge alone does not read (references/palette.md).
+  if (shadows) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  }
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
   canvas.style.cssText = 'display:block;width:100%;height:100%';
@@ -35,11 +41,19 @@ export function createStage(container, {
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = environmentIntensity;
   }
+  let key = null;
   if (keyLight) {
-    const key = new THREE.DirectionalLight(0xffffff, keyLight);
+    key = new THREE.DirectionalLight(0xffffff, keyLight);
     key.position.set(3, 4, 5);
+    if (shadows) {
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 20 });
+      key.shadow.bias = -0.0005;
+    }
     scene.add(key);
   }
+  if (shadows && !key) throw new Error('createStage: shadows need the key light');
 
   const size = { width: 1, height: 1 };
   const resize = () => {
@@ -64,6 +78,17 @@ export function createStage(container, {
     camera,
     canvas,
     size,
+    key,
+    // A floor that shows only the shadows falling on it. Set castShadow on the meshes that should cast.
+    shadowGround({ y = -1, size: extent = 12, opacity = 0.18 } = {}) {
+      if (!shadows) throw new Error('shadowGround: create the stage with { shadows: true }');
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(extent, extent), new THREE.ShadowMaterial({ opacity }));
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = y;
+      floor.receiveShadow = true;
+      scene.add(floor);
+      return floor;
+    },
     get visible() { return visible; },
     render() { if (visible) renderer.render(scene, camera); },
     dispose() {

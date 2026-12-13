@@ -2,12 +2,19 @@
 // depthsmith headless screenshots and audit, for agents without a browser tool.
 // Needs Node 22+ (built-in WebSocket) and Chrome, Edge or Chromium. Installs nothing.
 //
-// Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,1] [--out .depthsmith/shots]
-//                       [--wait 2500] [--audit] [--reduced-motion]
-//   --at              page scroll positions as fractions of the scrollable height
+// Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5] [--out dir]
+//                       [--wait 2500] [--audit] [--reduced-motion] [--sample x,y,w,h]
+//   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
+//                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
+//                     bottom at the viewport bottom for 1 (the engine's default chapter).
+//   --out             default .depthsmith/shots/<page>, one folder per page, so shooting a.html, b.html and
+//                     c.html never overwrites each other
 //   --height          viewport height; default 900 on desktop widths and 812 below 768
-//   --audit           also runs scripts/audit.js in the page at each width and prints its JSON report
+//   --audit           also runs scripts/audit.js in the page at each width and prints its JSON report. Each
+//                     width loads with the cache off, so LCP is comparable across widths.
 //   --reduced-motion  emulates prefers-reduced-motion: reduce (file names end in -rm)
+//   --sample x,y,w,h  prints the median colour of that box (CSS pixels) in every screenshot, for measuring a
+//                     rendered object against its letters and ground (references/palette.md)
 //   CHROME_PATH picks a browser.
 // Console errors, uncaught exceptions and failed requests are printed at the end; any of them exits with 3.
 import { spawn } from 'node:child_process';
@@ -19,11 +26,21 @@ import { fileURLToPath } from 'node:url';
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const url = args.find((a) => /^(https?|file):/.test(a));
-if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,1] [--out dir] [--wait ms] [--audit] [--reduced-motion]'); process.exit(1); }
+if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--audit] [--reduced-motion] [--sample x,y,w,h]'); process.exit(1); }
 if (typeof WebSocket === 'undefined') { console.error('shoot.mjs needs Node 22 or newer (built-in WebSocket).'); process.exit(1); }
 const widths = flag('widths', '1440,375').split(',').map(Number);
-const stops = flag('at', '0').split(',').map(Number);
-const out = resolve(flag('out', '.depthsmith/shots'));
+// A stop is a page fraction ("0.5") or progress through a chapter ("#how:0.5").
+const stops = flag('at', '0').split(',').map((token) => {
+  const chapter = token.match(/^#([\w-]+):([\d.]+)$/);
+  if (chapter) return { label: `${chapter[1]}-${String(Math.round(chapter[2] * 100)).padStart(3, '0')}`, id: chapter[1], p: Number(chapter[2]) };
+  const p = Number(token);
+  if (Number.isNaN(p)) throw new Error(`--at: "${token}" is neither a number nor #id:progress`);
+  return { label: `p${String(Math.round(p * 100)).padStart(3, '0')}`, p };
+});
+const pageName = new URL(url).pathname.replace(/\.html?$/, '').split('/').filter(Boolean).slice(-2).join('-') || 'index';
+const out = resolve(flag('out', join('.depthsmith/shots', pageName)));
+const sampleBox = flag('sample') ? flag('sample').split(',').map(Number) : null;
+if (sampleBox && (sampleBox.length !== 4 || sampleBox.some(Number.isNaN))) throw new Error('--sample needs x,y,w,h in CSS pixels');
 const wait = Number(flag('wait', 2500));
 const audit = args.includes('--audit');
 const reducedMotion = args.includes('--reduced-motion');
@@ -106,12 +123,29 @@ const evaluate = async (expression) => {
   return r.result.value;
 };
 
+// The page decodes the screenshot itself, so no image library is needed: draw the box onto a canvas and take
+// the median of each channel.
+const medianOf = (png, [x, y, bw, bh]) => `(async () => {
+  const img = new Image();
+  img.src = 'data:image/png;base64,${png}';
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = ${bw}; c.height = ${bh};
+  const g = c.getContext('2d');
+  g.drawImage(img, ${x}, ${y}, ${bw}, ${bh}, 0, 0, ${bw}, ${bh});
+  const d = g.getImageData(0, 0, ${bw}, ${bh}).data;
+  const ch = [[], [], []];
+  for (let i = 0; i < d.length; i += 4) { ch[0].push(d[i]); ch[1].push(d[i + 1]); ch[2].push(d[i + 2]); }
+  return '#' + ch.map((v) => v.sort((a, b) => a - b)[v.length >> 1].toString(16).padStart(2, '0')).join('');
+})()`;
+
 const here = dirname(fileURLToPath(import.meta.url));
 const auditSource = audit ? readFileSync(join(here, 'audit.js'), 'utf8') : '';
 mkdirSync(out, { recursive: true });
 await send('Page.enable');
 await send('Runtime.enable');
 await send('Log.enable');
+if (audit) { await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true }); }
 if (reducedMotion) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
 
 try {
@@ -125,13 +159,19 @@ try {
     await sleep(wait);
     // Audit the fresh load, before any scrolling: LCP and layout shift describe what a visitor gets on arrival.
     if (audit) console.log(JSON.stringify({ width: w, audit: await evaluate(auditSource) }, null, 2));
-    for (const p of stops) {
-      await evaluate(`scrollTo({ top: ${p} * (document.documentElement.scrollHeight - innerHeight), behavior: 'instant' }); true`);
+    for (const stop of stops) {
+      const top = stop.id
+        ? `(() => { const el = document.getElementById(${JSON.stringify(stop.id)});
+             if (!el) throw new Error('--at: no element with id "${stop.id}"');
+             return el.getBoundingClientRect().top + scrollY + ${stop.p} * (el.offsetHeight - innerHeight); })()`
+        : `${stop.p} * (document.documentElement.scrollHeight - innerHeight)`;
+      await evaluate(`scrollTo({ top: ${top}, behavior: 'instant' }); true`);
       await sleep(700);
       const { data } = await send('Page.captureScreenshot', { format: 'png' });
-      const file = join(out, `w${w}-p${String(Math.round(p * 100)).padStart(3, '0')}${reducedMotion ? '-rm' : ''}.png`);
+      const file = join(out, `w${w}-${stop.label}${reducedMotion ? '-rm' : ''}.png`);
       writeFileSync(file, Buffer.from(data, 'base64'));
       console.log(file);
+      if (sampleBox) console.log(`  median of ${sampleBox.join(',')}: ${await evaluate(medianOf(data, sampleBox))}`);
     }
   }
 } finally {

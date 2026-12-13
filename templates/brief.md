@@ -1,6 +1,8 @@
 # Brief: <product>
 
-Fill every part from sources you read. Write "unknown" rather than guessing. See references/research.md.
+Fill every part from sources you read. A fact you cannot find is "unknown", never a guess. A judgement (the
+audience, the one action, which truth leads) is yours to make: decide it and give your reason in one line.
+See references/research.md.
 
 ## The product
 

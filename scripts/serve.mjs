@@ -2,7 +2,7 @@
 // depthsmith static server for samples. No dependencies.
 // Usage: node serve.mjs [root=.] [--port 4477] [--host 127.0.0.1]
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -27,11 +27,27 @@ createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     let path = normalize(join(root, decodeURIComponent(url.pathname)));
     if (path !== root && !path.startsWith(root + sep)) { res.writeHead(403).end('Forbidden'); return; }
-    if ((await stat(path)).isDirectory()) path = join(path, 'index.html');
+    if ((await stat(path)).isDirectory()) {
+      const entries = await readdir(path, { withFileTypes: true });
+      if (!entries.some((e) => e.name === 'index.html')) {
+        // No index page: list what is here, so the samples are one click away.
+        const base = url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`;
+        const links = entries.filter((e) => e.isDirectory() || /\.html?$/.test(e.name))
+          .map((e) => `<li><a href="${base}${encodeURIComponent(e.name)}${e.isDirectory() ? '/' : ''}">${e.name}${e.isDirectory() ? '/' : ''}</a></li>`);
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+        res.end(`<!doctype html><meta charset="utf-8"><title>${base}</title><ul style="font:16px/2 system-ui">${links.join('')}</ul>`);
+        return;
+      }
+      path = join(path, 'index.html');
+    }
     const body = await readFile(path);
     res.writeHead(200, { 'content-type': types[extname(path).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(body);
   } catch (err) {
     res.writeHead(err.code === 'ENOENT' ? 404 : 500, { 'content-type': 'text/plain' }).end(err.code === 'ENOENT' ? 'Not found' : String(err));
   }
+}).on('error', (err) => {
+  if (err.code !== 'EADDRINUSE') throw err;
+  console.error(`depthsmith: port ${port} is already in use. Pass another one, for example --port ${port + 1}.`);
+  process.exit(1);
 }).listen(port, host, () => console.log(`depthsmith: serving ${root} at http://${host}:${port}/`));

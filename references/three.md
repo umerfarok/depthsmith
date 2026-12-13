@@ -17,6 +17,12 @@ recipes below.
 - Tone mapping (ACES, AgX) shifts saturated colours: a cobalt or lapis turns lavender, a red turns orange. A
   mark that must match the page's action or brand colour exactly (a vein, a highlight, a logo stroke) uses
   `MeshBasicMaterial` with `toneMapped: false`. Lit objects keep tone mapping.
+- Lit whites and creams render greyer and cooler than their hex: a `#fffdf5` tile can render as `#ecebea`,
+  darker than the paper behind it. Measure the rendered body, not the base colour:
+  `shoot.mjs <url> --sample x,y,w,h` prints the median colour of a box in every screenshot.
+- A light object on a light ground needs a shadow to stand on: `createStage(el, { shadows: true })`, set
+  `castShadow` on its meshes, and add `stage.shadowGround({ y })` under it. `stage.key` is the key light if
+  you need to move it.
 - Labels on 3D objects (callouts, depths, values) are HTML, not text meshes: `blocks/labels.js` pins an
   element to a point on an object and moves it each frame after the render. The words stay readable and
   indexed, and they follow the type system.

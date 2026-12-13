@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 // createLabels(stage) returns { add, update }.
 //   add(el, point, object): pins `el` to `point` (a THREE.Vector3 in `object`'s local space) and returns el.
+//     The label keeps a reference to `point`, so changing the vector moves the label.
 //     `el` must sit in an absolutely positioned layer over the canvas, the same size as the stage container.
 //     Its top-left corner goes on the point; shift it with CSS (for example translate(-50%, -100%)) on a child.
 //   update(): moves every label. Call it after stage.render() in the same frame.
@@ -17,7 +18,7 @@ export function createLabels(stage) {
       el.style.left = '0';
       el.style.top = '0';
       el.style.willChange = 'transform';
-      items.push({ el, point: point.clone(), object });
+      items.push({ el, point, object });
       return el;
     },
     update() {

@@ -17,6 +17,15 @@ this step is the foundation. Budget: 10 to 20 minutes for a typical product.
 
 Never invent features, numbers, customers or quotes. A truth with no source is not a truth.
 
+**When the product exists only as a description** (no code, no site, no docs), the user's own words are the
+source. Mark those truths "from the user" in the brief, and ask only for a fact the page cannot do without.
+The story will still need figures to show the product working (a word count, a rate, a client, a reading):
+use them as clearly labelled examples ("an example month", "Agency, Berlin"), and never present an example as
+a customer, a result or a statistic.
+
+**When you cannot browse,** do the category scan from what you know, say so in the brief, and list the
+sites the user should glance at before trusting it.
+
 ## 2. Scan the category
 
 Open three to five sites of competitors or of the category (search for "<category> software", the
