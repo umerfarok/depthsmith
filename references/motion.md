@@ -91,6 +91,36 @@ A horizontal track is a pinned chapter whose words slide sideways:
 - Under reduced motion, and on phones too narrow for a station, the rail becomes a vertical list in normal
   flow (`transform: none; flex-direction: column; width: auto`).
 
+## Product tours
+
+Where one product window shows several screens (a log tool's search, its trace view and its alert rules),
+the window holds still and its screens change as their words pass:
+
+```html
+<div class="tour">                                  <!-- grid: the words, then the window -->
+  <div class="stops">
+    <article class="stop" data-screen="search">...</article>   <!-- min-height: about 75vh -->
+  </div>
+  <div class="window" aria-hidden="true">           <!-- position: sticky, centred in the viewport -->
+    <nav>...</nav>                                  <!-- the product's own navigation -->
+    <div class="screens">                           <!-- one grid cell; every screen stacked in it -->
+      <div class="screen" data-screen="search">...</div>
+    </div>
+  </div>
+</div>
+```
+
+- The current screen belongs to the last stop whose top has passed a line. Beside the window, the line is
+  half the viewport. Under a window that sticks above the words, it is a third of the way down the room
+  left below the window. Read the stops' positions on scroll, in one `requestAnimationFrame`.
+- Everything that names the screen changes together: the navigation's current item and its open group,
+  the address bar's path, and the screen.
+- The stops carry the claims and the links, in the page's type. Readers and search engines read them; the
+  window is `aria-hidden`.
+- On a phone the window sticks under the header, with the navigation hidden the way the product hides it
+  on a phone, and the words scroll below it. Check at 375 by 667 that each stop's words fit the room left.
+- Under reduced motion, the screens swap without a transition.
+
 ## Hand-offs
 
 The next words arrive while the last ones leave. Scroll through every boundary and check that no screen

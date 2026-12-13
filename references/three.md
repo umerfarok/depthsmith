@@ -192,3 +192,7 @@ Stills from the same scene also give a dense section a layer tied to the world: 
 from a pose of its own (the shelf behind an ads card, the line behind a support thread, the object on a
 receipt, the object at its destination for the close). Restore the pose and the lights afterwards, and
 give a still that ends the story its own framing rather than reusing a chapter's.
+
+A still earns its place by showing the state its section talks about: the bakery's collection shelf full
+at 07:00 beside the section on pick-up times. The same room behind the prices, the questions and the close
+means nothing, and costs the Idea row.

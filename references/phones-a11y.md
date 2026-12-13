@@ -28,6 +28,8 @@ sized for it, with no empty gap: gaps where 3D used to be are the most common ph
   and pull back for the overview. The beat's HTML words still carry the meaning.
 - An object that leaves the screen leaves it completely: move it by the visible height divided by its
   scale, and finish before the next section's words arrive under it.
+- Button labels inside a vignette never wrap (`white-space: nowrap`). A row of options fits one line at
+  375 or wraps into even rows, never one option alone on a line.
 - A pinned phone screen has no empty bottom third: something from the chapter lives there (its steps,
   labelled, or the product shown). Hide it on short phones (`max-height: 720px`) where the words need the
   room.

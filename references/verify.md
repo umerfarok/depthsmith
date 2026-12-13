@@ -73,7 +73,9 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
 
 **Frame timing.** In a focused, visible window, run `window.depthsmithFps()` from `audit.js`. It scrolls
 the page and reports p50, p95, p99 and the worst frame. The target is p99 under 20ms on a mid-range
-laptop. Background tabs are throttled and report false stalls.
+laptop. Background tabs are throttled and report false stalls. Run it twice and report the second run:
+the first pays for shader compiles and texture uploads, and its worst frame can be several times the
+second's.
 
 **Contrast.** Run `scripts/contrast.mjs` for the palette roles, and sample the rendered objects
 (`palette.md`). For text over the canvas, sample the shot behind it: in each short row segment, take the

@@ -32,6 +32,16 @@ The story will still need figures to show the product working (a word count, a r
 use them as clearly labelled examples ("an example month", "Agency, Berlin"), and never present an example as
 a customer, a result or a statistic.
 
+**Assets that need the user.** Ask for these together, in the first round of questions, not when a critic
+round finds them missing:
+
+- product photographs (`craft.md`, "Product imagery");
+- official logo files the project lacks;
+- permission to download CC0 textures, HDRIs and models (Poly Haven, ambientCG) for the world.
+
+A download needs the user's yes. A request made late leaves the world at primitives for the rounds in
+between.
+
 **When you cannot browse,** do the category scan from what you know, say so in the brief, and list the
 sites the user should glance at before trusting it. The bar is never set from memory (section 4).
 
@@ -109,6 +119,7 @@ The search terms (five to ten phrases a customer would type) feed the headings a
 - Do you know which brand assets are fixed (logo, colours, fonts) and which are open?
 - If a page exists, is every one of its sections in `content.md`?
 - Do you have the real product for every feature the page will show, and the proof you may use?
+- Have you asked for the photographs, logo files and downloads the page will need?
 - Is `bar.md` written from shots you looked at?
 
 If any answer is no, research more or ask the user one precise question.

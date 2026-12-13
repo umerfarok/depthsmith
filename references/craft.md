@@ -58,13 +58,28 @@ Vignettes (software screens, and any artefact built in HTML):
   - **Themeable surfaces.** Where the customer chooses the look (store themes, templates, brand colours,
     light and dark), render the surface in one of the product's real themes, named in the vignette, and
     show a second theme elsewhere or behind a control that switches it. Never present one invented look
-    as the product's look.
+    as the product's look. The switch changes the whole surface at once: a transition on the container's
+    colours, while its contents change instantly, shows dark text on a dark ground halfway.
+- **One real screen each.** A vignette is a screen the product has, at its route. The address bar shows
+  the real path, the navigation shows where that screen sits, and the screen holds only what it renders.
+  A dialog sits over the screen that opens it. An action the product lacks never appears.
+  - **Read the screen before building it.** From each screen's file take its route, title, headings,
+    columns, button labels, status values and the tone each status uses, quoted exactly. A read-only agent
+    briefed with that list does this well. Keep the source file's name in a comment beside the vignette.
+- **Only the product inside the frame.** Marketing copy (feature lists, claims, "Learn more" links) stays
+  outside the frame, in the page's type. Feature cards dressed in the product's chrome read as a template.
+  Feedback inside the frame uses the product's own components (its badge, its toast), never one of the
+  page's own signature effects.
 - **Composed like a photograph.** Crop to the part that proves the claim. Layer two or three panels with
-  real overlap (a list, a detail over it, a notification over that), and let one run off the frame.
+  real overlap (a list, a detail over it, a notification over that), and let one run off the frame. A
+  dialog or popover never covers the record it acts on: its name and amount stay readable, under the
+  scrim the product uses.
 - **One story's data.** The same customer, item, amounts and dates run through every vignette and every
-  3D label, from one data module, so the page reads as one product.
+  3D label, from one data module, so the page reads as one product. That includes what a storefront sells
+  and the currency it prices in. Only the product's own demo copy keeps its own data, word for word.
 - **Alive.** One state change each, driven by scroll (`motion.md`). Under reduced motion, it shows the end
-  state.
+  state. Where one window shows several screens, it holds still while its screens change (`motion.md`,
+  "Product tours").
 - **Accessible.** Real HTML text. Mark it `aria-hidden="true"` when the same claim is in the section's
   text; otherwise give it the roles and labels a reader needs.
 - **Framed in the concept's language.** The frame is where the concept reaches the dense sections.
@@ -72,6 +87,12 @@ Vignettes (software screens, and any artefact built in HTML):
   phone, with text at least 12px rendered. Build each one once as a component, so the port reuses it.
 
 In the 3D, each chapter changes what the object shows (`three.md`).
+
+**Product imagery.** The products inside a vignette (a bakery's loaves on its order screen, a sensor in a
+cooperative's device list) are photographs: the user's own, or a licensed set shot in the same light, crop
+and ground. Renders of the product from the page's 3D stage also work. Never draw them as flat vector
+glyphs, such as a gradient icon of a loaf: they read as placeholders and lose every blind pair. Ask for
+photographs during research (`research.md`).
 
 **Third-party marks.** Wherever the page names a connector, channel or partner (WhatsApp, Meta, Google
 Ads, TikTok, Stripe, Shopify, a courier), show its official mark beside the name, the way the product's own
