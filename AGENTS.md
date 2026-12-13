@@ -8,6 +8,8 @@ When working on the skill itself:
 
 - Keep it agent-neutral: no step may depend on one agent's tools.
 - Keep it design-neutral: no default palette, layout, object or device in templates or blocks.
+- Keep each rule in one reference; `SKILL.md` points to it. Do not restate a rule in a second file.
+- Take examples in the guides from unrelated products, never from a real run: an agent copies them.
 - Scripts stay zero-dependency Node.
 - Test a change on more than one fictional product (see `examples/`) before claiming it works.
 - Keep the "nothing lost" guarantee: a change to the run must still inventory the current page and check the

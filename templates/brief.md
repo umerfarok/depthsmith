@@ -51,15 +51,15 @@ See references/research.md.
 
 **Shared clichés to avoid:**
 
-## The bar (see references/craft.md; details in .depthsmith/bar.md)
+## The bar (see references/research.md, section 4; details in .depthsmith/bar.md)
 
 | Site | Why it is on the bar | The device this page must reach |
 | --- | --- | --- |
 | | | |
 
-## Screens to show (the source for the product vignettes)
+## The product to show (see references/craft.md, section 2)
 
-| Feature | Screen, fields, statuses and labels as the product has them |
+| Feature | What shows it: the screen with its fields, statuses and labels; the physical product; or what the customer receives |
 | --- | --- |
 | | |
 

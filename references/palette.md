@@ -14,11 +14,13 @@ The variable is the CSS custom property in the example and the flag `scripts/con
 | Light text | `--light` | Text on the dark ground | 7:1 or more on `--ground` |
 | Muted | `--muted` | Secondary text on light | 4.5:1 or more on `--paper` |
 | Muted dark | `--muted-dark` | Secondary text on dark | 4.5:1 or more on `--ground` |
-| Action | `--action` | Buttons, links, the continuity device if it is a mark, highlights | One colour, visible on its ground, used by nothing else: not the ink, not a label or a plate. A button in the ink colour reads as one more label |
+| Action | `--action` | Buttons, links, the active state of a signature interaction, highlights | One colour, visible on its ground, used by nothing else: not the ink, not a label or a plate. A button in the ink colour reads as one more label |
 | Action label | `--action-ink` | Text on an action-coloured button | 4.5:1 or more on `--action` |
 | Object | `--object` | The 3D objects' main colour, icons, UI accents | If objects meet dark letters, light enough for 7:1 against them; far in hue from the action colour |
 
-A page may use only one ground. Leave out the roles it does not have.
+Leave out the roles a page does not have. A page with one ground still changes ground every few sections
+(`craft.md`, section 4): add a variant such as `--paper-2` (a tint or tone of the ground), or use a
+full-bleed image or the 3D world, and check its text roles against it too.
 
 Two chromatic colours (action and object) plus neutrals is enough for almost any page. A third
 chromatic colour needs a reason.

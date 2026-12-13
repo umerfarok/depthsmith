@@ -1,5 +1,10 @@
 // depthsmith drawn path: an SVG line that follows real layout anchors and draws itself by progress.
-// See references/motion.md.
+// A mechanism, not a signature: use it inside one section, where the product's own output is a line (a chart,
+// a route on a map). A line that follows the scroll down the whole page is not used (references/concept.md).
+// - Build the points from DOM anchors after layout (anchor() below); the block rebuilds them on resize and
+//   once the fonts are ready, so the line follows the real layout at every width.
+// - It draws with stroke-dasharray L and stroke-dashoffset L * (1 - p), where L is getTotalLength().
+// - Keep it at least 40px from text. It is aria-hidden; under reduced motion, draw(1).
 
 // Smooth path through points [[x, y], ...] (Catmull-Rom converted to cubic Beziers).
 export function smoothPath(points, tension = 0.5) {
@@ -33,9 +38,9 @@ export function anchor(el, host, ax = 0.5, ay = 0.5, dx = 0, dy = 0) {
 export function createDrawnPath(host, buildPoints, {
   stroke = 'currentColor',
   width = 2,
-  glow = true,
+  glow = false,
   tension = 0.5,
-  dot = true,
+  dot = false,
 } = {}) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');

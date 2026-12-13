@@ -3,7 +3,7 @@
 // Needs Node 22+ (built-in WebSocket) and Chrome, Edge or Chromium. Installs nothing.
 //
 // Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5] [--out dir]
-//                       [--wait 2500] [--settle 700] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h]
+//                       [--wait 2500] [--settle 700] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet]
 //   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
 //                     bottom at the viewport bottom for 1 (the engine's default chapter).
@@ -21,6 +21,10 @@
 //                     against its letters and ground (references/palette.md). Values of 1 or less are fractions
 //                     of the viewport, so one box follows the object across widths; more than 1 are CSS pixels.
 //                     A box outside the viewport is an error, never a silent #000000.
+//   --sheet           also writes sheet.jpg (sheet-rm.jpg under reduced motion) to --out: every shot of this run,
+//                     scaled down and labelled on one image, a row per width. Look at the sheet first and open a
+//                     full shot only to inspect a problem: one sheet costs a reader about what one screenshot
+//                     does, and a run takes dozens.
 //   CHROME_PATH picks a browser.
 // Console errors, uncaught exceptions and failed requests are printed at the end; any of them exits with 3.
 import { spawn } from 'node:child_process';
@@ -32,7 +36,7 @@ import { fileURLToPath } from 'node:url';
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const url = args.find((a) => /^(https?|file):/.test(a));
-if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h]'); process.exit(1); }
+if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet]'); process.exit(1); }
 if (typeof WebSocket === 'undefined') { console.error('shoot.mjs needs Node 22 or newer (built-in WebSocket).'); process.exit(1); }
 const widths = flag('widths', '1440,375').split(',').map(Number);
 // A stop is a page fraction ("0.5") or progress through a chapter ("#how:0.5").
@@ -52,6 +56,7 @@ const settle = Number(flag('settle', 700));
 const audit = args.includes('--audit');
 const content = args.includes('--content');
 const reducedMotion = args.includes('--reduced-motion');
+const sheet = args.includes('--sheet');
 const fixedHeight = flag('height') ? Number(flag('height')) : null;
 const heightFor = (w) => fixedHeight ?? (w < 768 ? 812 : 900);
 // A box in viewport fractions becomes CSS pixels for each width. Every viewport is known now, so a box that
@@ -160,6 +165,46 @@ const medianOf = (png, [x, y, bw, bh]) => `(async () => {
   return '#' + ch.map((v) => v.sort((a, b) => a - b)[v.length >> 1].toString(16).padStart(2, '0')).join('');
 })()`;
 
+// The contact sheet is drawn by the browser too: each shot is scaled down to a JPEG as it is taken, and the
+// sheet is composed on a blank page at the end.
+const shrink = (png, scale) => `(async () => {
+  const img = new Image();
+  img.src = 'data:image/png;base64,${png}';
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * ${scale}); c.height = Math.round(img.height * ${scale});
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.82);
+})()`;
+const compose = (cells, title) => `(async () => {
+  const cells = ${JSON.stringify(cells)};
+  const imgs = await Promise.all(cells.map(async (c) => { const i = new Image(); i.src = c.src; await i.decode(); return i; }));
+  const limit = 1920, pad = 10, label = 18;
+  let x = pad, y = pad + 26, rowH = 0, right = 0, lastW = null;
+  const at = imgs.map((im, k) => {
+    if ((lastW !== null && cells[k].w !== lastW) || x + im.width + pad > limit) { x = pad; y += rowH + label + pad; rowH = 0; }
+    const p = [x, y];
+    x += im.width + pad; right = Math.max(right, x); rowH = Math.max(rowH, im.height); lastW = cells[k].w;
+    return p;
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = right; canvas.height = y + rowH + label + pad;
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height);
+  g.fillStyle = '#111'; g.font = '600 15px system-ui, sans-serif'; g.fillText(${JSON.stringify(title)}, pad, 20);
+  g.font = '12px system-ui, sans-serif';
+  imgs.forEach((im, k) => {
+    const [px, py] = at[k];
+    g.fillStyle = '#555'; g.fillText(cells[k].name, px, py + 13);
+    g.drawImage(im, px, py + label);
+    g.strokeStyle = '#ccc'; g.strokeRect(px - 0.5, py + label - 0.5, im.width + 1, im.height + 1);
+  });
+  return canvas.toDataURL('image/jpeg', 0.85);
+})()`;
+const sheetCells = [];
+
 const here = dirname(fileURLToPath(import.meta.url));
 const auditSource = audit ? readFileSync(join(here, 'audit.js'), 'utf8') : '';
 const contentSource = content ? readFileSync(join(here, 'content.js'), 'utf8') : '';
@@ -216,7 +261,18 @@ try {
       writeFileSync(file, Buffer.from(data, 'base64'));
       console.log(file);
       if (sampleBoxes) console.log(`  median of ${sampleBoxes[w].join(',')}: ${await evaluate(medianOf(data, sampleBoxes[w]))}`);
+      if (sheet) sheetCells.push({ w, name: `w${w} ${stop.label}`, src: await evaluate(shrink(data, w < 768 ? 0.5 : 1 / 3)) });
     }
+  }
+  if (sheet) {
+    const blank = once('Page.loadEventFired');
+    await send('Page.navigate', { url: 'about:blank' });
+    await blank;
+    const title = `${url}${reducedMotion ? ' (reduced motion)' : ''}`;
+    const jpeg = await evaluate(compose(sheetCells, title));
+    const file = join(out, `sheet${reducedMotion ? '-rm' : ''}.jpg`);
+    writeFileSync(file, Buffer.from(jpeg.split(',')[1], 'base64'));
+    console.log(file);
   }
 } finally {
   ws.close();

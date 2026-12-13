@@ -8,9 +8,12 @@
 <meta name="description" content="CONCEPT: what the product does and for whom, in the customer's words, in about 70 to 155 characters.">
 <link rel="icon" href="data:,">
 <!--
-  depthsmith example scaffold. It is deliberately unstyled: grey, wireframe, no palette, no layout opinion.
-  Nothing here is a design. Every visual decision comes from the concept (references/concept.md):
-  the palette, the type, the composition, the hero object, the story and the continuity device.
+  depthsmith example scaffold. It is deliberately unstyled: grey, wireframe, no palette. Nothing here is a
+  design. Every visual decision comes from the concept (references/concept.md): the palette, the type, the
+  composition, the hero object and its world, the story and the signature interactions.
+  Its pinned stage with beats is one way to tell a story, there to show the engine's contract. Replace it
+  with the concept's composition: a horizontal track, a camera journey, stacked cards, a stage that changes
+  in place, or no pin at all.
 
   Copy to .depthsmith/example.html and replace every part marked CONCEPT. The example is the whole page:
   every section of .depthsmith/content.md has a home in it (references/example.md).
@@ -72,7 +75,7 @@
   .site a { min-height: 44px; display: inline-flex; align-items: center; }
   .site .brand { margin-right: auto; font-weight: 700; text-decoration: none; }
   /* CONCEPT: the dense sections (features, plans, questions, comparisons) in the concept's own language.
-     They carry everything in content.md that the story does not; the continuity device keeps going here. */
+     They carry everything in content.md that the story does not, each with its product vignette. */
   .content h2 { font: 700 clamp(26px, 3vw, 44px)/1.1 var(--display); max-width: 22ch; margin-bottom: 16px; }
   .content ul { padding-left: 1.2em; max-width: 70ch; }
   .content details { max-width: 70ch; border-top: 1px solid #0002; }
@@ -82,14 +85,16 @@
   footer { padding: 6vw; display: grid; gap: 8px; }
   footer a { min-height: 44px; display: inline-flex; align-items: center; }
 
-  /* Phones: the stage holds the top half and the words the bottom half, so no text rests under the object.
-     CONCEPT: decide the phone story (references/phones-a11y.md): a smaller live object, a still per chapter... */
+  /* Phones: the stage holds the top part and the words sit below it, so no text rests under the object.
+     CONCEPT: decide the phone story (references/phones-a11y.md): a simplified live scene or a still per beat,
+     and size --stage-phone from the object's shape (a wide, short object needs about 38svh). */
   @media (max-width: 767px) {
     /* CONCEPT: the phone navigation (a menu button, or the links in the footer only). */
     .site nav { display: none; }
-    .stage { height: 50svh; }
-    .opening { margin-top: -50svh; }
-    .opening, .chapter .pin { min-height: 100svh; padding-top: 52svh; }
+    :root { --stage-phone: 50svh; }
+    .stage { height: var(--stage-phone); }
+    .opening { margin-top: calc(-1 * var(--stage-phone)); }
+    .opening, .chapter .pin { min-height: 100svh; padding-top: calc(var(--stage-phone) + 2svh); }
     /* On their way out the words scroll up through the object. A scrim in the ground colour keeps them
        readable as they cross it; at rest it matches the ground and shows nothing. */
     .words, .beat { border-radius: 12px; background: var(--scrim); box-shadow: 0 0 20px 16px var(--scrim); }
@@ -193,11 +198,11 @@ const beats = [...document.querySelectorAll('.beat')];
 //   blocks/shapes.js     extruded SVG marks, rounded boxes, tubes, lathed profiles
 //   blocks/materials.js  glass, satin, pearl, clay, metal, emissive, edges
 //   blocks/points.js     particles sampled from shapes, morphing on the GPU
-//   blocks/path-draw.js  an SVG path that follows layout anchors and draws by progress
+//   blocks/path-draw.js  a line through layout anchors, drawn by progress, inside one section only
 //   blocks/labels.js     HTML labels pinned to points on 3D objects
 //   blocks/world.js      the set it lives in: backdrop, light rig, haze, dust, surface noise
 //   blocks/post.js       the finish: grain, vignette, bloom on lights
-// An object alone on the page ground is not finished (references/craft.md, section 4).
+// An object alone on the page ground is not finished (references/craft.md, section 3).
 // This grey wireframe cube is a placeholder that must not survive into the example.
 function buildObject() {
   const geometry = new THREE.BoxGeometry(1.4, 1.4, 1.4);

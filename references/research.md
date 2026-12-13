@@ -13,9 +13,10 @@ says, because a redesign that loses information is a worse page however good it 
    - existing marketing copy, meta descriptions, emails, onboarding text: the product's own voice;
    - brand assets: logo files (SVG preferred), colour tokens, fonts in use, icons;
    - numbers that are real: limits, latencies, counts, prices, languages, integrations;
-   - **the product's own screens, as the source for the vignettes** (`craft.md`, section 3): for each
-     feature the page will show, the screen it lives on, its field names, statuses, table columns, menu
-     labels, currencies and limits. Read them from the components, the admin app or its screenshots;
+   - **the product itself, as the source for showing it** (`craft.md`, section 2): for software, the
+     screen each feature lives on, with its field names, statuses, columns, labels, currencies and limits,
+     read from the components, the app or its screenshots; for a physical product, its photographs,
+     models, materials and packaging; for a service, what the customer receives;
    - **proof:** customer logos the user may show, quotes with names, real counts (sellers, orders,
      uptime), press, ratings, case studies. Note which ones may be published.
 2. **The live site**, if there is one. Read its text, not only its look. Note what it explains badly.
@@ -30,7 +31,7 @@ use them as clearly labelled examples ("an example month", "Agency, Berlin"), an
 a customer, a result or a statistic.
 
 **When you cannot browse,** do the category scan from what you know, say so in the brief, and list the
-sites the user should glance at before trusting it.
+sites the user should glance at before trusting it. The bar is never set from memory (section 4).
 
 ## 2. Inventory the current page
 
@@ -63,49 +64,40 @@ retired feature), do not drop it quietly: correct it from the source and note th
 
 Open three to five sites of competitors or of the category (search for "<category> software", the
 product's alternatives, or the sites the user named). For each, write one line on the visual device and
-one on the story. Then list the clichés they share, for example:
-
-- abstract gradient blob or "AI orb" in the hero;
-- a dashboard screenshot tilted in perspective;
-- three icon cards under the hero;
-- logos of integrations floating in glass tiles;
-- particles or neural-network lines meaning "intelligence";
-- a dark page with one neon accent;
-- isometric city or office scene.
-
-These are what the concepts must avoid or deliberately subvert. Write them in the brief.
-
-If the user named reference sites they admire, their visual language is the brief (`craft.md`,
-section 9): write down each one's palette, type, motion and 3D devices.
+one on the story. Then list the clichés they share (`concept.md`, anti-defaults, has the usual ones, such
+as an "AI orb" or three icon cards under the hero). These are what the concepts must avoid or deliberately subvert. Write them in the brief.
 
 ## 4. Set the bar
 
 The category scan says what to avoid; the bar says how finished the page must be. Shoot three to five
-best-in-class pages (`craft.md`, section 1): the user's references first, then one award-level scroll or
-3D site, then one or two best-in-class product sites whose dense sections show their product well.
+best-in-class pages, in this order:
+
+1. the sites the user named (`craft.md`, section 8);
+2. one award-level scroll or 3D site, such as an Awwwards site of the day in a related field;
+3. one or two best-in-class product sites in or near the category, whose dense sections show their
+   product well.
 
 ```bash
-node <skill>/scripts/shoot.mjs <url> --widths 1440,375 --at 0,0.12,0.25,0.4,0.55,0.7,0.85 --settle 2500 --out .depthsmith/bar/<name>
+node <skill>/scripts/shoot.mjs <url> --widths 1440,375 --at 0,0.12,0.25,0.4,0.55,0.7,0.85 --settle 2500 --sheet --out .depthsmith/bar/<name>
 ```
 
-Look at every shot. Write `.depthsmith/bar.md`: per site and screen, its layers (ground, structure, words,
-product visual, detail, motion), then the five devices this page most needs to reach that level. The
-concept (`concept.md`) and the example (`example.md`) are held to it, and the critic sees these shots
-beside yours.
+Look at every sheet. Write `.depthsmith/bar.md`: for each site and screen, its layers and their jobs
+(`craft.md`, section 1), then the five devices this page most needs to reach that level. Take the level
+and the devices, never the look: no palette, layout, object or wording comes across.
+
+The bar is shots you looked at, never sites you remember. If you cannot shoot, say so and ask the user for
+screenshots of the pages they admire.
 
 ## 5. Write the brief
 
-Fill `templates/brief.md` as `.depthsmith/brief.md`. The parts the concept step needs most:
+Fill `templates/brief.md` as `.depthsmith/brief.md`. The concept step leans on three parts:
 
-- **Verbs:** what the product does, as actions (answers, routes, books, reconciles, ships, scans).
-- **Nouns:** what it touches or produces (calls, invoices, parcels, molecules, playlists).
-- **Process:** the steps a customer goes through, from first contact to outcome, in 3 to 6 steps. This
-  becomes the scroll story.
 - **The one thing:** what only this product does, in one sentence. If you cannot write it, research more.
-- **Numbers and constraints:** a real limit or figure is a stronger image than an adjective.
-- **Proof:** for each truth, where it is shown (a page, a doc, a price, a feature flag).
-- **Search terms:** the five to ten phrases a customer would type to find this product (the category name,
-  the job to be done, "<alternative> alternative"). They feed the headings and metadata (`seo.md`).
+- **The process:** the 3 to 6 steps from first contact to outcome. It becomes the scroll story.
+- **Verbs, nouns and numbers:** a real limit or figure is a stronger image than an adjective, and the
+  verbs become the signature interactions.
+
+The search terms (five to ten phrases a customer would type) feed the headings and metadata (`seo.md`).
 
 ## 6. Check before moving on
 
@@ -114,7 +106,7 @@ Fill `templates/brief.md` as `.depthsmith/brief.md`. The parts the concept step 
 - Do you know the one action the page must get?
 - Do you know which brand assets are fixed (logo, colours, fonts) and which are open?
 - If a page exists, is every one of its sections in `content.md`?
-- Do you have the product's real screens for every feature the page will show, and the proof you may use?
+- Do you have the real product for every feature the page will show, and the proof you may use?
 - Is `bar.md` written from shots you looked at?
 
 If any answer is no, research more or ask the user one precise question.

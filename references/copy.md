@@ -17,6 +17,12 @@ Fill these from the brief before writing a headline:
 The positioning statement in one line: "For <best-fit customers> who <need>, <product> is the <category>
 that <value>, unlike <alternative>."
 
+## Voice
+
+Write the voice in three words and one sample sentence, taken from how the customers talk: support
+messages, reviews, the product's own copy. Every headline passes it. A page in the category's voice reads
+as the category.
+
 ## The message hierarchy
 
 1. **Headline:** the value, in the customer's words, 4 to 10 words. Specific beats clever. It must still make
@@ -66,5 +72,4 @@ counted per section, and mention it to the user. Never add a tracking script the
 
 - Each chapter's words explain what the object is doing in that chapter. Motion without words is decoration;
   words without motion are fine.
-- Keep text out from under moving objects; the reader must never chase a sentence.
 - Copy appears when its chapter starts and stays readable through the chapter, not just for a frame.

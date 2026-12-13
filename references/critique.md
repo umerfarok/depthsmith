@@ -1,65 +1,95 @@
 # The critic loop
 
 You cannot judge your own page well: you know what you meant. An independent reviewer sees what is there.
+The builder reads Setup and Loop; the reviewer reads this whole file.
 
 ## Setup
 
-Give the reviewer (a subagent, another session, or a fresh context) only:
+Give the reviewer only:
 
 - one paragraph on the product and the audience, from the brief;
 - the chosen concept's idea in one sentence;
-- screenshots: every section at desktop 1440, every chapter at 1280 by 720, plus hero, one chapter, one
-  dense section and the close at 375;
-- the bar (`craft.md`): the best-in-class shots from `.depthsmith/bar/`, at the same scroll positions as
-  yours, labelled with their sites;
+- contact sheets (`shoot.mjs --sheet`), with the full shots on disk to open where a sheet is too small:
+  - every section at 1440;
+  - every chapter at 1280 by 720;
+  - the hero, one chapter, one dense section and the close at 375;
+- the bar's sheets from `.depthsmith/bar/` at the same positions, labelled with their sites;
 - the content diff summary against the old page, and the old page's first screen;
-- the rubric below;
-- the rules: be honest, do not inflate, no suggestions that contradict decisions the user made (list them).
+- this file;
+- the decisions the user made.
 
 Do not give it your reasoning or your own assessment.
 
-## Rubric (score each 0 to 10, then an overall score)
+## The blind test, first
+
+Before scoring, the reviewer gets pairs of screens without labels, in shuffled order. Each pair has a
+screen of ours and the bar's screen at the same position. Make three pairs: the first screen, one chapter
+and one dense section.
+
+For each pair, the reviewer says which one a jury of designers would pick, and why in one line. Then
+reveal which is which.
+
+## Rubric
+
+Score each criterion from 0 to 10, then give an overall score.
 
 | Criterion | What a 10 looks like |
 | --- | --- |
-| Explains the product | A stranger can say what it does, for whom, and why it is different after one scroll |
-| Complete | Everything the old page said is here: plans and limits, numbers, questions, links; nothing a visitor relied on is gone (give the reviewer the content diff) |
-| Idea | The concept could only belong to this product; the 3D means something |
-| Craft against the bar | Beside the bar's shots at the same positions, it holds its own: every screen has at least four layers (ground, structure, two-level words, product visual, detail, motion); nothing reads as a template |
-| Product shown | Every claim is shown, not told: a vignette of the real product, layered, with the story's data, changing state as you scroll; the 3D object shows the product's state in each chapter |
-| World | The 3D lives in a lit place: a set, props at depths, light with falloff and a rim, atmosphere, surface detail, a finish; not an object on a flat colour |
-| Motion craft | Scroll motion is smooth, purposeful, reversible; the continuity device carries the eye and arrives |
-| Composition and type | Clear focal point per screen, confident scale, a different composition in each section, headlines in two levels, small type with a job, nothing cramped or colliding |
-| Colour | Roles are clear, objects read, action colour stands out, nothing muddy |
+| Explains the product | After one scroll, a stranger can say what it does, for whom, and why it is different |
+| Complete | Everything the old page said is here: plans and limits, numbers, questions, links (check the content diff) |
+| Idea | The concept could only belong to this product, and the 3D means something |
+| Craft against the bar | It holds its own beside the bar at the same positions. Every screen has four or more working layers, each named with its job. Nothing reads as a template |
+| Product shown | Every claim is shown, not told: its screens, the physical thing, or what the customer receives, with the story's data, changing as you scroll. The 3D object shows the product's state in each chapter |
+| World | The 3D lives in a place with depth, designed light, atmosphere, surface detail and a finish |
+| Motion and signatures | Scroll motion is smooth, purposeful and reversible, in a vocabulary chosen for this concept. The signatures are this product's own verbs, work by touch and keyboard, and are worth trying twice |
+| Composition and type | A clear focal point per screen, confident scale, a different composition in each section, a type system with jobs, nothing cramped or colliding |
+| Colour | Roles are clear, objects read, the action colour stands out, nothing is muddy |
 | Phones | The same story on a phone, no gaps, readable, 44px targets |
-| Polish | No glitches, overlaps, half letters, stray artefacts, jank |
-| Findability | Real text, fast first paint, complete metadata |
+| Polish | No glitches, overlaps, half letters, stray artefacts or jank |
+| Findability | Real text, a fast first paint, complete metadata |
 
-Ask for: the overall score, one sentence on why, the layer count of each screen, at most three material
-fixes ranked and concrete, and a ship verdict.
+Report:
 
-**Caps.** The overall score cannot pass the lowest of these, whatever the other rows say:
+- the blind test results;
+- the overall score, with one sentence on why;
+- each screen's layers and their jobs;
+- at most three fixes, ranked and concrete;
+- a verdict: ship or not.
+
+**Caps.** The overall score cannot pass the lowest cap that applies, whatever the other rows say:
 
 | If | The overall is at most |
 | --- | --- |
-| Any section is only a heading, text and bordered cards | 6 |
-| No product UI anywhere on the page | 6 |
-| The 3D is one object on the flat page ground | 7 |
-| Two consecutive sections share a composition | 7 |
-| Any screen has fewer than four layers | 7 |
 | Anything from the old page is lost without the user's agreement | 5 |
-| A word sits on the scene, at any tested size | 6 |
+| Any section is only a heading, text and bordered cards | 6 |
+| The product is never shown | 6 |
+| The scene covers a word or makes one unreadable, at any tested size | 6 |
+| A device from the history, or a mark that follows the scroll down the page | 6 |
+| The 3D is one object on the flat page ground | 7 |
+| Two sections in a row share a composition | 7 |
+| Any screen has fewer than four working layers | 7 |
+| Every section enters the same way, or the type is one family's defaults | 7 |
+| The bar wins every pair of the blind test | 7 |
 
 ## Loop
 
-1. Fix the top three, in order.
+This is the only loop; other files point here.
+
+**On the example (step 3):**
+
+1. Fix the top three problems, in order.
 2. Verify again (`verify.md`).
-3. Send a fresh review with new screenshots. A reviewer that saw the old version is anchored; prefer a new
+3. Send a fresh review with new sheets. A reviewer that saw the old version is anchored, so prefer a new
    one.
-4. Stop at 9 or higher, or after three rounds; then tell the user the score, what changed, and what is left.
+4. Stop at 9 or higher. After three rounds, stop and tell the user the score, what changed and what is
+   left. Below 9, the page is not called done.
 
-## Taste rules the reviewer may not override
+**On the port (step 5):** there is no new loop. Run the parity check: put the port's sheets beside the
+example's at the same stops. Any difference that is not a constraint of the stack is a bug; fix it. Send a
+fresh review only if the port changed something the user approved.
 
-- Decisions the user made (concept, palette, things they asked for or rejected).
+## Rules the reviewer may not override
+
+- Decisions the user made: the concept, the palette, and anything they asked for or rejected.
 - Accessibility and SEO requirements.
-- Real content: a reviewer may ask for clearer words, never for invented proof.
+- Real content. A reviewer may ask for clearer words, never for invented proof.

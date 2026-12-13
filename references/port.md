@@ -25,8 +25,8 @@ change goes back to the user first.
 
 Keep the engine and blocks; change only how they are mounted.
 
-Product vignettes (`craft.md`, section 3) become components with their data in one module (the story's
-order, customer, amounts and dates), so every vignette and every 3D label keeps showing the same story.
+Product vignettes (`craft.md`, section 2) become components with their data in one module (the story's
+customer, item, amounts and dates), so every vignette and every 3D label keeps showing the same story.
 Where the project already renders the real screen as a component, reuse its look, not its data fetching:
 a vignette never calls the product's API.
 
@@ -60,6 +60,5 @@ a vignette never calls the product's API.
 
 ## 5. Check the port
 
-Run `verify.md` on the ported page in the project's dev server and its production build, compare its
-screenshots with the example's at the same stops, and run one fresh critic round (`critique.md`). Show the
-user every section at desktop and phone before calling it done.
+Run `verify.md` on the ported page in the project's dev server and its production build, then the parity
+check (`critique.md`, loop). Show the user every section at desktop and phone before calling it done.

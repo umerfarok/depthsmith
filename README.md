@@ -52,18 +52,22 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    first) and writes down what makes each screen of theirs finished.
 2. **Invent three concepts, recommend one.** Each concept runs a chain: product truth ==> metaphor ==> 3D
    object ==> scroll story ==> composition. A variety guard keeps the three different in kind: layout, story
-   structure, 3D technique, ground and type voice. A competitor test throws out ideas any rival could use.
-   It scores them on how much of your product their story can carry, and recommends one.
+   structure, 3D technique, ground and type voice. Each concept gets two or three signature interactions
+   invented from your product's own verbs, and a history of earlier pages stops any device carrying over
+   from one project to the next. A competitor test throws out ideas any rival could use. It scores them on
+   truth, reach, ownership and ambition, and recommends one.
 3. **One complete example.** It builds the recommended concept as a finished page: every section, the hero
    in a lit world, the chapters, plans, questions and footer, with every word your current page had, and
-   your real product shown working in every section rather than described in cards. It verifies it on a
-   desktop and two phones, checks that nothing was lost, and has an independent reviewer score it beside
-   the bar until it reaches 9. You see it on a review sheet, live at desktop and phone width, beside your current page, with
+   your real product shown working in every section rather than described in cards. Its first screen is
+   held to the bar in a blind test before the rest is built. It verifies the page on a desktop and two
+   phones, checks that nothing was lost, and has an independent reviewer score it beside the bar until it
+   reaches 9. You see it on a review sheet, live at desktop and phone width, beside your current page, with
    the other two concepts in one line each.
 4. **Port.** It moves the example into your stack (React, Next.js, Vue, Svelte, Astro or plain HTML)
    without changing what it says or how it looks.
 5. **Verify and critique.** It checks the page in a real browser: nothing lost, frame rate, phones at 375px,
-   reduced motion, contrast, 44px touch targets, Core Web Vitals and SEO, then one more review round.
+   reduced motion, contrast, 44px touch targets, Core Web Vitals and SEO, then checks that the port matches
+   the example.
 
 ## Install
 
@@ -115,14 +119,14 @@ project once you approve it, and verifies it there.
 
 | Path | What it holds |
 | --- | --- |
-| `SKILL.md` | The run, step by step, and the lessons every concept follows |
+| `SKILL.md` | The run, what to read at each step, and the rules that hold on every page |
 | `references/` | Guides: research, concepts, craft (the bar a page is held to), copy and marketing, the example, porting, motion, three.js, palette, phones and accessibility, SEO, verification, critique |
 | `templates/example.html` | An unstyled example scaffold: a scroll engine, a three.js stage, one chapter and empty content sections, with no look |
 | `templates/content.md` | The inventory of your current page, and where each item goes on the new one |
 | `templates/sheet.html` | The review sheet: the example at desktop and phone width, before and after, palette, coverage |
 | `templates/blocks/` | Small ES modules: scroll engine, stage, materials, shapes (SVG extrusion and more), drawn paths, particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise) and the finish (grain, vignette, bloom) |
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
-| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus the audit report, the content inventory and rendered-colour sampling |
+| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, the audit report, the content inventory and rendered-colour sampling |
 | `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |
 | `scripts/content-diff.mjs` | What the old page said that the new page does not; fails on any lost price, count or link |
 | `scripts/audit.js` | An in-page report: small targets, overflow, images, headings, SEO meta, JSON-LD, CLS, LCP |
@@ -137,7 +141,8 @@ project once you approve it, and verifies it there.
 
 ## Principles
 
-- **The design comes from the product.** Nothing in the skill has a default palette, layout, object or line.
+- **The design comes from the product.** Nothing in the skill has a default palette, layout, object or
+  device, and a history of earlier pages keeps one project's devices out of the next.
 - **Nothing is lost.** Everything your current page says is on the new one; dropping anything is your call.
 - **The page must sell with the 3D turned off.** The words come first, and every word is in the HTML.
 - **Motion is a pure function of scroll.** Scrolling back shows the same states, reloading mid-page restores
