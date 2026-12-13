@@ -56,6 +56,27 @@ bench.
 - **Atmosphere.** `haze()` separates depths. `dust()` drifts on time at rest; skip its `update` under
   reduced motion.
 
+## A lit interior
+
+A built place (a hall, a shop, a workshop) on a light page ground:
+
+- **Lamps light things.** Each lamp gets a real `SpotLight` (no shadow, `decay` 2, penumbra about 0.9)
+  aimed at what is under it. A pool texture on the floor only adds to it.
+- **Light volumes.** Additive light shows only against something darker. Draw the cone as an open,
+  double-sided cylinder with a view-angle fade, so it is bright face on and gone at its silhouette:
+  `gl_FragColor = vec4(color * strength * pow(abs(dot(normal, view)), 2.2) * uv.y * uv.y, 1.0)`, with
+  additive blending and no depth write.
+- **The set separates from the page.** Darken the walls low down, where the camera sees them behind the
+  lamps, and leave the top on the paper colour where the page's words sit. Panel joints and fine ribbing
+  keep a wall from reading as a flat fill.
+- **Contact shadows everywhere.** An instanced plane with a radial-gradient texture under every instanced
+  object, built from the same positions, costs one draw call.
+- **Materials.** Canvas noise drawn as short horizontal strokes reads as wood grain. Board and card are a
+  mottle, darker cut edges and a few scuffs, plus printed marks (handling arrows, a box spec). Tape is a
+  strip in the map with a low value in the `roughnessMap`, so it catches the light. Bevel boxes
+  (`roundedBox`, radius about 0.035) so their edges take highlights.
+- **Haze** sets in at the depth of the set's back wall from the chapter cameras, not only at the horizon.
+
 ## Models and real assets
 
 - Load a GLB with `GLTFLoader`, compressed with Draco or meshopt, at about 500 KB or less each.
@@ -82,7 +103,7 @@ Framing by eye holds at one size and fails at the next: a camera tuned at 1440 b
 at 1280 by 720. Solve it instead:
 
 1. Measure, from layout, where the chapter's words end inside the pinned screen (`offsetTop` plus
-   `offsetHeight` of the last block), and re-measure in a `ResizeObserver`.
+   `offsetHeight` of the last block), and re-measure in a `ResizeObserver` on every block that can reflow.
 2. Pick the scene point that must stay below them, such as the top edge of the set.
 3. In the frame loop, find the lowest camera height that projects that point below the words (a binary
    search of about 16 steps), and blend to it as the chapter arrives:
@@ -97,11 +118,29 @@ if (clear(ty) < wordsBottom) {
 place(ty);
 ```
 
+An establishing shot keeps its perspective: shift the lens, not the camera. Project the scene's highest
+points (a lamp's cable, a rack's top) and drop the view until all of them clear the words:
+
+```js
+if (camera.view) camera.clearViewOffset();   // first, before anything projects this frame
+// ... pose the camera ...
+let drop = 0;
+for (const p of highPoints) {
+  probe.copy(p).project(camera);
+  if (probe.z < 1) drop = Math.max(drop, wordsBottom - ((1 - probe.y) / 2) * height);
+}
+if (drop > 0) camera.setViewOffset(width, height, 0, -drop * wide, width, height);
+```
+
 Keep tall props off any path that passes under the words: a sign standing on the path rises into the text
 above it. Attach the prop to the object so it rides along, or put it beside the path.
 
 HTML labels pinned to objects (`labels.js`) sit beside the part they name, with a short leader line,
 never on top of it.
+
+**Text in the scene.** A sign or label belongs to one station. Fade it in while the camera is at that
+station, or in a shot of the whole set, so a neighbour's sign is never left half in the frame. Put it on
+the side of the object that the framing leaves room for.
 
 ## Type and objects together
 
@@ -143,3 +182,8 @@ Under reduced motion, the page can make them itself at load. For each beat:
 2. Render, and set `img.src = canvas.toDataURL('image/webp', 0.85)` on the beat's `<img alt="" hidden>`.
 
 Then pose the stage back to the opening frame.
+
+Stills from the same scene also give a dense section a layer tied to the world: render each once at load,
+from a pose of its own (the shelf behind an ads card, the line behind a support thread, the object on a
+receipt, the object at its destination for the close). Restore the pose and the lights afterwards, and
+give a still that ends the story its own framing rather than reusing a chapter's.

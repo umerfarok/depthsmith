@@ -24,7 +24,10 @@ Do not give it your reasoning or your own assessment.
 
 Before scoring, the reviewer gets pairs of screens without labels, in shuffled order. Each pair has a
 screen of ours and the bar's screen at the same position. Make three pairs: the first screen, one chapter
-and one dense section.
+and one dense section. Crop the navigation off both screens, and change the order every round.
+
+Put the pairs first in the reviewer's prompt, above the brief, and have it answer them before it reads
+on. A reviewer that has read the brief recognises ours by its product, and the test is no longer blind.
 
 For each pair, the reviewer says which one a jury of designers would pick, and why in one line. Then
 reveal which is which.
@@ -45,7 +48,7 @@ Score each criterion from 0 to 10, then give an overall score.
 | Composition and type | A clear focal point per screen, confident scale, a different composition in each section, a type system with jobs, nothing cramped or colliding |
 | Colour | Roles are clear, objects read, the action colour stands out, nothing is muddy |
 | Phones | The same story on a phone, no gaps, readable, 44px targets |
-| Polish | No glitches, overlaps, half letters, stray artefacts or jank |
+| Polish | No glitches, overlaps, half letters (the scene's own signs and labels too), stray artefacts or jank |
 | Findability | Real text, a fast first paint, complete metadata |
 
 Report:

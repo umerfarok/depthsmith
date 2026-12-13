@@ -19,6 +19,8 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
 ```
 
 - `#chapter:0.5` is halfway through the pinned section with id `chapter`.
+- Pick each section's stop with its heading in view. A heading cut by the top edge of a shot reads as a
+  layout fault to a reviewer.
 - Look at the sheets; open a full shot only to inspect a problem.
 - `shoot.mjs` lists console errors, exceptions and failed requests, and exits with 3 if there are any.
 - If a page eases its progress toward the scroll position, raise `--settle` until two runs of the same
@@ -74,7 +76,9 @@ the page and reports p50, p95, p99 and the worst frame. The target is p99 under 
 laptop. Background tabs are throttled and report false stalls.
 
 **Contrast.** Run `scripts/contrast.mjs` for the palette roles, and sample the rendered objects
-(`palette.md`).
+(`palette.md`). For text over the canvas, sample the shot behind it: in each short row segment, take the
+80th-percentile pixel as the ground (the darkest pixels are the glyphs' own edges), and compare the darkest
+such ground with the text colour. A darker set behind muted text often needs the text in ink.
 
 ## SEO
 

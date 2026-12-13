@@ -80,6 +80,14 @@ A horizontal track is a pinned chapter whose words slide sideways:
 - Map progress through a stepped curve (hold, move, hold), so every station is fully readable for a share
   of the scroll, and the 3D object stops at its station at the same moments.
 - A list of stations is an `<ol>`: the order is the content.
+- A panel that carries the station's words (a docket, a card) is as tall as the station on show. Give the
+  rail `align-items: flex-start`, measure each station, and clip the panel's paper to the current one:
+  `clip-path: inset(var(--cut) 0 var(--fit) 0)` on a `::after`, with `filter: drop-shadow()` on the panel
+  so the shadow follows the clip. Whatever sits under the panel moves up by the same `--fit`.
+- Re-measure on a `ResizeObserver` over every station, not only the pin: the web font arriving reflows the
+  words without resizing the screen.
+- Move the panel with the camera. Where a station frames the object on the left, the panel steps right by
+  the room left over, so it does not sit in the same corner at every station.
 - Under reduced motion, and on phones too narrow for a station, the rail becomes a vertical list in normal
   flow (`transform: none; flex-direction: column; width: auto`).
 
