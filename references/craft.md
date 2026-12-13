@@ -65,6 +65,23 @@ Vignettes (software screens, and any artefact built in HTML):
 
 In the 3D, each chapter changes what the object shows (`three.md`).
 
+**Third-party marks.** Wherever the page names a connector, channel or partner (WhatsApp, Meta, Google
+Ads, TikTok, Stripe, Shopify, a courier), show its official mark beside the name, the way the product's own
+screens show it:
+
+- **Source.** Take the mark from the project first: its icon components, its assets, or an installed icon
+  package such as `simple-icons` or `react-icons/si`, so the page and the product match. Otherwise use the
+  brand's press kit, or Simple Icons (CC0).
+- **Exact.** Use the official path and the brand's own colour, or the mono version its guidelines allow.
+  Never redraw, simplify, recolour into the page palette, stretch or restyle a mark. The page's colour
+  rules do not apply to a brand mark: WhatsApp stays WhatsApp green.
+- **Placement.** Show the mark at the size of the name's cap height up to a 24px tile, beside the name,
+  never in its place: the name stays real text. Mark it `aria-hidden="true"`.
+- **No mark, no lookalike.** When no official mark is available in a usable form, set the name in text.
+  An invented or approximated logo reads as fake, and a wrong one is worse than none.
+- **In the 3D,** a message, label or sign from that service carries the same mark, drawn into its canvas
+  texture from the same path.
+
 ## 3. A world, not an object
 
 An object on a flat colour reads as a three.js demo. The concept decides what the world is, and it is not
