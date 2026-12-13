@@ -25,6 +25,11 @@ change goes back to the user first.
 
 Keep the engine and blocks; change only how they are mounted.
 
+Product vignettes (`craft.md`, section 3) become components with their data in one module (the story's
+order, customer, amounts and dates), so every vignette and every 3D label keeps showing the same story.
+Where the project already renders the real screen as a component, reuse its look, not its data fetching:
+a vignette never calls the product's API.
+
 **React or Next.js**
 - 3D components are client components (`"use client"`), mounted with a dynamic import and `ssr: false` or
   inside a `useEffect`, so the server never touches WebGL.

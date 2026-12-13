@@ -12,7 +12,12 @@ says, because a redesign that loses information is a worse page however good it 
    - pricing tables, plan limits, feature flags, entitlements: these are the honest feature list;
    - existing marketing copy, meta descriptions, emails, onboarding text: the product's own voice;
    - brand assets: logo files (SVG preferred), colour tokens, fonts in use, icons;
-   - numbers that are real: limits, latencies, counts, prices, languages, integrations.
+   - numbers that are real: limits, latencies, counts, prices, languages, integrations;
+   - **the product's own screens, as the source for the vignettes** (`craft.md`, section 3): for each
+     feature the page will show, the screen it lives on, its field names, statuses, table columns, menu
+     labels, currencies and limits. Read them from the components, the admin app or its screenshots;
+   - **proof:** customer logos the user may show, quotes with names, real counts (sellers, orders,
+     uptime), press, ratings, case studies. Note which ones may be published.
 2. **The live site**, if there is one. Read its text, not only its look. Note what it explains badly.
 3. **What the user said** in this conversation, including what they rejected before.
 
@@ -70,10 +75,25 @@ one on the story. Then list the clichés they share, for example:
 
 These are what the concepts must avoid or deliberately subvert. Write them in the brief.
 
-If the user named reference sites they admire, study them for *craft* (pacing, how motion carries the
-story, type scale, restraint), not for a look to copy. Write down what makes them work in one line each.
+If the user named reference sites they admire, their visual language is the brief (`craft.md`,
+section 9): write down each one's palette, type, motion and 3D devices.
 
-## 4. Write the brief
+## 4. Set the bar
+
+The category scan says what to avoid; the bar says how finished the page must be. Shoot three to five
+best-in-class pages (`craft.md`, section 1): the user's references first, then one award-level scroll or
+3D site, then one or two best-in-class product sites whose dense sections show their product well.
+
+```bash
+node <skill>/scripts/shoot.mjs <url> --widths 1440,375 --at 0,0.12,0.25,0.4,0.55,0.7,0.85 --settle 2500 --out .depthsmith/bar/<name>
+```
+
+Look at every shot. Write `.depthsmith/bar.md`: per site and screen, its layers (ground, structure, words,
+product visual, detail, motion), then the five devices this page most needs to reach that level. The
+concept (`concept.md`) and the example (`example.md`) are held to it, and the critic sees these shots
+beside yours.
+
+## 5. Write the brief
 
 Fill `templates/brief.md` as `.depthsmith/brief.md`. The parts the concept step needs most:
 
@@ -87,12 +107,14 @@ Fill `templates/brief.md` as `.depthsmith/brief.md`. The parts the concept step 
 - **Search terms:** the five to ten phrases a customer would type to find this product (the category name,
   the job to be done, "<alternative> alternative"). They feed the headings and metadata (`seo.md`).
 
-## 5. Check before moving on
+## 6. Check before moving on
 
 - Can you explain the product to a stranger in two sentences without jargon?
 - Do you have at least eight truths with proof?
 - Do you know the one action the page must get?
 - Do you know which brand assets are fixed (logo, colours, fonts) and which are open?
 - If a page exists, is every one of its sections in `content.md`?
+- Do you have the product's real screens for every feature the page will show, and the proof you may use?
+- Is `bar.md` written from shots you looked at?
 
 If any answer is no, research more or ask the user one precise question.

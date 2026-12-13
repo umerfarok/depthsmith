@@ -36,7 +36,7 @@ See references/research.md.
 - **Best-fit customers:**
 - **Category:**
 - **Statement:** For <who> who <need>, <product> is the <category> that <value>, unlike <alternative>.
-- **Real proof available** (customers, numbers, demos, guarantees):
+- **Real proof available** (customers, numbers, demos, guarantees), and which may be published:
 
 ## Brand
 
@@ -50,6 +50,18 @@ See references/research.md.
 | | | |
 
 **Shared clichés to avoid:**
+
+## The bar (see references/craft.md; details in .depthsmith/bar.md)
+
+| Site | Why it is on the bar | The device this page must reach |
+| --- | --- | --- |
+| | | |
+
+## Screens to show (the source for the product vignettes)
+
+| Feature | Screen, fields, statuses and labels as the product has them |
+| --- | --- |
+| | |
 
 ## Search
 

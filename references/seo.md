@@ -31,6 +31,25 @@ Build these in from the start.
 
   Find `size-adjust` by measuring: render one long line in the web font and in the fallback at the same
   size, and set the ratio of their widths. Check layout shift with `audit.js` at 375 after the change.
+- **A variable font used at several widths needs one fallback face per band.** A display face set at 75%
+  for labels and 118% for headlines is 30% wider in one place than the other, and no single
+  `size-adjust` holds both. Declare the fallback family several times with `font-stretch` and
+  `font-weight` ranges; the browser picks the face by those descriptors, the way it picks the web font's:
+
+  ```css
+  @font-face { font-family: "Display Fallback"; src: local("Arial"); font-stretch: 91% 104%; font-weight: 100 549; size-adjust: 99%; }
+  @font-face { font-family: "Display Fallback"; src: local("Arial Bold"); font-stretch: 117% 125%; font-weight: 100 900; size-adjust: 124.5%; }
+  ```
+
+  Measure each band against the face it will actually use. `font: 850 100px Arial` can resolve to
+  Arial Black, which is far wider than the `local("Arial Bold")` the face names; measure the fallback
+  family itself (ratio of the fallback's width to the web font's, at the band's real weight and
+  width) and correct until it reads 1.00. Then check the whole page: set `--font` to the fallback alone
+  and count the text blocks whose height changes. A handful far below the fold is fine.
+- **Do not leave a layout to a near-threshold wrap.** A button and a link side by side that just fit on
+  a phone wrap in one font and not the other, and everything under them jumps. Stack them, or give the
+  row room to spare. `audit.js` names the elements that moved; when it reports a shift, those are the
+  first place to look.
 - Images: WebP or AVIF, sized for their slot, `loading="lazy"` below the fold, explicit width and height.
 - Targets (mobile Lighthouse): Performance 90+, Accessibility 95+, Best Practices 95+, SEO 100.
 

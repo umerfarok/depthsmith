@@ -16,16 +16,20 @@ description: >-
 Most 3D landing pages built by an agent look the same: a glossy blob turning in a gradient, some particles,
 a headline beside it. The object means nothing, the scroll animates nothing about the product, and the page
 could belong to any company. Most redesigns also lose things: the old page's plans, numbers, questions and
-links quietly disappear behind a beautiful hero.
+links quietly disappear behind a beautiful hero. And a page that avoids both can still look simple: one
+object on a flat ground, then section after section of text in cards, nothing like the best sites in its
+field.
 
 depthsmith works the other way round:
 
-1. **Research the product and record what the current page says,** until you can say what only this
-   product does and you hold every claim, number and link the page must keep.
+1. **Research the product, record what the current page says and set the bar,** until you can say what
+   only this product does, you hold every claim, number and link the page must keep, and you have shot the
+   best-in-class pages it will be judged beside.
 2. **Invent three concepts that differ in kind, and recommend one.** Each is a metaphor taken from the
    product, a 3D motif and a scroll story that walks through what the product really does.
 3. **Build the recommended one as a complete example:** every section, every word from the old page and
-   the brief, the hero, the chapters and the dense sections, verified and reviewed until it scores 9.
+   the brief, the hero in its world, the chapters, and dense sections that show the product working,
+   verified and reviewed against the bar until it scores 9.
 4. **Port the example into the project's own stack** without changing what it says or how it looks.
 5. **Verify in a real browser and loop with a critic** until the page explains the product, keeps
    everything, ranks, and runs smoothly on a phone and a desktop.
@@ -61,7 +65,12 @@ Follow `references/research.md`:
   numbers, plans, questions, links and actions. This is the floor for the new page: everything on it comes
   across, regrouped and rephrased as the story needs, and a long, detailed page stays long and detailed.
   Correct what is out of date from the source; dropping anything is the user's decision.
+- Read the product's real screens for every feature the page will show (field names, statuses, labels),
+  and collect the proof that may be published (logos, quotes, counts).
 - Scan three to five competitor or category sites and list the visual clichés they share.
+- **Set the bar** (`references/craft.md`): shoot three to five best-in-class pages (the user's references
+  first, then an award-level scroll or 3D site, then best-in-class product sites) and write
+  `.depthsmith/bar.md`: what each does on each screen, and the devices this page must reach.
 - Write `.depthsmith/brief.md` from `templates/brief.md`:
   - the product in one sentence, the audience and the one action the page must get;
   - 8 to 12 truths with proof;
@@ -82,6 +91,8 @@ Follow `references/concept.md`. Each concept is:
 - **a hero object:** the 3D thing seen first, built from that metaphor;
 - **a scroll story:** chapters mapped to the product's real process, so scrolling shows the product working;
 - **a continuity device** that carries the eye through the whole page and ends at the final action;
+- **a world:** the set the object lives in, its light, atmosphere, surface and camera moves;
+- **the product shown:** for every dense section, the vignette of the real product that proves its claim;
 - **a palette and type voice,** with roles assigned (`references/palette.md`).
 
 There is no house style. `concept.md` has catalogues of mechanisms (compositions, story structures, motif
@@ -99,15 +110,17 @@ Follow `references/example.md`:
 
 1. Write the words first: the page as the visitor's questions, each with a claim and proof
    (`references/copy.md`), and a home for every item in `content.md`. The page must sell with the 3D
-   turned off, and it has at least as many words as the old page unless the user agreed to cut.
+   turned off, and it has at least as many words as the old page unless the user agreed to cut. Then plan
+   `.depthsmith/layout.md`: each section's composition, ground, product vignette and motion, with no
+   composition twice in a row.
 2. Copy `templates/blocks/` to `.depthsmith/blocks/` and `templates/example.html` to
    `.depthsmith/example.html`. The scaffold is grey and unstyled on purpose: it holds the scroll engine, a
    stage, one chapter and empty content sections, never a look. Replace every part marked CONCEPT: the
-   palette and type, the composition, the hero object and its motion, every chapter, the dense sections in
-   the concept's own language, the close and the footer.
+   palette and type, the composition, the hero object, its world and its motion, every chapter, the product
+   vignettes, the dense sections in the concept's own language, the proof, the close and the footer.
 3. Serve it with `node <skill>/scripts/serve.mjs .depthsmith`. Run every check in `references/verify.md`,
-   including the content diff against the old page, then the critic loop (`references/critique.md`) until
-   it scores 9 or more.
+   including the content diff against the old page, then the detail pass against the bar
+   (`references/craft.md`), then the critic loop (`references/critique.md`) until it scores 9 or more.
 4. Fill `templates/sheet.html` as `.depthsmith/sheet.html`: the example live at desktop and phone width,
    before and after first screens beside the category's, the palette and contrast, the content coverage,
    and the two concepts not built. Show the user the sheet or screenshots, the idea in one plain line, why
@@ -149,7 +162,9 @@ A page is not done because it renders once. It is done when these checks pass.
 
 Follow `references/critique.md`:
 
-1. Send screenshots of every section, desktop and phone, to an independent reviewer with the rubric.
+1. Send screenshots of every section, desktop and phone, with the bar's shots at the same positions, to an
+   independent reviewer with the rubric. Its caps hold: a page with a text-and-cards section, or no
+   product UI, cannot score above 6.
 2. Fix the top three problems and verify again.
 3. Repeat until the score is 9 or higher. After three rounds, tell the user what is left.
 
@@ -167,7 +182,19 @@ Learned on real builds, from measured failures:
 - **A 3D object beside dark letters must be light.** A dark object against black type disappears; aim for
   7:1 or more between the object body and the letters it meets.
 - **The action colour and the object colour must not merge.** A button or device in the objects' hue blends
-  into them. Keep them far apart in hue.
+  into them. Keep them far apart in hue, and use the action colour for actions only: a button in the ink
+  colour reads as one more label.
+- **Keeping everything is the floor, not the finish.** A page that keeps every word and passes every check
+  can still be a box on a flat ground followed by cards. Hold it to the bar, screen by screen.
+- **Show the product; do not describe it.** Every claim gets a vignette of the real product, layered, with
+  one story's data, changing state as you scroll. In the 3D, each chapter changes what the object shows.
+- **A world, not an object.** A set, light with falloff and a rim, atmosphere, surface detail and a finish
+  (`world.js`, `post.js`). An object alone on the page ground reads as a demo.
+- **Solve the camera, do not tune it.** Measure where the words end and compute the camera that keeps the
+  scene below them; a framing tuned at 1440 by 900 runs into the words at 1280 by 720.
+- **Reduced motion is the same page, still.** The hero holds the first frame; every beat gets its own still
+  from the same scene. Moving the stage below the hero leaves half the first screen empty.
+- **Status in words, never by fading.** A faded row fails contrast; a badge that says "Waiting" does not.
 - **No text ever sits under the 3D scene,** the hero object or its props and scenery (rails, posts, shelves,
   floors). Size and place them so the words stay clear at 1280, 1440 and 1920, and on phones.
 - **The continuity device must arrive somewhere.** One that stops mid-page reads as a bug.
@@ -182,7 +209,8 @@ Learned on real builds, from measured failures:
 
 | File | What it is for |
 | --- | --- |
-| `references/research.md` | Product research, the inventory of the current page, the category scan |
+| `references/research.md` | Product research, the inventory of the current page, the category scan, setting the bar |
+| `references/craft.md` | The bar: layers per screen, product vignettes, the world, composition variety, type and motion devices, proof, the detail pass |
 | `references/concept.md` | Inventing concepts: truth, metaphor, object, story, composition; catalogues of mechanisms; the variety guard; recommending one; anti-defaults |
 | `references/copy.md` | Positioning, message hierarchy, the argument, conversion details |
 | `references/example.md` | Building the recommended concept as one complete example page, and presenting it |
@@ -198,11 +226,11 @@ Learned on real builds, from measured failures:
 | `templates/content.md` | The inventory of the current page, and where each item goes |
 | `templates/example.html` | Unstyled example scaffold: scroll engine, three.js stage, one chapter, empty content sections, no look |
 | `templates/sheet.html` | The review sheet: the example at desktop and phone, before and after, palette, coverage, alternatives |
-| `templates/blocks/*.js` | Building blocks: engine, stage, materials, shapes, path drawing, particles, 3D-pinned labels, stills |
+| `templates/blocks/*.js` | Building blocks: engine, stage, materials, shapes, path drawing, particles, 3D-pinned labels, stills, the world (backdrop, light rig, haze, dust, surface noise) and the finish (grain, vignette, bloom) |
 | `scripts/serve.mjs` | Tiny static server |
 | `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress; audit; content inventory; rendered-colour sampling |
 | `scripts/content.js` | In-page content inventory to paste or inject |
 | `scripts/content-diff.mjs` | What the old page said that the new page does not |
 | `scripts/contrast.mjs` | Contrast table for a palette |
 | `scripts/audit.js` | In-page audit to paste or inject |
-| `examples/` | First-screen and one-chapter studies made with the skill, with their concepts: read them for the level of finish, never to copy a look |
+| `examples/` | First-screen and one-chapter studies made with the skill, and test benches for the blocks (`blocks.html`, `world.html`): read them for the mechanics; the level of finish is the bar, never these |

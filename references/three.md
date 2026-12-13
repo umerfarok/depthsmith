@@ -1,8 +1,8 @@
 # three.js recipes
 
 Plain three.js covers everything here. Use a framework wrapper only if the project already has one.
-`templates/blocks/stage.js`, `materials.js`, `shapes.js`, `points.js` and `stills.js` implement the
-recipes below.
+`templates/blocks/stage.js`, `materials.js`, `shapes.js`, `points.js`, `world.js`, `post.js` and
+`stills.js` implement the recipes below. `craft.md` says what the scene must reach; this file says how.
 
 ## The stage
 
@@ -10,7 +10,8 @@ recipes below.
 - Pixel ratio capped at 2 (1.5 on weak devices). Output colour space sRGB, tone mapping ACES or AgX with
   exposure around 1.
 - Lighting from an environment, not a pile of point lights: `RoomEnvironment` through `PMREMGenerator`
-  gives glass and metal real reflections for a few kilobytes. Add one key light for a clear highlight.
+  gives glass and metal real reflections for a few kilobytes. Add one key light for a clear highlight, or,
+  when the object stands in a set, the designed rig below.
 - `RoomEnvironment` is a bright white room: it lifts dark and saturated materials toward light grey. For a
   dark or deeply coloured object, lower `envMapIntensity` on its material (0.2 to 0.5), or the whole scene's
   with `createStage(el, { environmentIntensity })`, and compare in a screenshot.
@@ -48,6 +49,70 @@ recipes below.
 Transmission is expensive: limit it to a few objects on screen, and render glass objects in one canvas.
 Thick glass refracts whatever is behind it; if dark letters sit behind glass they smear into a dark stain,
 so lower `thickness` or keep letters out from behind thick parts.
+
+## A set, light and finish
+
+An object alone on the page ground looks like a demo (`craft.md`, section 4). `world.js` and `post.js`
+build the place it lives in; `examples/world.html` is the test bench.
+
+- **Set.** `cyclorama({ width, depth, height, radius, color, detail })` is a floor that curves into a back
+  wall, with no horizon line. Give it the ground colour and set `scene.background` and `haze()` to the same
+  colour, so the set dissolves into the page at its edges. Add props at three depths from the metaphor
+  (near ones may cross the frame; far ones are soft in the haze).
+- **Light.** `lightRig(scene, { key, rim, fill, target })`: a spot key with a soft edge lays a pool of light
+  that falls off into the corners; a rim from behind draws a light edge; a fill keeps shadows from going
+  black. Warm the key and cool the rim slightly (`#fff3e2`, `#e6eeff`) for depth without a colour cast. Use
+  `PCFSoftShadowMap`; VSM shadows vanish on receivers that do not also cast. Lower
+  `environmentIntensity` to about 0.25 when the rig is on, or the room light flattens it.
+- **Surface detail.** `noiseTexture({ scale, contrast, repeat })` as a `bumpMap` gives paper, card, plaster
+  or concrete a surface. Never use it as the `roughnessMap` of a matte surface: the low values make it
+  glossy and a floor reads as wet.
+- **Printed detail.** Labels, stamps, screens and signs are canvas textures drawn with the page's own font
+  (`await document.fonts.load('700 40px <Font>')` before drawing) and the story's data (the same order
+  number and amount as the page). Draw at 2x the size they show at, and keep text out of the bevel.
+- **Atmosphere.** `haze()` separates depths; `dust()` adds motes drifting in the light (time-based drift is
+  allowed at rest; skip `update` under reduced motion). Both should be felt, not seen.
+- **Finish.** `createPost(stage, { grain, vignette, bloom })` replaces `stage.render()`: grain around 0.03
+  and a vignette around 0.25 make the render read as a photograph; bloom only with a threshold near 0.9
+  and only when something emits light. Grain stays off transparent pixels, but bloom does not keep alpha:
+  use it with a set that fills the frame. Pass a fixed seed under reduced motion and for stills.
+- **Models.** When rounded boxes and lathes read as a toy, model the hero and its props in a 3D tool (or a
+  modelling MCP if one is available), export GLB with Draco or meshopt compression, load it with
+  `GLTFLoader`, and keep the scene inside the budget below.
+
+## The object shows the product's state
+
+Each chapter changes what the object shows, not only where it is: a reply bubble above a parcel when the
+customer confirms, a printed label read up close when the courier is booked, a tracking tag when it moves,
+a stamp when the cash is in. Build these as planes with canvas textures parented to the object, fade them
+in and out by chapter progress, and draw them with the same data as the page's words.
+
+Keep tall props off any path that passes under the words: an arch or a sign standing on the belt rises
+into the text above it. Attach the prop to the object (it rides with it) or put it beside the path.
+
+## Keeping the scene clear of the words
+
+No word ever sits on the scene (`SKILL.md`, lessons). Framing by eye holds at one size and fails at the
+next: a camera tuned at 1440 by 900 runs the scene into the step chips at 1280 by 720. Solve it instead:
+
+1. Measure, from layout, where the chapter's words end inside the pinned screen (`offsetTop` and
+   `offsetHeight` of the last block, re-measured in a `ResizeObserver`).
+2. Pick the scene point that must stay below them: the top edge of the set or the far rail of a track.
+3. In the frame loop, find the lowest camera height that projects that point at least that many pixels
+   down (`vector.project(camera)`, a binary search of about 16 steps), and blend from the framed height
+   to it as the chapter arrives.
+
+```js
+const clear = (y) => { place(y); probe.set(cx, edgeY, edgeZ).project(camera); return ((1 - probe.y) / 2) * height; };
+let lo = ty, hi = ty + 3;
+if (clear(ty) < wordsBottom) {
+  for (let i = 0; i < 16; i++) { const mid = (lo + hi) / 2; if (clear(mid) < wordsBottom) lo = mid; else hi = mid; }
+  ty = lerp(ty, hi, arrive);
+}
+place(ty);
+```
+
+Then check every chapter at 1280 by 720 and 1440 by 900, not only the size you built at.
 
 ## Shapes from SVG (logos, marks, icons)
 
@@ -100,3 +165,9 @@ cause motion sickness.
 
 `stills.js` renders a scene at a given progress to a WebP blob at a chosen size. Use it to make the phone
 and reduced-motion images from the same scenes, so they match the desktop exactly.
+
+Under reduced motion the page can also make them itself, at load, from the live scene: for each chapter,
+pose the scene at the chapter's rest, render, and set `img.src = canvas.toDataURL('image/webp', 0.85)` on
+an `<img alt="" hidden>` inside that chapter's words. Pose them with a centred framing (the object in the
+middle, not offset for words beside it), then pose the stage back to the opening frame
+(`phones-a11y.md`).

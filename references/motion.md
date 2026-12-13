@@ -49,8 +49,8 @@ wrapper with them, keep its height in the flow and pull the first section up ove
 the stage looks the same at first, but it lets the stage stay pinned a full viewport past the wrapper, over
 whatever section comes next.
 
-Under reduced motion nothing is pinned: release the stage into the flow, as a still picture between the
-words it belongs to (the scaffold puts it after the hero's words and before the beats).
+Under reduced motion nothing is pinned: the stage holds the opening frame behind the hero's words and
+scrolls away with them, and every beat shows its own still (`phones-a11y.md`).
 
 ## Horizontal tracks
 
@@ -82,6 +82,13 @@ chapter to chapter, last chapter to the next section) and check that no screen s
 nothing, for more than about half a viewport of scrolling. Close a gap by overlapping the sections (a
 negative `margin-top` on the chapter, with the stage above it in z-order) or by letting the first beat be
 readable from `p = 0`.
+
+A chapter's own heading (the claim the whole chapter makes) reads once, at the first beat, then fades and
+moves up by its own height so the beats and the scene get its room. Measure the height in a
+`ResizeObserver`; under reduced motion it stays.
+
+The continuity device ends *on* its destination (the slip, the button, the card it delivers to), drawn
+over it in z-order, not beside it.
 
 ## Drawn paths (a line that draws itself)
 

@@ -8,7 +8,10 @@ server: dev mode hides real performance and some hydration bugs.
 1. **Desktop 1440 by 900 and 1280 by 720.** Walk every section. Screenshot the hero at rest, each chapter
    at its middle and end, and the close.
    - No part of the scene covers text: the hero object, and its props and scenery (rails, posts, shelves).
-     Check every chapter's middle, not only its ends.
+     Check every chapter's middle, not only its ends, at 1280 by 720 as well as 1440 by 900: a camera
+     framed at one size runs into the words at the other (`three.md`, keeping the scene clear).
+   - Every screen has at least four layers, and each section looks right beside the bar's shot at the same
+     position (`craft.md`).
    - Objects read against what they meet (letters, the ground, other objects).
    - The continuity device is continuous and ends at the final action.
 2. **Reverse and reload.** Scroll up through every chapter; reload mid-page (or open `?p=0.5`). The state
@@ -16,9 +19,9 @@ server: dev mode hides real performance and some hydration bugs.
 3. **Phone 375 by 812, then 375 by 667.** Walk every section: stills in place of scenes, no empty gaps,
    nothing sideways, no object over the words at rest, and words still readable as they scroll past the
    object. The short phone is where a fixed-fraction layout puts the object over the headline.
-4. **Reduced motion.** Emulate `prefers-reduced-motion: reduce`: nothing is pinned, every chapter shows its
-   resting state (`reducedAt`: the final state, or the start for an exit chapter such as the hero), and every
-   beat that carries its own picture still shows it.
+4. **Reduced motion.** Emulate `prefers-reduced-motion: reduce`: nothing is pinned, the hero looks like the
+   first frame of the motion version, every chapter shows its resting state (`reducedAt`), and every beat
+   shows its own still.
 5. **Console.** No errors or warnings from the page.
 6. **Nothing lost.** Capture the page's content and compare it with the old page's:
    `shoot.mjs <url> --content --out .depthsmith/after`, then
@@ -45,7 +48,7 @@ Inject or paste `scripts/audit.js` into the page; it returns a JSON report:
 - canvases and decorative SVGs not hidden from assistive tech;
 - heading order and h1 count;
 - title, description, canonical, Open Graph, JSON-LD presence and lengths;
-- layout shift and largest paint so far;
+- layout shift with the elements that moved (the largest shifts first), and largest paint so far;
 - external links missing `rel="noopener"`.
 
 Frame timing: in a focused window, run the frame probe in `audit.js` (`window.depthsmithFps()`), which

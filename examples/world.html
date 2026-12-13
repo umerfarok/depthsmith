@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>depthsmith world and finish demo</title>
+<meta name="description" content="The depthsmith world and finish blocks: a curved backdrop, a light rig with a rim, haze, dust, surface noise, film grain and a vignette.">
+<!-- A test bench for world.js and post.js, not a design. Serve the repo root: node scripts/serve.mjs . -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #d9d4ca; color: #1d1b17; font: 16px/1.5 system-ui, sans-serif; }
+  .stage { position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; }
+  section { height: 100vh; display: grid; place-items: start; padding: 6vw; position: relative; z-index: 1; }
+  h1, h2 { font-size: clamp(28px, 4vw, 56px); letter-spacing: -0.03em; line-height: 1; max-width: 12ch; }
+  p { color: #4d483f; max-width: 36ch; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div id="track">
+  <div class="stage" id="stage"></div>
+  <section><div><h1>A world, not an object</h1><p>world.cyclorama, world.lightRig, world.haze, world.dust and post.createPost.</p></div></section>
+  <section><div><h2>Dolly in to read the detail</h2><p>Surface noise in the bump map; the rim light keeps the edge.</p></div></section>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { createEngine, lerp, ease } from '../templates/blocks/engine.js';
+import { createStage } from '../templates/blocks/stage.js';
+import { roundedBox } from '../templates/blocks/shapes.js';
+import { cyclorama, lightRig, haze, dust, noiseTexture } from '../templates/blocks/world.js';
+import { createPost } from '../templates/blocks/post.js';
+
+const engine = createEngine();
+const stage = createStage(document.getElementById('stage'), { fov: 30, keyLight: 0, shadows: false, environmentIntensity: 0.25 });
+stage.renderer.shadowMap.enabled = true;
+stage.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const ground = '#d9d4ca';
+stage.scene.background = new THREE.Color(ground);
+const set = cyclorama({ width: 30, depth: 12, height: 9, radius: 4, color: ground, detail: noiseTexture({ scale: 4, contrast: 0.4, repeat: 8 }) });
+stage.scene.add(set);
+lightRig(stage.scene, { key: 3, rim: 2, fill: 0.35, keyColor: '#fff3e2', rimColor: '#e6eeff', target: new THREE.Vector3(0, 0.6, 0) });
+haze(stage.scene, { color: ground, near: 9, far: 26 });
+
+const kraft = new THREE.MeshStandardMaterial({ color: '#b98a57', roughness: 0.85, bumpMap: noiseTexture({ scale: 2, contrast: 0.5, repeat: 3 }), bumpScale: 0.4 });
+const parcel = new THREE.Mesh(roundedBox({ width: 1.6, height: 1.1, depth: 1.2, radius: 0.05 }), kraft);
+parcel.position.y = 0.55;
+parcel.castShadow = true;
+stage.scene.add(parcel);
+for (const [x, z, s] of [[-3.2, -2.5, 0.7], [2.8, -3.8, 0.9], [-1.4, -6, 1.2]]) {
+  const box = new THREE.Mesh(roundedBox({ width: s * 1.4, height: s, depth: s, radius: 0.04 }), kraft);
+  box.position.set(x, s / 2, z);
+  box.castShadow = box.receiveShadow = true;
+  stage.scene.add(box);
+}
+const motes = dust({ count: 260, box: [10, 4, 8], center: [0, 2, -1], color: '#fff8ec', opacity: 0.55 });
+stage.scene.add(motes.points);
+
+const post = createPost(stage, { grain: 0.035, vignette: 0.28 });
+const track = engine.chapter(document.getElementById('track'));
+
+engine.onFrame(({ time, reduced }) => {
+  const p = ease.inOutSine(track());
+  stage.camera.position.set(lerp(3.2, 1.4, p), lerp(2.6, 1.3, p), lerp(7.5, 3.4, p));
+  // Look left of the parcel, so it sits in the right half and never under the words.
+  stage.camera.lookAt(lerp(-1.6, -1.1, p), lerp(0.7, 0.55, p), 0);
+  if (!reduced) motes.update(time);
+  post.render(reduced ? 0 : Math.floor(time * 24));
+});
+</script>
+</body>
+</html>

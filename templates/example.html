@@ -95,20 +95,24 @@
     .words, .beat { border-radius: 12px; background: var(--scrim); box-shadow: 0 0 20px 16px var(--scrim); }
   }
 
-  /* Reduced motion, every width: nothing is pinned. The opening's words come first, then the object as a
-     still picture in its resting pose (each chapter's reducedAt), then every beat in normal flow. */
+  /* Reduced motion, every width: nothing is pinned. The stage holds the opening frame behind the opening's
+     words, exactly as the first frame of the motion version, and scrolls away with them. Every beat follows
+     in normal flow with its own still, rendered at load from the same scene (references/phones-a11y.md). */
+  .still { display: block; width: 100%; max-width: 560px; height: auto; border-radius: 8px; }
+  .still[hidden] { display: none; }
   @media (prefers-reduced-motion: reduce) {
-    .world { display: flex; flex-direction: column; }
-    .opening { order: 0; min-height: 0; margin-top: 0; padding-top: 12vh; }
-    .stage { order: 1; position: relative; height: 60vh; }
-    .chapter { order: 2; height: auto; }
+    .stage { position: absolute; top: 0; left: 0; right: 0; }
+    .opening { margin-top: 0; }
+    .chapter { height: auto; }
     .chapter .pin { position: static; height: auto; min-height: 0; padding-top: 6vw; }
-    .beats { gap: 32px; }
+    .beats { gap: 48px; }
     .beat { grid-area: auto; }
   }
-  @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-    .opening { padding-top: 18vw; }
-    .stage { height: 50svh; }
+  @media (min-width: 768px) and (prefers-reduced-motion: reduce) {
+    /* Wide screens: each beat's still stands beside its words. */
+    .beat { max-width: none; display: grid; grid-template-columns: minmax(0, 46ch) minmax(0, 560px); column-gap: 6vw; }
+    .beat > * { grid-column: 1; }
+    .beat > .still { grid-column: 2; grid-row: 1 / span 4; }
   }
 </style>
 </head>
@@ -138,15 +142,17 @@
     <!-- CONCEPT: one chapter of the story. One beat per product process step. -->
     <section class="chapter" id="chapter">
       <div class="pin"><div class="beats">
-        <div class="beat"><h2>Beat 1</h2><p>Process step 1, in the customer's words.</p></div>
-        <div class="beat"><h2>Beat 2</h2><p>Process step 2, with its proof.</p></div>
-        <div class="beat"><h2>Beat 3</h2><p>The outcome.</p></div>
+        <div class="beat"><img class="still" alt="" hidden><h2>Beat 1</h2><p>Process step 1, in the customer's words.</p></div>
+        <div class="beat"><img class="still" alt="" hidden><h2>Beat 2</h2><p>Process step 2, with its proof.</p></div>
+        <div class="beat"><img class="still" alt="" hidden><h2>Beat 3</h2><p>The outcome.</p></div>
       </div></div>
     </section>
   </div>
 
-  <!-- CONCEPT: one section per group of content.md the story does not carry. Keep every item, number and
-       link; questions stay in <details> so their answers are in the HTML for search and assistants. -->
+  <!-- CONCEPT: one section per group of content.md the story does not carry, each in the composition
+       .depthsmith/layout.md gives it and with its product vignette: the real screen, layered, with the
+       story's data, changing state by scroll (references/craft.md). Keep every item, number and link;
+       questions stay in <details> so their answers are in the HTML for search and assistants. -->
   <section class="content" id="features">
     <h2>Everything the product does, grouped by what the customer gets</h2>
     <ul><li>Feature from content.md, in the customer's words</li></ul>
@@ -189,6 +195,9 @@ const beats = [...document.querySelectorAll('.beat')];
 //   blocks/points.js     particles sampled from shapes, morphing on the GPU
 //   blocks/path-draw.js  an SVG path that follows layout anchors and draws by progress
 //   blocks/labels.js     HTML labels pinned to points on 3D objects
+//   blocks/world.js      the set it lives in: backdrop, light rig, haze, dust, surface noise
+//   blocks/post.js       the finish: grain, vignette, bloom on lights
+// An object alone on the page ground is not finished (references/craft.md, section 4).
 // This grey wireframe cube is a placeholder that must not survive into the example.
 function buildObject() {
   const geometry = new THREE.BoxGeometry(1.4, 1.4, 1.4);
@@ -199,18 +208,30 @@ function buildObject() {
 const object = buildObject();
 
 // CONCEPT: the object's state for the opening and the chapter, as a pure function of progress.
-// Frame it for the box it is in, read from stage.size: on a phone the stage is the top half, and under
-// reduced motion it is a short still between the words, so a framing made for a full screen crops it.
-function pose({ out, p, reduced }) {
+// Frame it for the box it is in, read from stage.size: on a phone the stage is the top half. still is the
+// centred framing for the beats' pictures under reduced motion.
+function pose({ out, p, still = false }) {
   object.rotation.set(0.4 + out * 0.3, p * Math.PI * 2, 0);
   const phone = stage.size.width < 768;
-  object.scale.setScalar(phone || reduced ? 1 : 0.8);
-  object.position.y = phone || reduced ? 0 : 0.85 - out * 0.3;
+  object.scale.setScalar(phone || still ? 1 : 0.8);
+  object.position.y = phone || still ? 0 : 0.85 - out * 0.3;
+}
+
+// Reduced motion: each beat gets a still of its own moment from the same scene; the stage then holds the
+// opening frame. Without this the middle of the story is missing.
+if (engine.reduced) {
+  beats.forEach((el, i) => {
+    pose({ out: 0, p: (i + 0.6) / beats.length, still: true });
+    stage.renderer.render(stage.scene, stage.camera);
+    const img = el.querySelector('.still');
+    img.src = stage.canvas.toDataURL('image/webp', 0.85);
+    img.hidden = false;
+  });
 }
 
 engine.onFrame(({ reduced }) => {
   const p = chapter();
-  pose({ out: opening(), p, reduced });
+  pose({ out: opening(), p });
   // Each beat owns an equal share of the chapter and is fully readable through it; it fades out just
   // before its share ends and the next fades in just after, so two beats never overlap.
   const n = beats.length;

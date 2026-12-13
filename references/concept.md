@@ -28,6 +28,11 @@ three is not needed for that, and a fragment of three pages says less than one f
 5. **Composition.** Decide how the page is laid out *because of* the object and story, not from habit.
 6. **Continuity device.** One element that carries the eye from the first screen to the last and ends at
    the final action. It comes from the metaphor; it is not automatically a line.
+7. **World.** The place the object lives in: the set, its props at three depths, the light and how it
+   changes by chapter, the atmosphere, the surface detail, the camera's moves (`craft.md`, section 4). An
+   object on the page ground with nothing around it is not a concept yet.
+8. **The product shown.** For every dense section, the product vignette that proves its claim, framed in
+   the concept's language, and the section's composition (`craft.md`, sections 3 and 5).
 
 Each concept, in this form:
 
@@ -38,6 +43,8 @@ Hero object: <what it is, what it is made of, how it moves at rest>
 Story: <structure from the catalogue; chapter by chapter, the product step and the object's state>
 Composition: <pattern from the catalogue, and why it suits this object>
 Continuity: <the device, where it starts, where it ends>
+World: <the set, props near / mid / far, the light and how it changes, atmosphere, surface, camera moves>
+Product shown: <per dense section: the vignette (which real screen, what state change) and the composition>
 Motif techniques: <from the catalogue, with the blocks or recipes that build them>
 Palette: <roles, from the metaphor's material and the product's world; see palette.md>
 Type: <voice, and why it fits the product>
@@ -170,7 +177,10 @@ Do not use these unless the concept truly needs them and you can say why in one 
 - neural-network lines or a glowing brain for anything with AI;
 - an isometric city or office;
 - logos floating in glass cards;
-- a tilted dashboard screenshot as the hero;
+- a tilted dashboard screenshot as the hero (product vignettes belong in the sections, built in HTML,
+  cropped and layered: see `craft.md`);
+- one object on the flat page ground with nothing around it;
+- sections made of a heading, a paragraph and a grid of bordered text cards;
 - a gradient mesh as the main visual;
 - neon on black as the whole palette;
 - headline left and object right, by habit rather than by decision;

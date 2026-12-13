@@ -6,7 +6,20 @@
 (() => {
   const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
   const skip = (el) => el.closest('script,style,noscript,template,svg,[aria-hidden="true"]');
-  const textOf = (el) => clean(el.textContent);
+  // An element's words as a reader sees them: separate boxes (flex items, blocks, a <br>) are separate words,
+  // where textContent would glue "Tee", "$240" and "Bestseller" into one. Decoration inside is left out.
+  const words = (node) => {
+    let out = '';
+    for (const n of node.childNodes) {
+      if (n.nodeType === 3) { out += n.nodeValue; continue; }
+      if (n.nodeType !== 1 || n.matches('script,style,noscript,template,svg,[aria-hidden="true"]')) continue;
+      if (n.tagName === 'BR') { out += ' '; continue; }
+      const d = getComputedStyle(n).display;
+      out += d === 'inline' || d === 'contents' ? words(n) : ` ${words(n)} `;
+    }
+    return out;
+  };
+  const textOf = (el) => clean(words(el));
 
   const headings = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')]
     .filter((el) => !skip(el) && textOf(el))

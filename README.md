@@ -16,7 +16,8 @@ design comes from each product's own truths.
 ## Three products, three looks
 
 Each of these studies was made by an agent following the skill for a fictional product, from the same
-unstyled scaffold: the first screen and one chapter, to show the level of finish. They share no ground, type voice or button colour: warm paper, pre-dawn night and a
+unstyled scaffold: the first screen and one chapter, to show how far apart the looks are. The finish a
+full page is held to comes from the bar each run sets. They share no ground, type voice or button colour: warm paper, pre-dawn night and a
 morning sky; a grotesk, condensed shelf-plate capitals and a rounded sans; cobalt, raspberry and field green.
 The concepts behind them are in `examples/`.
 
@@ -47,15 +48,17 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    writes a brief: the one thing your product does, 8 to 12 truths with proof, your process steps, your
    numbers, and your positioning against the alternatives. If you have a page, it records everything on it,
    section by section: claims, details, plans, numbers, questions and links. That is the floor for the new
-   page.
+   page. Then it sets the bar: it screenshots the best pages in and around your field (your references
+   first) and writes down what makes each screen of theirs finished.
 2. **Invent three concepts, recommend one.** Each concept runs a chain: product truth ==> metaphor ==> 3D
    object ==> scroll story ==> composition. A variety guard keeps the three different in kind: layout, story
    structure, 3D technique, ground and type voice. A competitor test throws out ideas any rival could use.
    It scores them on how much of your product their story can carry, and recommends one.
-3. **One complete example.** It builds the recommended concept as a finished page: every section, the hero,
-   the chapters, plans, questions and footer, with every word your current page had. It verifies it on a
-   desktop and two phones, checks that nothing was lost, and has an independent reviewer score it until it
-   reaches 9. You see it on a review sheet, live at desktop and phone width, beside your current page, with
+3. **One complete example.** It builds the recommended concept as a finished page: every section, the hero
+   in a lit world, the chapters, plans, questions and footer, with every word your current page had, and
+   your real product shown working in every section rather than described in cards. It verifies it on a
+   desktop and two phones, checks that nothing was lost, and has an independent reviewer score it beside
+   the bar until it reaches 9. You see it on a review sheet, live at desktop and phone width, beside your current page, with
    the other two concepts in one line each.
 4. **Port.** It moves the example into your stack (React, Next.js, Vue, Svelte, Astro or plain HTML)
    without changing what it says or how it looks.
@@ -113,18 +116,18 @@ project once you approve it, and verifies it there.
 | Path | What it holds |
 | --- | --- |
 | `SKILL.md` | The run, step by step, and the lessons every concept follows |
-| `references/` | Guides: research, concepts, copy and marketing, the example, porting, motion, three.js, palette, phones and accessibility, SEO, verification, critique |
+| `references/` | Guides: research, concepts, craft (the bar a page is held to), copy and marketing, the example, porting, motion, three.js, palette, phones and accessibility, SEO, verification, critique |
 | `templates/example.html` | An unstyled example scaffold: a scroll engine, a three.js stage, one chapter and empty content sections, with no look |
 | `templates/content.md` | The inventory of your current page, and where each item goes on the new one |
 | `templates/sheet.html` | The review sheet: the example at desktop and phone width, before and after, palette, coverage |
-| `templates/blocks/` | Small ES modules: scroll engine, stage, materials, shapes (SVG extrusion and more), drawn paths, particle morphs, labels pinned to 3D points, stills for phones |
+| `templates/blocks/` | Small ES modules: scroll engine, stage, materials, shapes (SVG extrusion and more), drawn paths, particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise) and the finish (grain, vignette, bloom) |
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
 | `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus the audit report, the content inventory and rendered-colour sampling |
 | `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |
 | `scripts/content-diff.mjs` | What the old page said that the new page does not; fails on any lost price, count or link |
 | `scripts/audit.js` | An in-page report: small targets, overflow, images, headings, SEO meta, JSON-LD, CLS, LCP |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, and how far apart the action and object colours are |
-| `examples/` | A building-blocks demo, and first-screen studies with their concepts for fictional products |
+| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`), and first-screen studies with their concepts for fictional products. They show the mechanics; the level of finish comes from the bar each run sets (`references/craft.md`) |
 
 ## Requirements
 

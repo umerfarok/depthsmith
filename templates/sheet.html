@@ -39,6 +39,12 @@
   .alt li { margin: 6px 0 0 1.1em; }
   a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; margin-top: 12px; border-radius: 8px;
              border: 1px solid #d4d4d0; background: #fff; color: inherit; text-decoration: none; }
+  .bar { display: grid; gap: 16px; }
+  .bar .row { display: grid; grid-template-columns: 70px repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; align-items: start; }
+  .bar .pos { font-size: 13px; color: #5a5a63; padding-top: 4px; }
+  .bar figure { display: grid; gap: 4px; font-size: 13px; color: #5a5a63; }
+  .bar img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: 6px; display: block; }
+  .bar figure.ours img { outline: 2px solid #3b5bdb; }
   @media (max-width: 900px) { .frames { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -50,6 +56,13 @@
   <h2 id="thumbs-title">Before and after, beside the category</h2>
   <p class="note">First screens at 200px wide. The example must not pass for the old page or for any of the others.</p>
   <div class="strip" id="strip"></div>
+</section>
+
+<section aria-labelledby="bar-title">
+  <h2 id="bar-title">Beside the bar</h2>
+  <p class="note">The example and the best-in-class pages at the same scroll positions (references/craft.md). Each row
+    must hold its own beside the others; the layer count is under each of ours.</p>
+  <div class="bar" id="bar"></div>
 </section>
 
 <section aria-labelledby="live-title">
@@ -70,7 +83,8 @@
 
 <script>
 // EDIT: the example, its palette roles (references/palette.md), the before and category screenshots, the
-// contrast and coverage output pasted as text, and the two concepts not built. Grey placeholders on purpose.
+// bar rows (references/craft.md), the contrast and coverage output pasted as text, and the two concepts not
+// built. Grey placeholders on purpose.
 const EXAMPLE = {
   product: 'the product',
   name: 'Concept name',
@@ -79,6 +93,9 @@ const EXAMPLE = {
   palette: { paper: '#eeeeee', ink: '#111111', action: '#555555', object: '#999999' },
   before: 'before/w1440-p000.png',
   category: [{ name: 'Competitor', image: 'category/competitor.png' }],
+  // One row per scroll position: our shot, its layer count, and the bar's shots at the same position.
+  bar: [{ position: '0.25', ours: 'after/w1440-p025.png', layers: 'ground, structure, words, product, detail',
+          theirs: [{ name: 'Best-in-class site', image: 'bar/site/w1440-p025.png' }] }],
   contrast: 'Paste the table from contrast.mjs here.',
   coverage: 'Paste the summary from content-diff.mjs here.',
   alternatives: ['B. Name: one sentence.', 'C. Name: one sentence.'],
@@ -98,6 +115,28 @@ if (EXAMPLE.before) thumb('Before', `<img alt="The current page's first screen" 
 thumb('After', '<iframe tabindex="-1" aria-hidden="true"></iframe>', true);
 $('strip').querySelector('.after iframe').src = EXAMPLE.path;
 for (const c of EXAMPLE.category) thumb(c.name, `<img alt="${c.name}'s first screen" src="${c.image}">`);
+
+const figure = (cls, src, caption) => {
+  const f = document.createElement('figure');
+  f.className = cls;
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = caption;
+  const c = document.createElement('figcaption');
+  c.textContent = caption;
+  f.append(img, c);
+  return f;
+};
+for (const r of EXAMPLE.bar) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  const pos = document.createElement('div');
+  pos.className = 'pos';
+  pos.textContent = `at ${r.position}`;
+  row.append(pos, figure('ours', r.ours, `This page: ${r.layers}`));
+  for (const t of r.theirs) row.append(figure('', t.image, t.name));
+  $('bar').appendChild(row);
+}
 
 $('desktop').querySelector('iframe').src = EXAMPLE.path;
 $('phone').querySelector('iframe').src = EXAMPLE.path;

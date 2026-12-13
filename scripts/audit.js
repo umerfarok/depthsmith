@@ -51,7 +51,12 @@
     setTimeout(() => { list.push(...observer.takeRecords()); observer.disconnect(); done(list); }, 300);
   });
   const [shifts, paints] = await Promise.all([observed('layout-shift'), observed('largest-contentful-paint')]);
-  const cls = shifts && shifts.filter((e) => !e.hadRecentInput).reduce((sum, e) => sum + e.value, 0);
+  const counted = shifts && shifts.filter((e) => !e.hadRecentInput);
+  const cls = counted && counted.reduce((sum, e) => sum + e.value, 0);
+  // What moved: a score alone does not say where to look. The largest shifts first, with the elements that moved.
+  const shifted = counted && counted.filter((e) => e.value >= 0.005).sort((x, y) => y.value - x.value).slice(0, 5)
+    .map((e) => ({ value: +e.value.toFixed(3), ms: Math.round(e.startTime),
+      moved: e.sources.filter((s) => s.node?.nodeType === 1).map((s) => label(s.node)).slice(0, 3) }));
   const l = paints?.at(-1);
   const lcp = paints && (l ? { ms: Math.round(l.startTime), element: l.element ? label(l.element) : null } : 'none yet');
 
@@ -105,6 +110,7 @@
     },
     externalLinksWithoutNoopener: noopener,
     cls: cls === null ? null : +cls.toFixed(3),
+    shifts: shifted ?? null,
     lcp,
     note: 'Run await depthsmithFps() in a focused window for frame timing.',
   };
