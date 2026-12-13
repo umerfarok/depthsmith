@@ -51,6 +51,14 @@ Vignettes (software screens, and any artefact built in HTML):
 
 - **Faithful.** Build them from the product's real field names, statuses, labels, columns, currencies and
   limits. A vignette that invents a feature is worse than none.
+- **Styled as the product.** Inside its frame, a vignette wears the product's own interface, not the
+  page's palette: its colours, type, radii, borders, shadows, icons and components, read from its code
+  (theme tokens, Tailwind config, CSS variables, its component library) or its live screens. A customer
+  who signs up must recognise the screen. The page's colour rules dress only the frame around it.
+  - **Themeable surfaces.** Where the customer chooses the look (store themes, templates, brand colours,
+    light and dark), render the surface in one of the product's real themes, named in the vignette, and
+    show a second theme elsewhere or behind a control that switches it. Never present one invented look
+    as the product's look.
 - **Composed like a photograph.** Crop to the part that proves the claim. Layer two or three panels with
   real overlap (a list, a detail over it, a notification over that), and let one run off the frame.
 - **One story's data.** The same customer, item, amounts and dates run through every vignette and every

@@ -15,7 +15,9 @@ says, because a redesign that loses information is a worse page however good it 
    - numbers that are real: limits, latencies, counts, prices, languages, integrations;
    - **the product itself, as the source for showing it** (`craft.md`, section 2): for software, the
      screen each feature lives on, with its field names, statuses, columns, labels, currencies and limits,
-     read from the components, the app or its screenshots; for a physical product, its photographs,
+     read from the components, the app or its screenshots, with the styling those screens wear: theme
+     tokens, Tailwind config, CSS variables, component library, and the themes a customer can choose
+     (`craft.md`, "Styled as the product"); for a physical product, its photographs,
      models, materials and packaging; for a service, what the customer receives;
    - **proof:** customer logos the user may show, quotes with names, real counts (sellers, orders,
      uptime), press, ratings, case studies. Note which ones may be published.
