@@ -19,6 +19,18 @@ Build these in from the start.
 - **Cumulative Layout Shift** 0: reserve every canvas and still's size in CSS.
 - **Interaction to Next Paint:** keep the main thread free; one animation loop; no layout thrashing.
 - Fonts: at most two families, `font-display: swap`, preload the display face.
+- **Sized fallbacks, so the swap does not move the page.** A web font that arrives late swaps in at a
+  different width and every line rewraps: one phone measured a layout shift of 0.146 from that alone.
+  Declare a local fallback sized to the web font and list it second:
+
+  ```css
+  @font-face { font-family: "Display Fallback"; src: local("Arial"); size-adjust: 101.3%; }
+  @font-face { font-family: "Serif Fallback"; src: local("Times New Roman"); size-adjust: 83%; }
+  :root { --display: "Instrument Serif", "Serif Fallback", serif; }
+  ```
+
+  Find `size-adjust` by measuring: render one long line in the web font and in the fallback at the same
+  size, and set the ratio of their widths. Check layout shift with `audit.js` at 375 after the change.
 - Images: WebP or AVIF, sized for their slot, `loading="lazy"` below the fold, explicit width and height.
 - Targets (mobile Lighthouse): Performance 90+, Accessibility 95+, Best Practices 95+, SEO 100.
 

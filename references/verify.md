@@ -7,7 +7,8 @@ server: dev mode hides real performance and some hydration bugs.
 
 1. **Desktop 1440 by 900 and 1280 by 720.** Walk every section. Screenshot the hero at rest, each chapter
    at its middle and end, and the close.
-   - The hero object never covers text.
+   - No part of the scene covers text: the hero object, and its props and scenery (rails, posts, shelves).
+     Check every chapter's middle, not only its ends.
    - Objects read against what they meet (letters, the ground, other objects).
    - The continuity device is continuous and ends at the final action.
 2. **Reverse and reload.** Scroll up through every chapter; reload mid-page (or open `?p=0.5`). The state
@@ -19,9 +20,17 @@ server: dev mode hides real performance and some hydration bugs.
    resting state (`reducedAt`: the final state, or the start for an exit chapter such as the hero), and every
    beat that carries its own picture still shows it.
 5. **Console.** No errors or warnings from the page.
+6. **Nothing lost.** Capture the page's content and compare it with the old page's:
+   `shoot.mjs <url> --content --out .depthsmith/after`, then
+   `content-diff.mjs .depthsmith/before/content-w1440.json .depthsmith/after/content-w1440.json` (and the
+   375 pair). Every price, count and link is kept (exit 0). Every unmatched heading or text block is either
+   carried over in new words, listed in `content.md` as corrected, or dropped with the user's agreement and
+   passed to `--ignore`. Report the coverage table.
 
 No browser tool? Use `node <skill>/scripts/shoot.mjs <url> --widths 1440,375 --at 0,0.25,0.5,0.75,1 --audit`,
-then again with `--widths 375 --height 667`.
+then again with `--widths 375 --height 667`. Use chapter stops (`--at '#chapter:0.5'`) to see a pinned
+chapter's middle. If a page eases its progress toward the scroll position, raise `--settle` until two runs
+of the same stop give the same picture.
 It saves a PNG per width and scroll position, prints the audit report for each width, and lists console
 errors, exceptions and failed requests (exit code 3 if there are any). Run it again with `--reduced-motion`
 for check 4.
@@ -45,7 +54,8 @@ under 20ms on a mid-range laptop. Measure in a focused, visible window: backgrou
 report false stalls.
 
 Contrast: `scripts/contrast.mjs` for the palette roles, plus pixel samples of rendered objects
-(`palette.md`).
+(`palette.md`). Sample with a box in viewport fractions (`--sample 0.6,0.5,0.05,0.05`) so the same box
+follows the object at every width.
 
 ## SEO
 

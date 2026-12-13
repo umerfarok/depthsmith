@@ -2,33 +2,33 @@
 name: depthsmith
 description: >-
   Invents and builds an original, premium 3D scroll-animated landing page for the user's own product.
-  It researches the product first (codebase, docs, live site, category), invents three distinct concepts
-  from what is true about that product, builds a small runnable sample of each in minutes so the user can
-  pick, then blends the chosen one into the complete page in the project's stack, with SEO built in, and
-  verifies it in a real browser (smooth frame rate, phones, reduced motion, contrast, 44px targets) with a
-  critic loop. Use it whenever someone asks for a 3D landing page, a scroll-animated, immersive or
-  "Awwwards-level" site, a three.js or WebGL hero, a premium or "million dollar" homepage, a scroll story,
-  or a redesign with motion and depth. It never ships a fixed look: every design comes from the product.
+  It researches the product and records everything the current page says, invents concepts from what is
+  true about that product, recommends one and builds it as one complete, polished example page that keeps
+  every claim, number, plan, question and link, then ports it into the project's stack with SEO built in,
+  and verifies it in a real browser (nothing lost, smooth frame rate, phones, reduced motion, contrast, 44px
+  targets) with a critic loop. Use it whenever someone asks for a 3D landing page, a scroll-animated,
+  immersive or "Awwwards-level" site, a three.js or WebGL hero, a premium or "million dollar" homepage, a
+  scroll story, or a redesign with motion and depth. It never ships a fixed look and never loses information.
 ---
 
 # depthsmith
 
 Most 3D landing pages built by an agent look the same: a glossy blob turning in a gradient, some particles,
 a headline beside it. The object means nothing, the scroll animates nothing about the product, and the page
-could belong to any company.
+could belong to any company. Most redesigns also lose things: the old page's plans, numbers, questions and
+links quietly disappear behind a beautiful hero.
 
 depthsmith works the other way round:
 
-1. **Research the product** until you can say what only it does.
-2. **Invent three concepts that differ in kind.** Each is a metaphor taken from the product, a 3D motif and
-   a scroll story that walks through what the product really does.
-3. **Build a minimal sample of each:** one hero object, one scroll chapter, the real words, the palette. It
-   is small (300 to 450 lines), runs in a browser, and is enough to choose by.
-4. **Blend the chosen sample into the full page** in the project's own stack. Every section carries a
-   product truth, one continuity device runs from the first screen to the last, and search engines and
-   assistants can read every word.
-5. **Verify in a real browser and loop with a critic** until the page explains the product, ranks, and runs
-   smoothly on a phone and a desktop.
+1. **Research the product and record what the current page says,** until you can say what only this
+   product does and you hold every claim, number and link the page must keep.
+2. **Invent three concepts that differ in kind, and recommend one.** Each is a metaphor taken from the
+   product, a 3D motif and a scroll story that walks through what the product really does.
+3. **Build the recommended one as a complete example:** every section, every word from the old page and
+   the brief, the hero, the chapters and the dense sections, verified and reviewed until it scores 9.
+4. **Port the example into the project's own stack** without changing what it says or how it looks.
+5. **Verify in a real browser and loop with a critic** until the page explains the product, keeps
+   everything, ranks, and runs smoothly on a phone and a desktop.
 
 The recipes in `references/` and the building blocks in `templates/blocks/` are means, not a style. Glass,
 a scroll-drawn path or a particle morph is used only when the concept calls for it.
@@ -47,14 +47,20 @@ a scroll-drawn path or a particle morph is used only when the concept calls for 
 
 ## The run
 
-Do the steps in order. Steps 1 to 3 decide whether the page will be any good; do not skip to building.
+Do the steps in order. Steps 1 and 2 decide whether the page will be any good; do not skip to building.
 
-### 1. Research the product
+### 1. Research the product and inventory the current page
 
 Follow `references/research.md`:
 
 - Read what exists, in this order: the project's code (README, routes, pricing, feature flags, existing
   copy, docs), the live site if there is one, then what the user said.
+- **If a page exists, record everything it says.** Run
+  `node <skill>/scripts/shoot.mjs <live url> --widths 1440,375 --content --out .depthsmith/before` and fill
+  `templates/content.md` as `.depthsmith/content.md`: every section in order, with its claims, details,
+  numbers, plans, questions, links and actions. This is the floor for the new page: everything on it comes
+  across, regrouped and rephrased as the story needs, and a long, detailed page stays long and detailed.
+  Correct what is out of date from the source; dropping anything is the user's decision.
 - Scan three to five competitor or category sites and list the visual clichés they share.
 - Write `.depthsmith/brief.md` from `templates/brief.md`:
   - the product in one sentence, the audience and the one action the page must get;
@@ -68,7 +74,7 @@ Follow `references/research.md`:
 
 Ask the user only when a missing fact blocks the work. Otherwise decide, and state your reading in one line.
 
-### 2. Invent three concepts
+### 2. Invent three concepts and recommend one
 
 Follow `references/concept.md`. Each concept is:
 
@@ -80,40 +86,40 @@ Follow `references/concept.md`. Each concept is:
 
 There is no house style. `concept.md` has catalogues of mechanisms (compositions, story structures, motif
 techniques, grounds, type voices), and the three concepts may share at most two of them. Pass its variety
-guard: one line per first screen (the pixel thumbnail test comes with the samples), the histories in
-`.depthsmith/history.md` and `~/.depthsmith/history.md`, your own habits, and one bold option. If a
-competitor could use a concept unchanged, it is not invented yet.
+guard: one line per first screen, the histories in `.depthsmith/history.md` and `~/.depthsmith/history.md`,
+your own habits, and one bold option. If a competitor could use a concept unchanged, it is not invented yet.
 
-### 3. Build minimal samples, then let the user pick
+Then score the three for truth, reach (how much of `content.md` the story carries), ownership and risk, and
+recommend one. Build only that one. The other two stay in `concepts.md` as one line each, for the user to
+ask for instead. If the user already named a direction, it is the recommendation.
 
-Follow `references/samples.md`:
+### 3. Build the recommended example
 
-1. Copy `templates/blocks/` to `.depthsmith/blocks/`. Copy `templates/sample.html` to
-   `.depthsmith/samples/a.html`, `b.html` and `c.html`. The scaffold is grey and unstyled on purpose: it holds
-   the scroll engine and a stage, never a look.
-2. In each, replace every part marked CONCEPT: the palette and type, the composition, the hero object and its
-   motion, one scroll chapter, and the real headline and copy. Keep each to about 300 to 450 lines.
-3. Serve them with `node <skill>/scripts/serve.mjs .depthsmith`. Check each at 1440px and 375px, forwards
-   and backwards, and after a reload mid-chapter. Fix anything broken before showing.
-4. Fill `templates/sheet.html` as `.depthsmith/sheet.html` to show the three side by side, with the contrast
-   table from `node <skill>/scripts/contrast.mjs`. Its strip of 200px first screens is the thumbnail test:
-   if two look alike, replace one concept before showing anything.
-5. Show the user the sheet or screenshots, one plain line per concept, your recommendation and its reason.
-   Ask one question: which one, or which mix ("A's object with B's palette").
+Follow `references/example.md`:
 
-If the user rejects all three, return to step 2 with new metaphors. Do not tweak the rejected ones.
+1. Write the words first: the page as the visitor's questions, each with a claim and proof
+   (`references/copy.md`), and a home for every item in `content.md`. The page must sell with the 3D
+   turned off, and it has at least as many words as the old page unless the user agreed to cut.
+2. Copy `templates/blocks/` to `.depthsmith/blocks/` and `templates/example.html` to
+   `.depthsmith/example.html`. The scaffold is grey and unstyled on purpose: it holds the scroll engine, a
+   stage, one chapter and empty content sections, never a look. Replace every part marked CONCEPT: the
+   palette and type, the composition, the hero object and its motion, every chapter, the dense sections in
+   the concept's own language, the close and the footer.
+3. Serve it with `node <skill>/scripts/serve.mjs .depthsmith`. Run every check in `references/verify.md`,
+   including the content diff against the old page, then the critic loop (`references/critique.md`) until
+   it scores 9 or more.
+4. Fill `templates/sheet.html` as `.depthsmith/sheet.html`: the example live at desktop and phone width,
+   before and after first screens beside the category's, the palette and contrast, the content coverage,
+   and the two concepts not built. Show the user the sheet or screenshots, the idea in one plain line, why
+   this one, and ask one question: build it into the project as it is, or change something.
 
-### 4. Blend the chosen sample into the full page
+If the user asks for another direction, build that one to the same finish. Do not patch the first into it.
 
-Follow `references/blend.md`:
+### 4. Port the example into the project
 
-- Write the words first (`references/copy.md`): the positioning, the message hierarchy, and the sections as
-  the visitor's questions with claims and proof. A section with no claim does not exist. The page must sell
-  with the 3D turned off.
-- Map every section to a chapter of the story. Run the continuity device from the first screen to the
-  final call to action; it never stops mid-page.
-- Port into the project's stack (React or Next, Vue, Svelte, Astro, plain HTML), using the rules in
-  `blend.md`.
+Follow `references/port.md`: same sections, words, object and motion, in the project's own stack
+(React or Next, Vue, Svelte, Astro, plain HTML).
+
 - Motion is a pure function of scroll position (`references/motion.md`), so it reverses cleanly and a reload
   mid-page shows the right state.
 - 3D follows `references/three.md`. Phones and reduced motion follow `references/phones-a11y.md`: stills
@@ -122,12 +128,14 @@ Follow `references/blend.md`:
   - every word is real HTML, rendered on the server or at build time;
   - the largest paint is text or a still, never a canvas waiting for WebGL;
   - complete metadata, social images and structured data.
+- Facts the example corrected are corrected everywhere the site repeats them.
 
 ### 5. Verify in a real browser
 
-Run every check in `references/verify.md`:
+Run every check in `references/verify.md` on the ported page:
 
 - desktop 1440 and 1280, phone 375 by 812 and 375 by 667;
+- the content diff against the old page and against the example: nothing lost;
 - frame timing in a focused window;
 - `scripts/audit.js` in the page: targets under 44px, overflow, missing alt, layout shift, headings,
   metadata, canvases hidden from assistive tech;
@@ -145,49 +153,56 @@ Follow `references/critique.md`:
 2. Fix the top three problems and verify again.
 3. Repeat until the score is 9 or higher. After three rounds, tell the user what is left.
 
-Changes to the concept or the palette go back to the user as rendered side-by-side options, never as a
-silent switch.
+Changes to the concept or the palette go back to the user as rendered options, never as a silent switch.
 
 ## Lessons that apply to every concept
 
 Learned on real builds, from measured failures:
 
+- **A redesign never loses information.** Everything the old page said is on the new one: every plan and
+  its limits, every number, every question, every link. A beautiful page that says less is a worse page.
+  `content-diff.mjs` proves it; dropping anything is the user's decision.
+- **Build one finished page, not three fragments.** Fragments hide the hard part, carrying a long, detailed
+  page through one idea, and the user cannot judge a page they cannot read to the end.
 - **A 3D object beside dark letters must be light.** A dark object against black type disappears; aim for
   7:1 or more between the object body and the letters it meets.
 - **The action colour and the object colour must not merge.** A button or device in the objects' hue blends
   into them. Keep them far apart in hue.
-- **No text ever sits under the hero object.** Size and place it so the headline stays clear at 1280, 1440
-  and 1920.
+- **No text ever sits under the 3D scene,** the hero object or its props and scenery (rails, posts, shelves,
+  floors). Size and place them so the words stay clear at 1280, 1440 and 1920, and on phones.
 - **The continuity device must arrive somewhere.** One that stops mid-page reads as a bug.
-- **Phones get the story, not a hole.** Where the desktop has a 3D stage, the phone has a still from the
-  same scene, sized so no empty gap is left.
-- **Colour is chosen from rendered options,** never from one swatch. The three samples are the first
-  options; a later change is rendered as two or three palettes side by side, measured, then picked.
-- **Measure, then claim.** Contrast, frame timing, target sizes, overflow and Lighthouse scores are measured,
-  not estimated.
+- **Phones get the story, not a hole.** Where the desktop has a 3D stage, the phone has a still or a framed
+  live scene from the same story, sized so no empty gap is left.
+- **Colour is measured, then shown rendered.** The example's palette is measured with `contrast.mjs` and the
+  rendered object's colour; a later change is rendered as two or three palettes side by side, then picked.
+- **Measure, then claim.** Contrast, coverage, frame timing, target sizes, overflow and Lighthouse scores
+  are measured, not estimated.
 
 ## Files
 
 | File | What it is for |
 | --- | --- |
-| `references/research.md` | Product research and the category scan |
-| `references/concept.md` | Inventing concepts: truth, metaphor, object, story, composition; catalogues of mechanisms; the variety guard; anti-defaults |
+| `references/research.md` | Product research, the inventory of the current page, the category scan |
+| `references/concept.md` | Inventing concepts: truth, metaphor, object, story, composition; catalogues of mechanisms; the variety guard; recommending one; anti-defaults |
 | `references/copy.md` | Positioning, message hierarchy, the argument, conversion details |
-| `references/samples.md` | Fast minimal samples and the comparison sheet |
-| `references/blend.md` | Turning a sample into the full page, per stack |
-| `references/motion.md` | The scroll engine: progress, chapters, pinning, drawn paths, reversibility |
-| `references/three.md` | three.js recipes: stage, materials, extruded shapes, type layered with objects, particles, performance |
+| `references/example.md` | Building the recommended concept as one complete example page, and presenting it |
+| `references/port.md` | Porting the example into the project's stack without losing anything |
+| `references/motion.md` | The scroll engine: progress, chapters, pinning, horizontal tracks, drawn paths, reversibility |
+| `references/three.md` | three.js recipes: stage, materials, extruded shapes, type layered with objects, particles, labels, performance |
 | `references/palette.md` | Palette roles, inventing a palette from the product, measuring it |
 | `references/phones-a11y.md` | Phones, reduced motion, stills, accessibility |
-| `references/seo.md` | Search and assistant visibility for a 3D page |
+| `references/seo.md` | Search and assistant visibility for a 3D page, font loading without layout shift |
 | `references/verify.md` | The browser checklist |
 | `references/critique.md` | The critic loop and rubric |
 | `templates/brief.md` | The research brief to fill |
-| `templates/sample.html` | Unstyled sample scaffold: scroll engine, three.js stage, one chapter, no look |
-| `templates/sheet.html` | Side-by-side comparison of the samples |
+| `templates/content.md` | The inventory of the current page, and where each item goes |
+| `templates/example.html` | Unstyled example scaffold: scroll engine, three.js stage, one chapter, empty content sections, no look |
+| `templates/sheet.html` | The review sheet: the example at desktop and phone, before and after, palette, coverage, alternatives |
 | `templates/blocks/*.js` | Building blocks: engine, stage, materials, shapes, path drawing, particles, 3D-pinned labels, stills |
 | `scripts/serve.mjs` | Tiny static server |
-| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress; audit; rendered-colour sampling |
+| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress; audit; content inventory; rendered-colour sampling |
+| `scripts/content.js` | In-page content inventory to paste or inject |
+| `scripts/content-diff.mjs` | What the old page said that the new page does not |
 | `scripts/contrast.mjs` | Contrast table for a palette |
 | `scripts/audit.js` | In-page audit to paste or inject |
-| `examples/` | Three samples made by following the skill, with their concepts: read them for the level of finish, never to copy a look |
+| `examples/` | First-screen and one-chapter studies made with the skill, with their concepts: read them for the level of finish, never to copy a look |

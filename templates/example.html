@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sample: concept name</title>
+<title>Example: product name</title>
 <!-- CONCEPT: what the product does, for whom, in about 70 to 155 characters (references/seo.md). -->
 <meta name="description" content="CONCEPT: what the product does and for whom, in the customer's words, in about 70 to 155 characters.">
 <link rel="icon" href="data:,">
 <!--
-  depthsmith sample scaffold. It is deliberately unstyled: grey, wireframe, no palette, no layout opinion.
+  depthsmith example scaffold. It is deliberately unstyled: grey, wireframe, no palette, no layout opinion.
   Nothing here is a design. Every visual decision comes from the concept (references/concept.md):
   the palette, the type, the composition, the hero object, the story and the continuity device.
 
-  Copy to .depthsmith/samples/<id>.html and replace every part marked CONCEPT.
+  Copy to .depthsmith/example.html and replace every part marked CONCEPT. The example is the whole page:
+  every section of .depthsmith/content.md has a home in it (references/example.md).
   Keep the engine rules: motion is a pure function of scroll (references/motion.md).
-  Serve with: node <skill>/scripts/serve.mjs .depthsmith   then open /samples/<id>.html
+  Serve with: node <skill>/scripts/serve.mjs .depthsmith   then open /example.html
 -->
 <script type="importmap">
 { "imports": {
@@ -32,6 +33,10 @@
     --muted: #666;
     --action: #1a1a1a;
     --object: #9a9a9a;
+    /* CONCEPT: the web fonts first, then a local fallback sized to match them, so the swap does not move the
+       page (references/seo.md). For example:
+       @font-face { font-family: "Display Fallback"; src: local("Arial"); size-adjust: 101%; }
+       --display: "Archivo", "Display Fallback", sans-serif; */
     --display: system-ui, sans-serif;
     --body: system-ui, sans-serif;
     --scrim: var(--paper);   /* behind the words on phones: the ground they sit on (--ground on a dark page) */
@@ -62,12 +67,26 @@
   .beat { grid-area: 1 / 1; max-width: 46ch; }
   .beat h2 { font: 700 clamp(26px, 3vw, 44px)/1.1 var(--display); }
   .beat p { color: var(--muted); margin-top: 8px; }
+  .site { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
+          padding: 8px 6vw; background: var(--paper); }
+  .site a { min-height: 44px; display: inline-flex; align-items: center; }
+  .site .brand { margin-right: auto; font-weight: 700; text-decoration: none; }
+  /* CONCEPT: the dense sections (features, plans, questions, comparisons) in the concept's own language.
+     They carry everything in content.md that the story does not; the continuity device keeps going here. */
+  .content h2 { font: 700 clamp(26px, 3vw, 44px)/1.1 var(--display); max-width: 22ch; margin-bottom: 16px; }
+  .content ul { padding-left: 1.2em; max-width: 70ch; }
+  .content details { max-width: 70ch; border-top: 1px solid #0002; }
+  .content summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 600; }
   .ending { min-height: 80vh; display: grid; align-content: center; }
   .ending h2 { font: 700 clamp(32px, 4.5vw, 64px)/1.05 var(--display); margin-bottom: 24px; max-width: 16ch; }
+  footer { padding: 6vw; display: grid; gap: 8px; }
+  footer a { min-height: 44px; display: inline-flex; align-items: center; }
 
   /* Phones: the stage holds the top half and the words the bottom half, so no text rests under the object.
      CONCEPT: decide the phone story (references/phones-a11y.md): a smaller live object, a still per chapter... */
   @media (max-width: 767px) {
+    /* CONCEPT: the phone navigation (a menu button, or the links in the footer only). */
+    .site nav { display: none; }
     .stage { height: 50svh; }
     .opening { margin-top: -50svh; }
     .opening, .chapter .pin { min-height: 100svh; padding-top: 52svh; }
@@ -96,6 +115,13 @@
 <body>
 <p class="placeholder-note" aria-hidden="true">depthsmith scaffold: replace every CONCEPT part</p>
 
+<!-- CONCEPT: the navigation from content.md: every route the old page's header linked to. -->
+<header class="site">
+  <a class="brand" href="/">Product</a>
+  <nav aria-label="Main"><a href="#chapter">How it works</a> <a href="#plans">Pricing</a> <a href="#questions">Questions</a></nav>
+  <a class="action" href="#end">Primary action</a>
+</header>
+
 <main>
   <div class="world">
     <div class="stage" id="stage"></div>
@@ -119,16 +145,36 @@
     </section>
   </div>
 
+  <!-- CONCEPT: one section per group of content.md the story does not carry. Keep every item, number and
+       link; questions stay in <details> so their answers are in the HTML for search and assistants. -->
+  <section class="content" id="features">
+    <h2>Everything the product does, grouped by what the customer gets</h2>
+    <ul><li>Feature from content.md, in the customer's words</li></ul>
+  </section>
+  <section class="content" id="plans">
+    <h2>Plans and prices</h2>
+    <ul><li>Plan, price, limits and fees from content.md</li></ul>
+  </section>
+  <section class="content" id="questions">
+    <h2>Questions</h2>
+    <details><summary>A real question from content.md</summary><p>Its full answer.</p></details>
+  </section>
+
   <section class="ending" id="end">
     <h2>The one action, restated</h2>
     <a class="action" href="#">Primary action</a>
   </section>
 </main>
 
+<!-- CONCEPT: every footer link from content.md, and the company line. -->
+<footer>
+  <a href="/">Footer link from content.md</a>
+</footer>
+
 <script type="module">
 import * as THREE from 'three';
-import { createEngine, range } from '../blocks/engine.js';
-import { createStage } from '../blocks/stage.js';
+import { createEngine, range } from './blocks/engine.js';
+import { createStage } from './blocks/stage.js';
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const engine = createEngine();
@@ -143,7 +189,7 @@ const beats = [...document.querySelectorAll('.beat')];
 //   blocks/points.js     particles sampled from shapes, morphing on the GPU
 //   blocks/path-draw.js  an SVG path that follows layout anchors and draws by progress
 //   blocks/labels.js     HTML labels pinned to points on 3D objects
-// This grey wireframe cube is a placeholder that must not survive into a sample.
+// This grey wireframe cube is a placeholder that must not survive into the example.
 function buildObject() {
   const geometry = new THREE.BoxGeometry(1.4, 1.4, 1.4);
   const object = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: css('--object') }));
@@ -153,16 +199,18 @@ function buildObject() {
 const object = buildObject();
 
 // CONCEPT: the object's state for the opening and the chapter, as a pure function of progress.
-function pose({ out, p }) {
+// Frame it for the box it is in, read from stage.size: on a phone the stage is the top half, and under
+// reduced motion it is a short still between the words, so a framing made for a full screen crops it.
+function pose({ out, p, reduced }) {
   object.rotation.set(0.4 + out * 0.3, p * Math.PI * 2, 0);
   const phone = stage.size.width < 768;
-  object.scale.setScalar(phone ? 1 : 0.8);
-  object.position.y = phone ? 0 : 0.85 - out * 0.3;
+  object.scale.setScalar(phone || reduced ? 1 : 0.8);
+  object.position.y = phone || reduced ? 0 : 0.85 - out * 0.3;
 }
 
 engine.onFrame(({ reduced }) => {
   const p = chapter();
-  pose({ out: opening(), p });
+  pose({ out: opening(), p, reduced });
   // Each beat owns an equal share of the chapter and is fully readable through it; it fades out just
   // before its share ends and the next fades in just after, so two beats never overlap.
   const n = beats.length;

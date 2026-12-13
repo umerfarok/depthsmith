@@ -25,7 +25,8 @@ recipes below.
   you need to move it.
 - Labels on 3D objects (callouts, depths, values) are HTML, not text meshes: `blocks/labels.js` pins an
   element to a point on an object and moves it each frame after the render. The words stay readable and
-  indexed, and they follow the type system.
+  indexed, and they follow the type system. Pin a label beside the part it names, with a short leader line,
+  never on it: a marker on top covers the very key, screen or print it points to.
 - Size the canvas from its container with a `ResizeObserver`. Reserve the container's size in CSS so the
   page never shifts.
 - Render only when visible (`IntersectionObserver`) and only when something changed.
@@ -42,7 +43,7 @@ recipes below.
 | Clay or matte | `MeshStandardMaterial` with `roughness` 0.8 to 0.9, no metalness |
 | Metal | `MeshStandardMaterial` with `metalness` 1, `roughness` 0.2 to 0.35, needs the environment |
 | Pearl | satin plus `sheen` 1 and a faint `iridescence` 0.2 to 0.4 |
-| Wireframe | `EdgesGeometry` with `LineBasicMaterial`, or a thin tube along the edges for real width |
+| Wireframe | `EdgesGeometry` with `LineBasicMaterial`, or a thin tube along the edges for real width. A rounded box (`shapes.roundedBox`) has no sharp edges, so `materials.edges` draws nothing on it: outline a plain `BoxGeometry` of the same size instead |
 
 Transmission is expensive: limit it to a few objects on screen, and render glass objects in one canvas.
 Thick glass refracts whatever is behind it; if dark letters sit behind glass they smear into a dark stain,

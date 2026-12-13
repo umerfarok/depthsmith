@@ -10,7 +10,8 @@ Most visitors arrive on a phone. They must get the same story, readable and fast
   the most common phone failure.
 - **Give the object its own box, or fit it above the words you measured.** The scaffold does the first: on
   a phone the stage is the top half and the words are padded below it, so they can never rest under the
-  object. A full-height stage needs the second: fit the object above the words, not into fixed fractions of
+  object. Size that box from the object's shape, not a fixed half: a wide, short object (a console, a
+  conveyor) needs about 38svh, and a fixed 50svh pushes the words and the action off the first screen. A full-height stage needs the second: fit the object above the words, not into fixed fractions of
   the screen. The words' height
   changes with the phone's height and the font, so a fraction that clears them at 812px covers the headline
   at 667px. Read each section's text top (`offsetTop`) on load, on resize and after `document.fonts.ready`,
@@ -19,6 +20,10 @@ Most visitors arrive on a phone. They must get the same story, readable and fast
   dark text over a dark object, or light over light, disappears. Give the text blocks a background and a soft
   `box-shadow` spread in the ground colour (the scaffold does this below 768px). At rest it matches the
   ground and shows nothing.
+- **Printed words on a 3D object are unreadable at full frame on a phone.** Labels, scales and screens
+  that are readable at 1440 are about 6px at 375. Move the camera in on the part each beat is about, so its
+  printed words are large, and pull back for the overview. The beat's real HTML words still carry the
+  meaning.
 - **An object that leaves the screen leaves it completely.** Move it by the visible height divided by its
   scale, not by a fixed distance, and finish before the next section's words arrive under it.
 - The continuity device keeps going in a narrow lane at the edge (about 12px), still drawn by scroll.
@@ -36,6 +41,8 @@ When `prefers-reduced-motion: reduce` is set:
 - no time-based motion, parallax or camera travel;
 - drawn paths are drawn whole;
 - stills replace live scenes on every screen size if the scene's point is motion;
+- the stage becomes a short still between the words (the scaffold makes it 60vh, 50svh on phones): frame
+  the camera for that box's aspect, read from `stage.size`, or a scene framed for a full screen is cropped;
 - a chapter whose middle beats each show something of their own (words landing on lines, a fold, a stamp)
   gives each beat its own still beside its words, rendered from the scene at that beat's progress. One still
   of the final state loses the middle of the story.

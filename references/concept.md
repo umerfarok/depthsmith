@@ -5,7 +5,10 @@ scroll motion exist to show that decision. Nothing in this skill has a default l
 no default layout, no default object, no default line. If two products get pages that look alike, the
 skill has failed.
 
-Write three concepts in `.depthsmith/concepts.md`, then build samples of them.
+Invent three concepts in `.depthsmith/concepts.md`, recommend the strongest, and build only that one as a
+complete example (`example.md`). The other two stay on paper: one line each for the user, who can ask for
+one of them instead. Inventing three is how you avoid shipping your first, most habitual idea; building
+three is not needed for that, and a fragment of three pages says less than one finished page.
 
 ## The chain: truth ==> metaphor ==> object ==> story ==> composition
 
@@ -39,7 +42,9 @@ Motif techniques: <from the catalogue, with the blocks or recipes that build the
 Palette: <roles, from the metaphor's material and the product's world; see palette.md>
 Type: <voice, and why it fits the product>
 Energy: <calm, crisp, playful...>
-Risk: <what could make it fail, and how the sample tests it>
+Carries: <which sections of content.md the story carries naturally, and which it must hold as dense
+sections>
+Risk: <what could make it fail, and how the example tests it>
 ```
 
 ## Catalogues of mechanisms
@@ -110,15 +115,15 @@ more than two of: composition, story structure, motif technique, ground, type vo
 
 1. **Differ in kind.** Check the "no more than two shared" rule above. Count each concept's main choice in
    each column (its hero technique, its layout); a secondary motif does not count.
-2. **Thumbnail test.** It needs pixels, so the real test runs in step 3: the comparison sheet opens with
-   the three first screens at 200px wide. If two look alike, replace one concept, not its colours. Here in
-   step 2, run the cheap version: write each first screen in one line (ground, where the object sits, how big
-   the type is) and compare the three lines.
+2. **Thumbnail test.** Here, write each first screen in one line (ground, where the object sits, how big the
+   type is) and compare the three lines; if two read alike, replace one concept, not its colours. The pixel
+   test comes with the example: the review sheet shows its first screen at 200px beside the current page's
+   and the category sites'. If it could pass for any of them, the concept is not invented yet.
 3. **History.** Read two files if they exist: `.depthsmith/history.md` in this project, and
    `~/.depthsmith/history.md`, your history across every project. Do not reuse a previous concept's
    composition and motif together, and do not repeat the ground, display face or action hue family of the
-   last two cross-project entries unless this product gives the reason. After the user picks, append one line
-   to both files:
+   last two cross-project entries unless this product gives the reason. After the user approves the example,
+   append one line to both files:
 
    ```
    2026-12-13 · Ledgerline · The ruled line · split · primitive objects · light paper · Fraunces · action #1f6b47
@@ -141,6 +146,20 @@ more than two of: composition, story structure, motif technique, ground, type vo
 For each concept ask: could a competitor in the same category use it unchanged? If yes, it is a category
 idea. Push the metaphor closer to this product's specific truth (its numbers, its process, its name, its
 constraint) until the answer is no.
+
+## Recommending one
+
+Score each concept against the brief, then recommend the highest and say why in two sentences:
+
+- **Truth:** does it carry "the one thing" from the brief, or a secondary feature?
+- **Reach:** how much of `content.md` can its story carry as chapters? A concept that explains one feature
+  beautifully and leaves the rest to plain sections is weaker than one whose story walks through most of
+  the product.
+- **Ownership:** would it fail the competitor test for anyone else in the category?
+- **Risk:** what could make it fail, and can the example settle it?
+
+Recommend; do not ask the user to choose between descriptions. If the user named a direction, that
+direction is the recommendation and the other two are the alternatives.
 
 ## Anti-defaults
 

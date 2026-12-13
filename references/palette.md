@@ -4,7 +4,7 @@ A palette for a 3D scroll page has roles, not just colours. Assign every colour 
 
 ## Roles
 
-The variable is the CSS custom property in the samples and the flag `scripts/contrast.mjs` takes.
+The variable is the CSS custom property in the example and the flag `scripts/contrast.mjs` takes.
 
 | Role | Variable | What it is | Rule |
 | --- | --- | --- | --- |
@@ -44,19 +44,28 @@ node <skill>/scripts/contrast.mjs --ink <hex> --paper <hex> --ground <hex> --lig
 ```
 
 It prints WCAG contrast for each role pair and the hue distance between the action and object colours, and
-exits 2 if a pair fails. Fix any failing pair before the samples go to the user. "object vs ink" prints
+exits 2 if a pair fails. Fix any failing pair before the example goes to the user. "object vs ink" prints
 `check` instead of failing: it matters only where an object touches or crosses dark letters.
 
 For objects, measure the rendered pixels, not the base colour: lighting, tone mapping and glass change it.
 `node <skill>/scripts/shoot.mjs <url> --at 0 --sample x,y,w,h` prints the median colour of a box over the
-object body; run `contrast.mjs` again with that value as `--object`.
+object body; run `contrast.mjs` again with that value as `--object`. Give the box in viewport fractions
+(`--sample 0.6,0.5,0.05,0.05`) to follow the object across widths; a box outside the viewport is an error.
+
+Two cases the plain table gets wrong:
+
+- **A page whose ground changes mid-scroll** (day to night, paper to blueprint) usually restyles the action
+  and the object on the dark ground. Pass those as `--action-dark`, `--action-ink-dark` and `--object-dark`,
+  and the dark-ground rows check what the page really shows there.
+- **A button with an outline** reads by its edge even when its fill is close to the ground. Pass the
+  outline as `--action-border`; the button passes if the outline meets the need.
 
 In PowerShell, quote every value with a `#` (`--ink "#14231b"`) or leave the `#` out (`--ink 14231b`): an
 unquoted `#` starts a comment and the rest of the command is lost.
 
 ## Choosing between palettes
 
-Never pick from swatches alone. In the samples step, the three samples are the palette options, each
-rendered with its own palette and its contrast table. When the user wants a different palette later, render
-the chosen page in two or three palettes, put them side by side with the contrast numbers, recommend one
+Never pick from swatches alone. The example is the first rendered option, with its contrast table on the
+review sheet. When the user wants a different palette, render the
+page in two or three palettes, put them side by side with the contrast numbers, recommend one
 with a reason, and let the user choose.

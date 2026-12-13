@@ -52,6 +52,29 @@ whatever section comes next.
 Under reduced motion nothing is pinned: release the stage into the flow, as a still picture between the
 words it belongs to (the scaffold puts it after the hero's words and before the beats).
 
+## Horizontal tracks
+
+A horizontal track (stations along a line, a timeline, a production line) is a pinned chapter whose words
+slide sideways instead of crossfading in one place. The HTML side needs its own layout:
+
+```html
+<section class="chapter track" id="route">        <!-- height: about 100vh per station -->
+  <div class="pin">                                <!-- sticky, 100vh, overflow: hidden -->
+    <ol class="rail">                              <!-- display: flex; width: calc(N * 100vw) -->
+      <li class="station">...</li>                 <!-- flex: 0 0 100vw, or a fixed share -->
+    </ol>
+  </div>
+</section>
+```
+
+- Move the rail with `transform: translateX(-p * (railWidth - viewportWidth))`, from the chapter's progress,
+  so it reverses and reloads like everything else. Measure the widths on resize, never once.
+- Let each station rest: map progress through a stepped curve (hold, move, hold) so every station is fully
+  readable for a share of the scroll, and the 3D object stops at its station at the same moments.
+- A list of stations is an `<ol>`: the order is the content.
+- Reduced motion and narrow phones that cannot fit a station: `transform: none`, the rail becomes a vertical
+  list (`flex-direction: column; width: auto`), and every station shows in normal flow.
+
 ## Hand-offs
 
 The next words should arrive while the last ones leave. Scroll through each boundary (hero to first chapter,

@@ -4,17 +4,19 @@
 It works with Claude Code, Codex and any agent that reads the open Agent Skills format (`SKILL.md`).
 
 Most 3D landing pages an agent builds look the same: a glossy blob in a gradient, some particles, a headline
-beside it. depthsmith starts from your product instead. It researches what your product really does, invents
-three concepts that differ in kind, builds a small runnable sample of each so you can choose, and then blends
-the one you pick into a complete, fast, search-friendly page in your own stack.
+beside it. Most redesigns also lose things: the old page's plans, numbers, questions and links disappear
+behind a beautiful hero. depthsmith starts from your product instead. It researches what your product really
+does and records everything your current page says, invents three concepts that differ in kind, recommends
+one and builds it as a complete, polished example page that keeps every claim, number and link, then ports
+it into your own stack as a fast, search-friendly page.
 
 It has no house style. A bakery, a log-search tool and a soil sensor get three different pages, because the
 design comes from each product's own truths.
 
-## Three products, three pages
+## Three products, three looks
 
-Each of these samples was made by an agent following the skill for a fictional product, from the same
-unstyled scaffold. They share no ground, type voice or button colour: warm paper, pre-dawn night and a
+Each of these studies was made by an agent following the skill for a fictional product, from the same
+unstyled scaffold: the first screen and one chapter, to show the level of finish. They share no ground, type voice or button colour: warm paper, pre-dawn night and a
 morning sky; a grotesk, condensed shelf-plate capitals and a rounded sans; cobalt, raspberry and field green.
 The concepts behind them are in `examples/`.
 
@@ -43,19 +45,22 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
 
 1. **Research.** It reads your code, docs and live site, then scans your category for clichés to avoid. It
    writes a brief: the one thing your product does, 8 to 12 truths with proof, your process steps, your
-   numbers, and your positioning against the alternatives.
-2. **Invent three concepts.** Each concept runs a chain: product truth ==> metaphor ==> 3D object ==> scroll
-   story ==> composition. A variety guard keeps the three different in kind: layout, story structure, 3D
-   technique, ground and type voice. A competitor test throws out ideas any rival could use.
-3. **Minimal samples.** It builds one small HTML file per concept: the hero object, one scroll chapter, the
-   real headline and the palette. You compare them side by side on a desktop and a phone frame, with a
-   200px thumbnail strip that shows at a glance whether they are really different, and pick one.
-4. **Blend.** It writes the words first: the positioning, the message hierarchy, and a section for every
-   question a visitor asks. Then it builds the full page in your stack (React, Next.js, Vue, Svelte, Astro or
-   plain HTML), with one device that carries the eye from the first screen to the last action.
-5. **Verify and critique.** It checks the page in a real browser: frame rate, phones at 375px, reduced
-   motion, contrast, 44px touch targets, Core Web Vitals and SEO. An independent reviewer then scores it,
-   and it loops until the page explains the product and runs smoothly.
+   numbers, and your positioning against the alternatives. If you have a page, it records everything on it,
+   section by section: claims, details, plans, numbers, questions and links. That is the floor for the new
+   page.
+2. **Invent three concepts, recommend one.** Each concept runs a chain: product truth ==> metaphor ==> 3D
+   object ==> scroll story ==> composition. A variety guard keeps the three different in kind: layout, story
+   structure, 3D technique, ground and type voice. A competitor test throws out ideas any rival could use.
+   It scores them on how much of your product their story can carry, and recommends one.
+3. **One complete example.** It builds the recommended concept as a finished page: every section, the hero,
+   the chapters, plans, questions and footer, with every word your current page had. It verifies it on a
+   desktop and two phones, checks that nothing was lost, and has an independent reviewer score it until it
+   reaches 9. You see it on a review sheet, live at desktop and phone width, beside your current page, with
+   the other two concepts in one line each.
+4. **Port.** It moves the example into your stack (React, Next.js, Vue, Svelte, Astro or plain HTML)
+   without changing what it says or how it looks.
+5. **Verify and critique.** It checks the page in a real browser: nothing lost, frame rate, phones at 375px,
+   reduced motion, contrast, 44px touch targets, Core Web Vitals and SEO, then one more review round.
 
 ## Install
 
@@ -100,32 +105,37 @@ Ask in plain words, from inside your product's project:
 - "Redesign our homepage with scroll animation and depth."
 - "Build a three.js hero and a scroll story for our pricing launch."
 
-The agent runs research, shows you three samples, waits for your pick, then builds and verifies the page.
+The agent runs research, builds the recommended example and shows it to you, then ports it into your
+project once you approve it, and verifies it there.
 
 ## What is inside
 
 | Path | What it holds |
 | --- | --- |
 | `SKILL.md` | The run, step by step, and the lessons every concept follows |
-| `references/` | Guides: research, concepts, copy and marketing, samples, blend, motion, three.js, palette, phones and accessibility, SEO, verification, critique |
-| `templates/sample.html` | An unstyled sample scaffold: a scroll engine, a three.js stage and one chapter, with no look |
-| `templates/sheet.html` | A comparison sheet for three samples, at desktop and phone widths |
+| `references/` | Guides: research, concepts, copy and marketing, the example, porting, motion, three.js, palette, phones and accessibility, SEO, verification, critique |
+| `templates/example.html` | An unstyled example scaffold: a scroll engine, a three.js stage, one chapter and empty content sections, with no look |
+| `templates/content.md` | The inventory of your current page, and where each item goes on the new one |
+| `templates/sheet.html` | The review sheet: the example at desktop and phone width, before and after, palette, coverage |
 | `templates/blocks/` | Small ES modules: scroll engine, stage, materials, shapes (SVG extrusion and more), drawn paths, particle morphs, labels pinned to 3D points, stills for phones |
-| `scripts/serve.mjs` | A zero-dependency static server for samples |
-| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus the audit report and rendered-colour sampling |
+| `scripts/serve.mjs` | A zero-dependency static server for the example |
+| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus the audit report, the content inventory and rendered-colour sampling |
+| `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |
+| `scripts/content-diff.mjs` | What the old page said that the new page does not; fails on any lost price, count or link |
 | `scripts/audit.js` | An in-page report: small targets, overflow, images, headings, SEO meta, JSON-LD, CLS, LCP |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, and how far apart the action and object colours are |
-| `examples/` | A building-blocks demo and example concepts and samples for fictional products |
+| `examples/` | A building-blocks demo, and first-screen studies with their concepts for fictional products |
 
 ## Requirements
 
 - Node 18 or newer for the scripts. `shoot.mjs` needs Node 22 or newer and Chrome, Edge or Chromium.
-- Nothing to install. Samples load three.js from a CDN through an import map; the full page uses your
-  project's own package manager.
+- Nothing to install. The example loads three.js from a CDN through an import map; the ported page uses
+  your project's own package manager.
 
 ## Principles
 
 - **The design comes from the product.** Nothing in the skill has a default palette, layout, object or line.
+- **Nothing is lost.** Everything your current page says is on the new one; dropping anything is your call.
 - **The page must sell with the 3D turned off.** The words come first, and every word is in the HTML.
 - **Motion is a pure function of scroll.** Scrolling back shows the same states, reloading mid-page restores
   them, and reduced motion shows each chapter at rest.

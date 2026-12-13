@@ -10,3 +10,5 @@ When working on the skill itself:
 - Keep it design-neutral: no default palette, layout, object or device in templates or blocks.
 - Scripts stay zero-dependency Node.
 - Test a change on more than one fictional product (see `examples/`) before claiming it works.
+- Keep the "nothing lost" guarantee: a change to the run must still inventory the current page and check the
+  new one against it with `scripts/content-diff.mjs`.

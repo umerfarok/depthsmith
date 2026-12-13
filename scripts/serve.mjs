@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// depthsmith static server for samples. No dependencies.
+// depthsmith static server for the example and the review sheet. No dependencies.
 // Usage: node serve.mjs [root=.] [--port 4477] [--host 127.0.0.1]
 import { createServer } from 'node:http';
 import { readdir, readFile, stat } from 'node:fs/promises';
@@ -30,7 +30,7 @@ createServer(async (req, res) => {
     if ((await stat(path)).isDirectory()) {
       const entries = await readdir(path, { withFileTypes: true });
       if (!entries.some((e) => e.name === 'index.html')) {
-        // No index page: list what is here, so the samples are one click away.
+        // No index page: list what is here, so every page is one click away.
         const base = url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`;
         const links = entries.filter((e) => e.isDirectory() || /\.html?$/.test(e.name))
           .map((e) => `<li><a href="${base}${encodeURIComponent(e.name)}${e.isDirectory() ? '/' : ''}">${e.name}${e.isDirectory() ? '/' : ''}</a></li>`);

@@ -1,7 +1,8 @@
 # Product research
 
 The concept comes from what is true about this product. You cannot invent from facts you do not have, so
-this step is the foundation. Budget: 10 to 20 minutes for a typical product.
+this step is the foundation. When a page already exists, it is also where you record everything that page
+says, because a redesign that loses information is a worse page however good it looks.
 
 ## 1. Read what exists, in this order
 
@@ -26,7 +27,34 @@ a customer, a result or a statistic.
 **When you cannot browse,** do the category scan from what you know, say so in the brief, and list the
 sites the user should glance at before trusting it.
 
-## 2. Scan the category
+## 2. Inventory the current page
+
+If the product already has a landing page, everything it says is the floor for the new one. Visitors,
+search engines and assistants rely on its claims, numbers, plans, questions and links; the team wrote them
+for reasons you may not know. A redesign may regroup, rephrase, shorten a sentence or add new truths. It
+never silently drops one.
+
+1. Capture the rendered page, so content built by JavaScript and collapsed answers are included:
+
+   ```bash
+   node <skill>/scripts/shoot.mjs <live url> --widths 1440,375 --content --out .depthsmith/before
+   ```
+
+   This writes `content-w1440.json` and `content-w375.json` (headings, text blocks, links, prices, counts)
+   and a screenshot of the first screen. Shoot it top to bottom too (`--at 0,0.1,0.2,...,1`) so you can see
+   how each section presents its content.
+2. Fill `templates/content.md` as `.depthsmith/content.md`: every section of the current page in order,
+   with what it claims, its numbers, its lists, its plans and their limits, its questions, its links and
+   its calls to action. Note how long and how detailed the page is: a long, detailed page stays long and
+   detailed.
+3. Read the routes it links to (features, pricing, docs, comparisons). They tell you which details the team
+   considers important enough for their own page, and the new page keeps every one of those links.
+
+If something on the current page is wrong or out of date (a count that no longer matches the product, a
+retired feature), do not drop it quietly: correct it from the source and note the correction in
+`content.md`. Anything you think should go is the user's decision; ask once, with the list.
+
+## 3. Scan the category
 
 Open three to five sites of competitors or of the category (search for "<category> software", the
 product's alternatives, or the sites the user named). For each, write one line on the visual device and
@@ -45,7 +73,7 @@ These are what the concepts must avoid or deliberately subvert. Write them in th
 If the user named reference sites they admire, study them for *craft* (pacing, how motion carries the
 story, type scale, restraint), not for a look to copy. Write down what makes them work in one line each.
 
-## 3. Write the brief
+## 4. Write the brief
 
 Fill `templates/brief.md` as `.depthsmith/brief.md`. The parts the concept step needs most:
 
@@ -59,11 +87,12 @@ Fill `templates/brief.md` as `.depthsmith/brief.md`. The parts the concept step 
 - **Search terms:** the five to ten phrases a customer would type to find this product (the category name,
   the job to be done, "<alternative> alternative"). They feed the headings and metadata (`seo.md`).
 
-## 4. Check before moving on
+## 5. Check before moving on
 
 - Can you explain the product to a stranger in two sentences without jargon?
 - Do you have at least eight truths with proof?
 - Do you know the one action the page must get?
 - Do you know which brand assets are fixed (logo, colours, fonts) and which are open?
+- If a page exists, is every one of its sections in `content.md`?
 
 If any answer is no, research more or ask the user one precise question.
