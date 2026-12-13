@@ -44,7 +44,8 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
 
 ## How it works
 
-1. **Research.** It reads your code, docs and live site, then scans your category for clichés to avoid. It
+1. **Research.** It reads your code, docs and live site, including the colours, type and components your
+   product's own screens use, then scans your category for clichés to avoid. It
    writes a brief: the one thing your product does, 8 to 12 truths with proof, your process steps, your
    numbers, and your positioning against the alternatives. If you have a page, it records everything on it,
    section by section: claims, details, plans, numbers, questions and links. That is the floor for the new
@@ -56,13 +57,14 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    invented from your product's own verbs, and a history of earlier pages stops any device carrying over
    from one project to the next. A competitor test throws out ideas any rival could use. It scores them on
    truth, reach, ownership and ambition, and recommends one.
-3. **One complete example.** It builds the recommended concept as a finished page: every section, the hero
-   in a lit world, the chapters, plans, questions and footer, with every word your current page had, and
-   your real product shown working in every section rather than described in cards. Its first screen is
-   held to the bar in a blind test before the rest is built. It verifies the page on a desktop and two
-   phones, checks that nothing was lost, and has an independent reviewer score it beside the bar until it
-   reaches 9. You see it on a review sheet, live at desktop and phone width, beside your current page, with
-   the other two concepts in one line each.
+3. **One complete example.** It builds the recommended concept as a finished page: every section, the hero in
+   a lit world, the chapters, plans, questions and footer, with every word your current page had, and your
+   real product shown working in every section, built from a kit of its own components and checked side by
+   side against its real screens, rather than described in cards. Its first screen is held to the bar in a
+   blind test before the rest is built. It verifies the page on a desktop and two phones, checks that nothing
+   was lost, and has an independent reviewer score it beside the bar until it reaches 9. You see it on a
+   review sheet, live at desktop and phone width, beside your current page, with the other two concepts in one
+   line each.
 4. **Port.** It moves the example into your stack (React, Next.js, Vue, Svelte, Astro or plain HTML)
    without changing what it says or how it looks.
 5. **Verify and critique.** It checks the page in a real browser: nothing lost, frame rate, phones at 375px,
@@ -123,14 +125,17 @@ project once you approve it, and verifies it there.
 | `references/` | Guides: research, concepts, craft (the bar a page is held to), copy and marketing, the example, porting, motion, three.js, palette, phones and accessibility, SEO, verification, critique |
 | `templates/example.html` | An unstyled example scaffold: a scroll engine, a three.js stage, one chapter and empty content sections, with no look |
 | `templates/content.md` | The inventory of your current page, and where each item goes on the new one |
+| `templates/state.md` | The run's memory: the step, the last review, the open fixes and your decisions, so a new session starts where the last one stopped |
 | `templates/sheet.html` | The review sheet: the example at desktop and phone width, before and after, palette, coverage |
-| `templates/blocks/` | Small ES modules: scroll engine, stage, materials, shapes (SVG extrusion and more), drawn paths, particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise) and the finish (grain, vignette, bloom) |
+| `templates/blocks/` | Small ES modules: scroll engine, stage, materials, shapes (SVG extrusion and more), drawn paths, particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise), the finish (grain, vignette, bloom), smoothed scroll progress for the scene, and text that arrives line by line or word by word |
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
-| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, the audit report, the content inventory and rendered-colour sampling |
+| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, the audit report, the content inventory, rendered-colour sampling, and element clips and computed styles for checking product screens against the real ones |
+| `scripts/tokens.mjs` | Your product's theme read from its source: the colours its screens use, ranked, theme variables for every theme, type, radii, shadows, motion, icons and UI primitives |
+| `scripts/outline.mjs` | A map of a long page or module by line, so the agent reads only the part it changes |
 | `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |
 | `scripts/content-diff.mjs` | What the old page said that the new page does not; fails on any lost price, count or link |
-| `scripts/audit.js` | An in-page report: small targets, overflow, images, headings, SEO meta, JSON-LD, CLS, LCP |
-| `scripts/contrast.mjs` | WCAG contrast for each palette role, and how far apart the action and object colours are |
+| `scripts/audit.js` | An in-page report, problems first: small targets, overflow, images, headings, SEO meta and social cards, JSON-LD, CLS, LCP |
+| `scripts/contrast.mjs` | WCAG contrast for each palette role, how far apart the action and object colours are, and whether the page's colours are your product's own or clearly different |
 | `examples/` | Test benches for the blocks (`blocks.html`, `world.html`), and first-screen studies with their concepts for fictional products. They show the mechanics; the level of finish comes from the bar each run sets (`references/craft.md`) |
 
 ## Requirements
@@ -144,6 +149,8 @@ project once you approve it, and verifies it there.
 - **The design comes from the product.** Nothing in the skill has a default palette, layout, object or
   device, and a history of earlier pages keeps one project's devices out of the next.
 - **Nothing is lost.** Everything your current page says is on the new one; dropping anything is your call.
+- **The product looks like the product.** Its screens on the page are built from its own colours, type and
+  components, read from its code and checked against the real screens.
 - **The page must sell with the 3D turned off.** The words come first, and every word is in the HTML.
 - **Motion is a pure function of scroll.** Scrolling back shows the same states, reloading mid-page restores
   them, and reduced motion shows each chapter at rest.

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>depthsmith building blocks demo</title>
-<meta name="description" content="The depthsmith building blocks in one page: extruded SVG shapes, glass and satin materials, a scroll-drawn path, particle morphs and pinned labels.">
+<meta name="description" content="The depthsmith building blocks in one page: extruded SVG shapes, glass and satin materials, particle morphs, smoothed scroll progress and a heading that arrives line by line.">
 <!-- A test bench for the blocks, not a design. Serve the repo root: node scripts/serve.mjs . -->
 <script type="importmap">
 { "imports": {
@@ -20,6 +20,8 @@
   section { height: 100vh; display: grid; place-items: end start; padding: 6vw; position: relative; z-index: 1; }
   h1, h2 { font-size: clamp(28px, 4vw, 56px); letter-spacing: -0.03em; line-height: 1; }
   p { color: #a9a6b8; max-width: 40ch; margin-top: 12px; }
+  .lines { height: 140vh; place-items: center start; }
+  #promise-words { max-width: 15ch; font-size: clamp(36px, 6vw, 88px); line-height: 0.95; }
 </style>
 </head>
 <body>
@@ -29,6 +31,7 @@
   <section><div><h2>Particles scatter</h2><p>points.scatter ==> points sampled from the same mark.</p></div></section>
   <section><div><h2>Particles form the mark</h2><p>The morph runs in the vertex shader from one uniform.</p></div></section>
 </div>
+<section class="lines"><div><h2 id="promise-words">Each line arrives on its own share of the scroll, then holds.</h2><p>lines.js splits the heading into lines; the page decides the move. The 3D above follows a smoothed chapter.</p></div></section>
 <script type="module">
 import * as THREE from 'three';
 import { createEngine, range, ease } from '../templates/blocks/engine.js';
@@ -36,10 +39,15 @@ import { createStage } from '../templates/blocks/stage.js';
 import { extrudeSvg } from '../templates/blocks/shapes.js';
 import { glass } from '../templates/blocks/materials.js';
 import { createMorphPoints, sampleGeometry, scatter } from '../templates/blocks/points.js';
+import { splitText } from '../templates/blocks/lines.js';
 
 const engine = createEngine();
 const stage = createStage(document.getElementById('stage'), { distance: 7 });
-const track = engine.chapter(document.getElementById('track'), { start: 0, end: 1 });
+// The scene eases toward the scroll (smooth); HTML never does.
+const track = engine.chapter(document.getElementById('track'), { start: 0, end: 1, smooth: 0.12 });
+const promiseEl = document.getElementById('promise-words');
+const promiseText = splitText(promiseEl);
+const promise = engine.chapter(promiseEl, { start: 0.95, end: 0.55 });
 
 const MARK = 'M50 5 C75 5 95 25 95 50 C95 75 75 95 50 95 C35 95 22 88 14 76 L34 64 C38 70 44 74 50 74 C63 74 74 63 74 50 C74 37 63 26 50 26 C44 26 38 30 34 36 L14 24 C22 12 35 5 50 5 Z';
 const geometry = extrudeSvg(MARK, { depth: 24, bevel: 4, size: 2.6 });
@@ -61,6 +69,9 @@ engine.onFrame(({ time, reduced }) => {
   morph.setViewportHeight(stage.size.height, stage.renderer.getPixelRatio());
   morph.setProgress(ease.inOutCubic(range(p, 0.45, 0.9)));
   stage.render();
+  promiseText.each(promise(), (item, t) => {
+    item.style.transform = t === 1 ? '' : `translateY(${(1 - ease.outCubic(t)) * 110}%)`;
+  }, { by: 'line', spread: 0.5 });
 });
 </script>
 </body>

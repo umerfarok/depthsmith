@@ -35,6 +35,8 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
      camera framed at one size runs into the words at another (`three.md`).
    - Objects read against what they meet: letters, the ground, other objects.
    - Each signature interaction works with a mouse, a finger and the keyboard, and reverses cleanly.
+   - Words and vignettes move with the page; only what the canvas draws eases (`motion.md`, "Weight without
+     lag"). Scroll slowly and watch the edge of a block of words against the scene: it never swims.
 2. **Reverse and reload.** Scroll up through every chapter, then reload mid-page (or open `?p=0.5`). The
    state must match.
 3. **Phone, 375 by 812, then 375 by 667.** Walk every section. Check for:
@@ -58,9 +60,29 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
 
    Report the coverage table.
 
+## Product parity
+
+Every product frame matches the real product. Check the kit before the first vignette uses it, and every
+vignette when it changes:
+
+```bash
+node <skill>/scripts/shoot.mjs <a screen of the product> --widths 1440,375 --clip '<its panel>' --styles 'button' --styles '<its badge>' --sheet --out .depthsmith/shots/real
+node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/kit.html --widths 1440,375 --clip '<the same part>' --styles '.ui-x button' --styles '.ui-x .badge' --sheet --out .depthsmith/shots/kit
+```
+
+- Put the two clips side by side at the same scale. Colours, type, radius, spacing, icons and labels match;
+  only the crop and the story's data differ.
+- Compare the `--styles` lines value by value. A different font, size, weight, radius, padding, height or colour
+  is a bug in the kit: fix it in `kit.css`, where every vignette takes it from.
+- A screen behind a sign-in: use the user's own signed-in browser if your browser tool runs in it, or the
+  screenshots the user gave (`research.md`). Never sign in with credentials yourself.
+- At 375, compare each frame with the product's own phone layout.
+
 ## Measure
 
-`scripts/audit.js` (injected by `--audit`, or pasted into the page) reports:
+`scripts/audit.js` (injected by `--audit`, or pasted into the page) lists `problems` first: everything below that
+fails, in one place. `shoot.mjs --audit` prints that list and writes the full report beside the shots. It
+reports:
 
 - interactive elements under 44px tall, at a phone width;
 - horizontal overflow;

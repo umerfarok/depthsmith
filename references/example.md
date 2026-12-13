@@ -31,28 +31,41 @@ The page must sell with the 3D turned off. Read the words alone before building 
 
 Write `.depthsmith/layout.md` (`craft.md`, section 4) and the system (`craft.md`, section 5).
 
-## 3. Hold the first screen to the bar
+## 3. Build the product's kit
 
-Copy `templates/blocks/` to `.depthsmith/blocks/` and `templates/example.html` to
-`.depthsmith/example.html`. The scaffold is grey on purpose: an engine, a stage, one chapter and empty
-sections. Its pinned stage with beats is one way to tell a story, there to show the engine's contract.
-Replace it with the concept's composition: a horizontal track, a camera journey, stacked cards, a stage
-that changes in place, or no pin at all.
+When the page shows software, build its kit before any vignette: `.depthsmith/kit.css` and `kit.html`, from the
+theme report and each component's source (`craft.md`, "The product kit"). Check it against the real screens
+(`verify.md`, "Product parity") until the two match. Every vignette, and every product part the scene shows, is
+then built from it. A physical product or a service has no kit: its photographs, its model, or what the customer
+receives play that part (`craft.md`, section 2).
+
+## 4. Hold the first screen to the bar
+
+Copy `templates/blocks/` to `.depthsmith/blocks/` and `templates/example.html` to `.depthsmith/example.html`.
+The scaffold is grey on purpose: an engine, a stage, one chapter and empty sections. Its pinned stage with
+beats is one way to tell a story, there to show the engine's contract. Replace it with the concept's
+composition: a horizontal track, a camera journey, stacked cards, a stage that changes in place, or no pin at
+all.
+
+Keep the example in a few files by job, each small enough to read whole. `example.html` holds the words and the
+structure; the story's data lives in `data.js`, beside `kit.css`; move the style into `page.css` and the scene
+into `scene.js` once each passes about 300 lines. Head each group of rules and each part of a script with a
+one-line comment, so `scripts/outline.mjs` names it. Small files are cheap to read and change, and each ports to
+its own place (`port.md`).
 
 Build the first screen and the first chapter in the concept's look: the palette, type, world and hero
 object. Shoot them at 1440 by 900, 1280 by 720 and 375 by 812 with `--sheet`, and give them to a fresh
 reviewer for the blind test (`critique.md`). If the bar wins every pair, raise the first screen before
 going on. This is a checkpoint inside the one example, never something to show as the deliverable.
 
-## 4. Build the whole page
+## 5. Build the whole page
 
 Replace every part marked CONCEPT:
 
 - the palette roles (`palette.md`) and the type, with sized fallback fonts (`seo.md`);
 - the world, the hero object and the story's chapters (`three.md`, `motion.md`), each chapter showing one
   step of the product working and changing what the object shows;
-- the product shown in every dense section, built once as components with the story's data (`craft.md`,
-  section 2);
+- the product shown in every dense section, built from the kit with the story's data (`craft.md`, section 2);
 - the dense sections, each in the composition `layout.md` gave it: plans, features and questions are
   designed, never pasted in as a template;
 - the signature interactions, each in the home the concept gave it (`concept.md`);
@@ -62,15 +75,15 @@ Replace every part marked CONCEPT:
 Keep the engine's contract: progress is a pure function of scroll, reduced motion shows each chapter at
 rest with nothing pinned, the canvas is `aria-hidden`, and every word is real HTML.
 
-Append the history line (`concept.md`) as soon as the page is built.
+Append the history line (`concept.md`) as soon as the page is built, and update `state.md`.
 
-## 5. Check and review
+## 6. Check and review
 
 1. Run every check in `verify.md`.
 2. Do the detail pass and the removal pass (`craft.md`, section 7).
 3. Run the critic loop (`critique.md`) until the page scores 9 or more.
 
-## 6. Present it
+## 7. Present it
 
 Copy `templates/sheet.html` to `.depthsmith/sheet.html` and fill its `EXAMPLE` entry. It shows:
 

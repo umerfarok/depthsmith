@@ -9,9 +9,9 @@ user can ask for one of them instead.
 
 ## First, read the history
 
-Read `.depthsmith/history.md` and `~/.depthsmith/history.md` if they exist. The second is your history
-across every project. Unless this product gives the reason (its material, its customers, its setting, not
-the metaphor), no concept may:
+Read `.depthsmith/history.md` and `~/.depthsmith/history.md` if they exist. The second is your history across
+every project. Unless this product gives the reason (its material, its customers, its setting, its own brand
+colours, not the metaphor), no concept may:
 
 - reuse any entry's signature interactions or page-length device;
 - reuse an entry's composition and motif together;
@@ -158,11 +158,12 @@ accents, a condensed display, a handwritten accent. Use free fonts unless the br
    - warm glows in the dark;
    - hairlines with mono labels and numbered indices.
 
-   Each needs a reason from the product, not from the metaphor: "a departures board is dark by nature" is
-   the metaphor talking. Across the three concepts, at least one uses a light or colour-field ground, no
-   two share a display face, and no two share an action hue family. Blue is the usual trap: it
-   complements every warm object. Pick the action colour from the product's world first (jam, a field, a
-   signal lamp, a stamp's ink), then check its distance from the object.
+   Each needs a reason from the product, not from the metaphor: "a departures board is dark by nature" is the
+   metaphor talking. Across the three concepts, at least one uses a light or colour-field ground, no two share
+   a display face, and no two share an action hue family. Blue is the usual trap: it complements every warm
+   object. At least one concept takes its action colour from the product's own theme (`palette.md`). The
+   others pick theirs from the product's world (jam, a field, a signal lamp, a stamp's ink). Each checks its
+   distance from the object.
 6. **Competitor test.** Could a competitor use this concept unchanged? Then push it closer to this
    product's numbers, process, name and constraints until the answer is no.
 

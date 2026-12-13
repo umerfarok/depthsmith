@@ -41,6 +41,8 @@ See references/research.md.
 ## Brand
 
 - **Fixed:** logo (path), colours (hex), fonts, voice rules
+- **Product theme** (`.depthsmith/product.md`, from `scripts/tokens.mjs`): primary, neutral family, surfaces,
+  type, radius, icon set, motion, and the themes a customer can choose
 - **Open:** what the page may decide
 
 ## Category

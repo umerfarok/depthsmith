@@ -17,7 +17,10 @@
 
   Copy to .depthsmith/example.html and replace every part marked CONCEPT. The example is the whole page:
   every section of .depthsmith/content.md has a home in it (references/example.md).
-  Keep the engine rules: motion is a pure function of scroll (references/motion.md).
+    Keep the engine rules: motion is a pure function of scroll (references/motion.md).
+  Keep the page in a few files by job: the story's data in data.js and the product's kit in kit.css from the
+  start; the style in page.css and the scene in scene.js once each grows past about 300 lines. Head each group
+  with a one-line comment, so scripts/outline.mjs can map it (references/example.md).
   Serve with: node <skill>/scripts/serve.mjs .depthsmith   then open /example.html
 -->
 <script type="importmap">

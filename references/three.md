@@ -88,15 +88,52 @@ A built place (a hall, a shop, a workshop) on a light page ground:
 - Models arrive at arbitrary scale. Size them from their bounding box, and put them on the ground.
 - Load an HDRI through `PMREMGenerator` and use it as the environment. Keep `scene.background` as the
   page ground unless the concept shows the place itself.
-- Draw labels, screens, stamps and signs as canvas textures, in the page's own font. Load it first
+- Draw labels, stamps and signs as canvas textures, in the page's own font; a piece of the product's interface
+  (its badge, its message card) in the kit's font and values; a whole screen as the kit's HTML (Product screens
+  in the world, below). Load the font first
   (`await document.fonts.load('700 40px <Font>')`), use the story's data, draw at twice the size shown,
   and keep text out of the bevel.
 
 ## The object shows the product's state
 
 Each chapter changes what the object shows, not only where it is: a reading on a gauge, a printed label, a
-message, a status tag. Build these as planes with canvas textures, parented to the object, faded in and
-out by chapter progress, and drawn with the same data as the page's words.
+message, a status tag. Build these as planes with canvas textures, parented to the object, faded in and out by
+chapter progress, and drawn with the same data as the page's words. When what it shows is a piece of the
+product's interface (its status badge, its notification), draw it with the product kit's values: its font,
+colours, radius and icon (`craft.md`, "The product kit").
+
+## Product screens in the world
+
+When the scene holds a screen of the product (a monitor in the shop, a phone on the counter, a till), show the
+kit's real HTML in it, not a picture of it. It stays sharp at any size, wears the product's own components, and
+changes state with the story, so the world and the vignettes show one product.
+
+`CSS3DRenderer` (`three/addons/renderers/CSS3DRenderer.js`) places a DOM element in the scene with the WebGL
+camera. Put its layer under the canvas and cut a hole in the canvas where the screen is: WebGL objects in front
+still cover the screen, and the screen hides what is behind it.
+
+```js
+const css = new CSS3DRenderer();                    // its element sits under the canvas (a lower z-index)
+const screen = new CSS3DObject(kitScreen);          // the kit's HTML for that screen, aria-hidden
+screen.scale.setScalar(S);                          // world units per CSS pixel
+cssScene.add(screen);
+const hole = new THREE.Mesh(new THREE.PlaneGeometry(width * S, height * S), new THREE.MeshBasicMaterial({
+  color: 0x000000, opacity: 0, blending: THREE.NoBlending, side: THREE.DoubleSide, fog: false,
+}));                                                // writes transparent pixels: the HTML shows through
+scene.add(hole);
+// every frame: the hole on the screen's pose, both drawn with the same camera
+hole.position.copy(screen.position); hole.quaternion.copy(screen.quaternion);
+renderer.render(scene, camera); css.render(cssScene, camera);
+```
+
+- The canvas needs `alpha: true` (the stage has it) and no bloom, which drops alpha (the studio kit, above).
+- Give the hole the element's outline, its rounded corners too (a `ShapeGeometry` of a rounded rectangle), or keep
+  the screen's corners square.
+- The HTML is not lit by the scene. A screen gives its own light, so that reads right; never use it where the
+  scene's light should fall on a surface.
+- Build the screen at the product's own size and scale it in the scene; never shrink its type to fit.
+- Stills (`stills.js`) are drawn by WebGL alone and show the hole as empty. For stills, give the hole an opaque
+  colour, and show the kit's HTML beside the still as a vignette.
 
 ## The scene never covers a word
 

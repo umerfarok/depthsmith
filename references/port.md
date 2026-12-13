@@ -27,8 +27,9 @@ Keep the engine and blocks; change only how they are mounted.
 
 Product vignettes (`craft.md`, section 2) become components with their data in one module (the story's
 customer, item, amounts and dates), so every vignette and every 3D label keeps showing the same story.
-Where the project already renders the real screen as a component, reuse its look, not its data fetching:
-a vignette never calls the product's API.
+Where the landing page can import the product's own UI components (a monorepo, a shared package), build the
+vignettes from them with the story's data: they are the kit, exact by construction. Otherwise `kit.css` ports as
+it is. Either way, reuse the look, not the data fetching: a vignette never calls the product's API.
 
 **React or Next.js**
 - 3D components are client components (`"use client"`), mounted with a dynamic import and `ssr: false` or

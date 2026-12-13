@@ -4,6 +4,9 @@
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const range = (p, a, b) => clamp((p - a) / (b - a));
 export const lerp = (a, b, t) => a + (b - a) * t;
+// damp(current, target, seconds, dt) eases current toward target with a time constant in seconds, the same at any
+// frame rate. For what the canvas draws (a camera, an object), never for HTML that scrolls with the page.
+export const damp = (current, target, seconds, dt) => (seconds > 0 ? lerp(current, target, 1 - Math.exp(-dt / seconds)) : target);
 
 export const ease = {
   linear: (t) => t,
@@ -24,6 +27,9 @@ export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)'
 //     A section passing through the viewport uses { start: 1, end: 0 }.
 //     reducedAt: the progress shown under prefers-reduced-motion. 1 (the chapter's final state) by default;
 //     use 0 for an exit chapter, such as a hero's progress out of view, so its resting state shows.
+//     smooth: seconds of easing toward the scroll (0, the default, follows it exactly). Smoothed progress snaps on
+//     a jump (a link, a reload, ?p=, Home or End) and on resize, and is exact under reduced motion, so at rest it
+//     equals the plain progress. The getter's .raw() is the plain progress, for HTML that moves with the page.
 //   engine.page() returns the page progress, 0..1.
 //   engine.onFrame(fn) calls fn({ page, time, dt, reduced }) once per frame.
 //   ?p=0.42 in the URL scrolls to 42% of the page after load (for screenshots and tests).
@@ -34,6 +40,7 @@ export function createEngine() {
   let max = 1;
   let page = 0;
   let last = performance.now();
+  let lastY = scrollY;
   let reduced = reducedMotion();
 
   const measure = () => {
@@ -46,20 +53,27 @@ export function createEngine() {
     }
   };
 
-  const update = () => {
+  // dt is the frame time in seconds. Without one (a resize, a new chapter) smoothed chapters snap to the scroll.
+  const update = (dt = 0) => {
     const y = scrollY;
+    // More than a screen in one frame is a jump, never a scroll: smoothed chapters land on it instead of playing
+    // the story in between.
+    const jump = Math.abs(y - lastY) > vh;
+    lastY = y;
     page = clamp(y / max);
     for (const c of chapters) {
       const from = c.top - c.start * vh;
       const to = c.top + c.height - c.end * vh;
       c.p = reduced ? c.reducedAt : clamp((y - from) / Math.max(1, to - from));
+      c.shown = c.smooth > 0 && dt > 0 && !jump && !reduced ? damp(c.shown, c.p, c.smooth, dt) : c.p;
+      if (Math.abs(c.shown - c.p) < 1e-4) c.shown = c.p;
     }
   };
 
   const tick = (now) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    update();
+    update(dt);
     for (const fn of frames) fn({ page, time: now / 1000, dt, reduced });
     requestAnimationFrame(tick);
   };
@@ -82,13 +96,15 @@ export function createEngine() {
   requestAnimationFrame(tick);
 
   return {
-    chapter(el, { start = 0, end = 1, reducedAt = 1 } = {}) {
+    chapter(el, { start = 0, end = 1, reducedAt = 1, smooth = 0 } = {}) {
       if (!el) throw new Error('engine.chapter: element not found');
-      const c = { el, start, end, reducedAt, top: 0, height: 1, p: 0 };
+      const c = { el, start, end, reducedAt, smooth, top: 0, height: 1, p: 0, shown: 0 };
       chapters.push(c);
       measure();
       update();
-      return () => c.p;
+      const progress = () => c.shown;
+      progress.raw = () => c.p;
+      return progress;
     },
     page: () => page,
     onFrame(fn) { frames.push(fn); return () => frames.splice(frames.indexOf(fn), 1); },

@@ -4,6 +4,7 @@
 //
 // Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5] [--out dir]
 //                       [--wait 2500] [--settle 700] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet]
+//                       [--clip selector] [--styles selector]...
 //   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
 //                     bottom at the viewport bottom for 1 (the engine's default chapter).
@@ -12,8 +13,9 @@
 //   --height          viewport height; default 900 on desktop widths and 812 below 768
 //   --settle          ms to wait after each scroll, once the scroll position has landed and 20 frames have
 //                     drawn (default 700); raise it for pages that ease their progress toward the scroll
-//   --audit           also runs scripts/audit.js in the page at each width and prints its JSON report. Each
-//                     width loads with the cache off, so LCP is comparable across widths.
+//   --audit           also runs scripts/audit.js in the page at each width. It prints the problems found, CLS and
+//                     LCP, and writes the full report to audit-w<width>.json in --out. Each width loads with the
+//                     cache off, so LCP is comparable across widths.
 //   --content         scrolls the whole page once (so lazy sections render), runs scripts/content.js and writes
 //                     content-w<width>.json to --out: the page's inventory for content-diff.mjs
 //   --reduced-motion  emulates prefers-reduced-motion: reduce (file names end in -rm)
@@ -25,6 +27,13 @@
 //                     scaled down and labelled on one image, a row per width. Look at the sheet first and open a
 //                     full shot only to inspect a problem: one sheet costs a reader about what one screenshot
 //                     does, and a run takes dozens.
+//   --clip selector   shoots only the part of the first matching element that is on screen at each stop (file names
+//                     end in -clip): a product frame or a kit part at full resolution, for a fraction of a full shot.
+//                     A selector that matches nothing is an error; a stop where the element is off screen is skipped.
+//   --styles selector prints the computed styles of the elements a selector matches, grouped where they are the same:
+//                     colour, background, border, radius, font, padding, height and shadow, colours in hex. Repeat
+//                     it for several selectors. Run it on the product's live screen and on the kit, and compare
+//                     (references/verify.md, "Product parity").
 //   CHROME_PATH picks a browser.
 // Console errors, uncaught exceptions and failed requests are printed at the end; any of them exits with 3.
 import { spawn } from 'node:child_process';
@@ -36,7 +45,7 @@ import { fileURLToPath } from 'node:url';
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const url = args.find((a) => /^(https?|file):/.test(a));
-if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet]'); process.exit(1); }
+if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]...'); process.exit(1); }
 if (typeof WebSocket === 'undefined') { console.error('shoot.mjs needs Node 22 or newer (built-in WebSocket).'); process.exit(1); }
 const widths = flag('widths', '1440,375').split(',').map(Number);
 // A stop is a page fraction ("0.5") or progress through a chapter ("#how:0.5").
@@ -57,6 +66,9 @@ const audit = args.includes('--audit');
 const content = args.includes('--content');
 const reducedMotion = args.includes('--reduced-motion');
 const sheet = args.includes('--sheet');
+const clipSelector = flag('clip');
+const styleSelectors = args.flatMap((a, i) => (a === '--styles' ? [args[i + 1]] : []));
+if (clipSelector && flag('sample')) { console.error('--sample measures the viewport; leave --clip out when sampling.'); process.exit(1); }
 const fixedHeight = flag('height') ? Number(flag('height')) : null;
 const heightFor = (w) => fixedHeight ?? (w < 768 ? 812 : 900);
 // A box in viewport fractions becomes CSS pixels for each width. Every viewport is known now, so a box that
@@ -205,6 +217,55 @@ const compose = (cells, title) => `(async () => {
 })()`;
 const sheetCells = [];
 
+// The visible part of the first matching element that is on screen, in page coordinates for the screenshot clip.
+const clipBox = (selector) => `(() => {
+  const els = [...document.querySelectorAll(${JSON.stringify(selector)})];
+  if (!els.length) throw new Error(${JSON.stringify(`--clip: no element matches ${selector}`)});
+  const r = els.map((el) => el.getBoundingClientRect())
+    .find((b) => b.width && b.height && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth);
+  if (!r) return null;
+  const x = Math.max(0, r.left), y = Math.max(0, r.top);
+  return { x: x + visualViewport.pageLeft, y: y + visualViewport.pageTop,
+    width: Math.min(innerWidth, r.right) - x, height: Math.min(innerHeight, r.bottom) - y, scale: 1 };
+})()`;
+// Computed styles of each selector's elements, grouped where identical. Colours go through a 1px canvas, so any
+// colour syntax the browser keeps in computed style (rgb, oklch, color-mix) comes back as hex.
+const stylesOf = (selectors) => `(() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  const hex = (c) => {
+    if (!c || c === 'transparent' || c === 'rgba(0, 0, 0, 0)') return 'none';
+    g.clearRect(0, 0, 1, 1); g.fillStyle = '#000'; g.fillStyle = c; g.fillRect(0, 0, 1, 1);
+    const d = g.getImageData(0, 0, 1, 1).data;
+    const h = '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('');
+    return d[3] < 255 ? h + '/' + (d[3] / 255).toFixed(2) : h;
+  };
+  const out = [];
+  for (const sel of ${JSON.stringify(selectors)}) {
+    const els = [...document.querySelectorAll(sel)].slice(0, 60);
+    if (!els.length) { out.push(sel + ': no match'); continue; }
+    const groups = new Map();
+    for (const el of els) {
+      const s = getComputedStyle(el);
+      const pad = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft];
+      const padText = pad.every((v) => v === pad[0]) ? pad[0] : pad[0] === pad[2] && pad[1] === pad[3] ? pad[0] + ' ' + pad[1] : pad.join(' ');
+      const border = s.borderTopStyle !== 'none' && s.borderTopWidth !== '0px' ? s.borderTopWidth + ' ' + hex(s.borderTopColor) : 'none';
+      const key = [
+        'color ' + hex(s.color), 'bg ' + hex(s.backgroundColor), 'border ' + border, 'radius ' + s.borderTopLeftRadius,
+        s.fontFamily.split(',')[0].replace(/["']/g, '') + ' ' + s.fontSize + '/' + s.lineHeight + ' ' + s.fontWeight
+          + (s.letterSpacing !== 'normal' ? ' tracking ' + s.letterSpacing : '') + (s.textTransform !== 'none' ? ' ' + s.textTransform : ''),
+        'pad ' + padText, 'h ' + Math.round(el.getBoundingClientRect().height),
+        s.boxShadow !== 'none' ? 'shadow ' + s.boxShadow.replace(/(rgba?|hsla?|oklch|oklab|lab|lch|color)\\([^)]*\\)/g, hex).slice(0, 90) : '',
+      ].filter(Boolean).join(' | ');
+      groups.set(key, (groups.get(key) || 0) + 1);
+    }
+    out.push(sel + ' (' + els.length + (els.length === 60 ? ' or more' : '') + ')');
+    for (const [k, n] of [...groups].sort((a, b) => b[1] - a[1]).slice(0, 4)) out.push('  ' + n + 'x  ' + k);
+    if (groups.size > 4) out.push('  (' + (groups.size - 4) + ' more variants)');
+  }
+  return out.join('\\n');
+})()`;
+
 const here = dirname(fileURLToPath(import.meta.url));
 const auditSource = audit ? readFileSync(join(here, 'audit.js'), 'utf8') : '';
 const contentSource = content ? readFileSync(join(here, 'content.js'), 'utf8') : '';
@@ -233,7 +294,14 @@ try {
     await loaded;
     await sleep(wait);
     // Audit the fresh load, before any scrolling: LCP and layout shift describe what a visitor gets on arrival.
-    if (audit) console.log(JSON.stringify({ width: w, audit: await evaluate(auditSource) }, null, 2));
+    if (audit) {
+      const report = await evaluate(auditSource);
+      const file = join(out, `audit-w${w}.json`);
+      writeFileSync(file, JSON.stringify(report, null, 2));
+      const lcp = report.lcp && typeof report.lcp === 'object' ? `${report.lcp.ms}ms on ${report.lcp.element}` : report.lcp;
+      console.log(`audit w${w}: ${report.problems.length} problem(s), CLS ${report.cls}, LCP ${lcp}. Full report: ${file}`);
+      for (const p of report.problems) console.log(`  - ${p}`);
+    }
     if (content) {
       // Walk the page a viewport at a time so sections that render on scroll are in the DOM, then come back.
       await evaluate(`(async () => {
@@ -248,6 +316,7 @@ try {
       writeFileSync(file, JSON.stringify(await evaluate(contentSource), null, 2));
       console.log(file);
     }
+    if (styleSelectors.length) console.log(`styles w${w}:\n${await evaluate(stylesOf(styleSelectors))}`);
     for (const stop of stops) {
       const top = stop.id
         ? `(() => { const el = document.getElementById(${JSON.stringify(stop.id)});
@@ -256,12 +325,15 @@ try {
         : `${stop.p} * (document.documentElement.scrollHeight - innerHeight)`;
       await evaluate(settleScroll(top));
       await sleep(settle);
-      const { data } = await send('Page.captureScreenshot', { format: 'png' });
-      const file = join(out, `w${w}-${stop.label}${reducedMotion ? '-rm' : ''}.png`);
+      const clip = clipSelector ? await evaluate(clipBox(clipSelector)) : null;
+      if (clipSelector && !clip) { console.log(`--clip ${clipSelector} is off screen at w${w} ${stop.label}; skipped`); continue; }
+      const { data } = await send('Page.captureScreenshot', clip ? { format: 'png', clip } : { format: 'png' });
+      const file = join(out, `w${w}-${stop.label}${clip ? '-clip' : ''}${reducedMotion ? '-rm' : ''}.png`);
       writeFileSync(file, Buffer.from(data, 'base64'));
       console.log(file);
       if (sampleBoxes) console.log(`  median of ${sampleBoxes[w].join(',')}: ${await evaluate(medianOf(data, sampleBoxes[w]))}`);
-      if (sheet) sheetCells.push({ w, name: `w${w} ${stop.label}`, src: await evaluate(shrink(data, w < 768 ? 0.5 : 1 / 3)) });
+      const scale = clip ? Math.min(1, 640 / clip.width) : w < 768 ? 0.5 : 1 / 3;
+      if (sheet) sheetCells.push({ w, name: `w${w} ${stop.label}`, src: await evaluate(shrink(data, scale)) });
     }
   }
   if (sheet) {

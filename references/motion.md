@@ -32,6 +32,23 @@ engine.onFrame(() => {
 
 Both stop under reduced motion.
 
+## Weight without lag
+
+Native scrolling arrives in steps on many inputs: a wheel notch, an arrow key, a page down. A scene that reads
+the raw progress steps with it. Give the scene weight instead: `engine.chapter(el, { smooth: 0.12 })` returns
+progress that eases toward the scroll with a time constant in seconds. It snaps on a jump (a link, a reload,
+`?p=`) and on resize, and is exact under reduced motion, so at rest the page is still a pure function of the
+scroll position.
+
+- Smooth what the canvas draws: the camera, the object, its lights. Words pinned beside the scene (a beat, a label
+  on the object) may read the same smoothed progress, so the two stay in step: they hold still on screen.
+- Never smooth the position of HTML that scrolls with the page. Words, vignettes and anything in the flow move
+  with the native scroll, or they swim against it. Inside a smoothed chapter, such HTML reads `progress.raw()`.
+- Take the constant from the concept's energy: 0 for crisp, about 0.1 for calm, up to about 0.2 for heavy and
+  cinematic. Longer reads as lag.
+- `damp(current, target, seconds, dt)` from the engine does the same for one value, such as a camera that
+  follows a moving object.
+
 ## Easing, pace and choreography
 
 The concept's system names two or three easings, each with a duration or a share of a chapter
@@ -134,13 +151,54 @@ stays.
 Anything that travels with the scroll ends *on* its destination (the card, the button, the slot it
 delivers to), over it in z-order, not beside it.
 
-`templates/blocks/path-draw.js` draws an SVG line through layout anchors by progress. Use it inside one
-section, where the product's own output is a line (`concept.md`, signature interactions).
+## Scroll moves
+
+A move says something about its section. Pick one per section from what its words and the product do there, in
+the concept's energy (`craft.md`, section 5). None is a default, and one entrance on every section is a template.
+
+| Move | Says | Build |
+| --- | --- | --- |
+| Scrub a state | The product working: a count runs, a status changes, a route fills | Progress ==> the state, through the story's data (`craft.md`) |
+| Lines arrive | A statement, read at the reader's pace | `blocks/lines.js`: each line rises out of its mask on its share of the progress |
+| Read along | A long claim, taken in as it passes | `lines.js` by word: each word goes from the muted colour to the ink as the progress passes it |
+| Wipe | Before and after, or a screen uncovered | `clip-path: inset()` by progress over the after state |
+| Into the product | From the world to the real screen | The camera moves to a screen in the scene, and the kit's HTML takes the frame (`three.md`, "Product screens in the world") |
+| Pin and change | One thing in several states | A pinned chapter, or a product tour (above) |
+| Stack | A sequence of plans, steps or messages | Sticky cards with stepped `top` values; the one beneath recedes (scale, dim) as the next covers it |
+| Sideways | A route, a line, a timeline | A horizontal track (above) |
+| Depth in a frame | A layered screen | Its panels move at slightly different rates, a few pixels apart |
+| Ground shift | The mood or the hour changes | Two fixed grounds crossfading by opacity across a section boundary, in the space between the sections' words |
+| A drawn line | The product's own line: a chart, a route, a trace | `blocks/path-draw.js` through layout anchors, inside one section (`concept.md`, signature interactions) |
+
+- Split only display text: a heading, a short statement. Body copy stays plain.
+- The read-along's muted colour passes 4.5:1 on its ground (`palette.md`), so no word is unreadable halfway.
+- A move ends while its words are still in the middle of the screen: nothing is still arriving as it leaves.
+- Under reduced motion every move shows its end state exactly: no leftover offset, no half-drawn line.
+- A mark that follows the scroll down the whole page is not a move but a habit (`concept.md`).
+
+## Scroll-driven CSS
+
+A move that belongs to one element and its own visibility (a wipe, a reveal, a layer's drift) can run on CSS
+scroll-driven animations, off the main thread, with no script:
+
+```css
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .plate { animation: uncover linear both; animation-timeline: view(); animation-range: entry 10% cover 45%; }
+  }
+}
+@keyframes uncover { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+```
+
+The element's own style is the end state, so a browser without support, and reduced motion, show it complete.
+Set `animation-timeline` after the `animation` shorthand, which resets it. When a move must stay in step with the
+scene or with another element, drive it from the engine instead, so both read the same progress.
 
 ## Scrolling
 
-- Native scrolling is the default. A smoothing library (for example Lenis) is optional. If you add one,
-  the engine reads the same `scrollY` it reports, and the keyboard, anchor links and `scroll-margin` still
+- Native scrolling is the default. Weight belongs on the scene (Weight without lag). A library that smooths
+  the page's own scroll (for example Lenis) is for a concept whose whole page must glide; never use both. With
+  one, the engine reads the same `scrollY` it reports, and the keyboard, anchor links and `scroll-margin` still
   work. Never hijack scrolling into fixed slides.
 - The engine honours `?p=0.42`: it scrolls to 42% of the page after load, to share or reload a state.
 
@@ -154,4 +212,5 @@ chapter such as the hero's progress out of view. What the page shows is in `phon
 - One `requestAnimationFrame` loop for the whole page, owned by the engine.
 - Read layout once per frame in one pass, or cache section offsets and refresh them on resize. Never
   interleave reads and writes.
-- In the loop, write only `transform`, `opacity`, `stroke-dashoffset` and WebGL uniforms.
+- In the loop, write only `transform`, `opacity`, `stroke-dashoffset` and WebGL uniforms, plus `clip-path` or
+  `color` on a few elements (a wipe, a read-along). Write only what changed: `lines.js` skips unchanged items.

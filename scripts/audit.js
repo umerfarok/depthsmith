@@ -82,30 +82,58 @@
     return { frames: s.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), worst: +s.at(-1).toFixed(1), focused: document.hasFocus() };
   };
 
+  const ogImage = meta('meta[property="og:image"]');
+  const twitterCard = meta('meta[name="twitter:card"]');
+  const canonical = meta('link[rel="canonical"]', 'href');
+  const h1 = headings.filter((n) => n === 1).length;
+  const overflow = document.documentElement.scrollWidth > vw + 1;
+  // Limits from references/seo.md: a title over about 60 characters and a description over about 155 are cut off
+  // in results; one under about 70 says too little.
+  const seoProblems = [
+    !title && 'no <title>',
+    title.length > 60 && `title is ${title.length} characters (about 60 at most)`,
+    !description && 'no meta description',
+    description && description.length > 155 && `description is ${description.length} characters (about 155 at most)`,
+    description && description.length < 70 && `description is ${description.length} characters (say more, 70 or more)`,
+    !ogImage && 'no og:image (a 1200 by 630 still of the scene, references/seo.md)',
+    twitterCard !== 'summary_large_image' && `twitter:card is ${twitterCard ? `"${twitterCard}"` : 'missing'}; use summary_large_image`,
+    !canonical && 'no canonical link',
+    !document.documentElement.lang && 'no lang on <html>',
+    !jsonld.length && 'no JSON-LD',
+    jsonld.includes('INVALID JSON') && 'a JSON-LD block does not parse',
+  ].filter(Boolean);
+  // Everything that needs fixing, in one list, so a reader can stop here. Targets count at phone widths only
+  // (references/phones-a11y.md); the full lists stay below.
+  const problems = [
+    vw < 768 && small.length && `${small.length} target(s) under 44px tall: ${small.slice(0, 3).join('; ')}`,
+    overflow && `horizontal overflow: the page is ${document.documentElement.scrollWidth}px wide at ${vw}px`,
+    imagesNoAlt.length && `${imagesNoAlt.length} image(s) without alt`,
+    oversized.length && `${oversized.length} oversized image(s)`,
+    decorativeExposed.length && `not hidden from assistive tech: ${decorativeExposed.slice(0, 4).join(', ')}`,
+    h1 !== 1 && `${h1} h1 elements; one is right`,
+    skips && `${skips} skipped heading level(s)`,
+    ...seoProblems,
+    noopener.length && `${noopener.length} external link(s) without rel="noopener"`,
+    cls !== null && cls >= 0.01 && `layout shift ${cls.toFixed(3)}; the target is 0 (see shifts for what moved)`,
+  ].filter(Boolean);
+
   return {
+    problems,
     viewport: `${vw}x${innerHeight}`,
     smallTargets: { count: small.length, samples: small.slice(0, 12) },
-    horizontalOverflow: document.documentElement.scrollWidth > vw + 1,
+    horizontalOverflow: overflow,
     imagesWithoutAlt: imagesNoAlt,
     oversizedImages: oversized,
     decorativeNotHidden: decorativeExposed,
-    headings: { h1: headings.filter((n) => n === 1).length, skips },
+    headings: { h1, skips },
     seo: {
       title, titleLength: title.length,
       description, descriptionLength: description?.length ?? 0,
-      // Limits from references/seo.md: a title over about 60 characters and a description over about 155 are
-      // cut off in results; one under about 70 says too little.
-      problems: [
-        !title && 'no <title>',
-        title.length > 60 && `title is ${title.length} characters (about 60 at most)`,
-        !description && 'no meta description',
-        description && description.length > 155 && `description is ${description.length} characters (about 155 at most)`,
-        description && description.length < 70 && `description is ${description.length} characters (say more, 70 or more)`,
-      ].filter(Boolean),
-      canonical: meta('link[rel="canonical"]', 'href'),
+      problems: seoProblems,
+      canonical,
       lang: document.documentElement.lang || null,
-      ogImage: meta('meta[property="og:image"]'),
-      twitterCard: meta('meta[name="twitter:card"]'),
+      ogImage,
+      twitterCard,
       jsonld,
     },
     externalLinksWithoutNoopener: noopener,

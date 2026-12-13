@@ -52,9 +52,9 @@ Vignettes (software screens, and any artefact built in HTML):
 - **Faithful.** Build them from the product's real field names, statuses, labels, columns, currencies and
   limits. A vignette that invents a feature is worse than none.
 - **Styled as the product.** Inside its frame, a vignette wears the product's own interface, not the
-  page's palette: its colours, type, radii, borders, shadows, icons and components, read from its code
-  (theme tokens, Tailwind config, CSS variables, its component library) or its live screens. A customer
-  who signs up must recognise the screen. The page's colour rules dress only the frame around it.
+  page's palette: its colours, type, radii, borders, shadows, icons and components, from the product kit
+  (below). A customer who signs up must recognise the screen. The page's colour rules dress only the frame
+  around it.
   - **Themeable surfaces.** Where the customer chooses the look (store themes, templates, brand colours,
     light and dark), render the surface in one of the product's real themes, named in the vignette, and
     show a second theme elsewhere or behind a control that switches it. Never present one invented look
@@ -77,14 +77,40 @@ Vignettes (software screens, and any artefact built in HTML):
 - **One story's data.** The same customer, item, amounts and dates run through every vignette and every
   3D label, from one data module, so the page reads as one product. That includes what a storefront sells
   and the currency it prices in. Only the product's own demo copy keeps its own data, word for word.
-- **Alive.** One state change each, driven by scroll (`motion.md`). Under reduced motion, it shows the end
-  state. Where one window shows several screens, it holds still while its screens change (`motion.md`,
-  "Product tours").
+  Make the data look lived in: rows that differ (amounts, times, names from the market the product serves,
+  `example.com` addresses), counts that agree (a badge reading 128 sits over a list with a page footer, not
+  over eight rows that simply end), totals that add up, and times that follow the story's clock.
+- **Alive.** One state change each, driven by scroll (`motion.md`). It moves the way the product moves: its
+  own transitions (the durations and easings in `product.md` or the component's source), its pressed state,
+  spinner and toast, its dialog opening over its scrim. Under reduced motion, it shows the end state. Where
+  one window shows several screens, it holds still while its screens change (`motion.md`, "Product tours").
 - **Accessible.** Real HTML text. Mark it `aria-hidden="true"` when the same claim is in the section's
   text; otherwise give it the roles and labels a reader needs.
 - **Framed in the concept's language.** The frame is where the concept reaches the dense sections.
 - **Sized.** The largest thing in its section on a desktop (40 to 60% of the width) and full width on a
-  phone, with text at least 12px rendered. Build each one once as a component, so the port reuses it.
+  phone, with text at least 12px rendered. Build it at the product's own sizes (its type, paddings and row
+  heights) and crop it; scale the whole frame down only a little (to about 0.85), never its parts one by one.
+  On a phone, show the screen as the product lays it out on a phone, not the desktop screen shrunk. Build each
+  one once as a component, so the port reuses it.
+
+**The product kit.** A vignette looks real when every part of it is the product's own part. Before the first
+vignette, build those parts once, in `.depthsmith/kit.css`, scoped under one class (`.ui-<product>`):
+
+1. List the parts the vignettes need. Usually: the shell (navigation, top bar, breadcrumb, page header), buttons
+   in each variant, an input, a select, a switch, tabs, a status badge in every tone, a table with its header and
+   a row, a card, a dialog over its scrim, a toast, an empty state, and the icons.
+2. For each, open its source from the primitives `product.md` lists, and copy its values resolved through the
+   theme report: colours, radius, height, padding, type, border, shadow and transition. Name the source file in a
+   comment beside the part. Form controls (`button`, `input`, `select`) do not inherit the font: set it.
+3. Icons come from the product's own set, by the same names, at its size and stroke width. Copy their paths from
+   the package the product imports; never redraw them.
+4. Put every part, in each tone and state, on `.depthsmith/kit.html`, and check it against the real screens
+   (`verify.md`, "Product parity") before any vignette uses it.
+
+Everything inside a product frame anywhere on the page is made of kit parts: the vignettes, the result a
+signature shows, an overlay in the scroll story, a label drawn into a canvas. A part the kit lacks is added to the
+kit from its source first, never drawn once in place. In the 3D, a screen of the product is the kit's HTML placed
+in the scene, or a canvas drawn with the kit's values (`three.md`, "Product screens in the world").
 
 In the 3D, each chapter changes what the object shows (`three.md`).
 
@@ -188,8 +214,8 @@ Every section uses them.
 **Type.** Headlines in two levels. Small type with a job. Tabular figures for prices and numbers. One
 typographic gesture the concept owns, invented for it.
 
-**Motion.** Choose the vocabulary from the concept's energy: a heavy page moves differently from a
-playful one.
+**Motion.** Choose the vocabulary from the concept's energy: a heavy page moves differently from a playful one.
+Pick each section's move from what it says (`motion.md`, "Scroll moves").
 
 - Vignettes change state with scroll.
 - Layers inside a panel move at slightly different rates.
@@ -213,7 +239,7 @@ position:
 
 1. Name its layers and their jobs. Add what is missing, in the concept's language.
 2. Name one thing the bar does here that this section does not, and do it.
-3. Check the product shown against the real product and the story's data.
+3. Check the product shown against the real product (`verify.md`, "Product parity") and the story's data.
 4. Check that every caption says something true and specific.
 
 Then remove anything that serves neither the claim nor the concept: a decoration, a second idea, a move

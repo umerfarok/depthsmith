@@ -11,13 +11,17 @@ says, because a redesign that loses information is a worse page however good it 
    - routes and pages: what can a user actually do? List the screens;
    - pricing tables, plan limits, feature flags, entitlements: these are the honest feature list;
    - existing marketing copy, meta descriptions, emails, onboarding text: the product's own voice;
-   - brand assets: logo files (SVG preferred), colour tokens, fonts in use, icons;
+   - brand assets: logo files (SVG preferred), fonts in use, and the brand colours the team names;
+   - **the product's theme:** `node <skill>/scripts/tokens.mjs <source> --out .depthsmith/product.md` lists
+     the colours its screens really use, ranked by count; its theme variables for every theme (light, dark,
+     named); its type, radii, shadows and motion; its icon set and UI primitives; and the files that define
+     the themes a customer can choose. Read those files next. The palette and the product kit start here
+     (`palette.md`, `craft.md`);
    - numbers that are real: limits, latencies, counts, prices, languages, integrations;
    - **the product itself, as the source for showing it** (`craft.md`, section 2): for software, the
      screen each feature lives on, with its field names, statuses, columns, labels, currencies and limits,
-     read from the components, the app or its screenshots, with the styling those screens wear: theme
-     tokens, Tailwind config, CSS variables, component library, and the themes a customer can choose
-     (`craft.md`, "Styled as the product"); for a physical product, its photographs,
+     read from the components, the app or its screenshots, with the styling those screens wear (the theme
+     report above, and each screen's own components); for a physical product, its photographs,
      models, materials and packaging; for a service, what the customer receives;
    - **proof:** customer logos the user may show, quotes with names, real counts (sellers, orders,
      uptime), press, ratings, case studies. Note which ones may be published.
@@ -37,6 +41,8 @@ round finds them missing:
 
 - product photographs (`craft.md`, "Product imagery");
 - official logo files the project lacks;
+- a way to see the real screens the page will show: a running app or preview you may open, a Storybook, or
+  screenshots of each screen at desktop and phone width, for the parity check (`verify.md`);
 - permission to download CC0 textures, HDRIs and models (Poly Haven, ambientCG) for the world.
 
 A download needs the user's yes. A request made late leaves the world at primitives for the rounds in
@@ -111,12 +117,16 @@ Fill `templates/brief.md` as `.depthsmith/brief.md`. The concept step leans on t
 
 The search terms (five to ten phrases a customer would type) feed the headings and metadata (`seo.md`).
 
+Then start `.depthsmith/state.md` from `templates/state.md`, with every decision and rule the user has given so
+far (SKILL.md, "Spend tokens on the page").
+
 ## 6. Check before moving on
 
 - Can you explain the product to a stranger in two sentences without jargon?
 - Do you have at least eight truths with proof?
 - Do you know the one action the page must get?
 - Do you know which brand assets are fixed (logo, colours, fonts) and which are open?
+- Is `.depthsmith/product.md` written, and have you read the theme files it lists?
 - If a page exists, is every one of its sections in `content.md`?
 - Do you have the real product for every feature the page will show, and the proof you may use?
 - Have you asked for the photographs, logo files and downloads the page will need?
