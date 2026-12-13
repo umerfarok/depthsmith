@@ -50,9 +50,14 @@ bench.
   values make the surface glossy, and a floor reads as wet.
 - **Finish.** `createPost()` replaces `stage.render()`: grain around 0.03, a vignette around 0.25, and
   bloom only with a threshold near 0.9, on things that emit light.
-  - Grain stays off transparent pixels, but bloom does not keep alpha. Use bloom only with a set that
-    fills the frame.
-  - Pass a fixed seed under reduced motion and for stills.
+  - Without bloom, the scene keeps its own tone mapping and the grain is multiplied over it, so
+    `toneMapped: false` materials and fog matched to the page hold, and transparent pixels stay clear.
+  - Bloom renders to a target, and three.js tone-maps a target only at the end: `toneMapped: false` is
+    ignored, fog no longer matches the page, and alpha is lost. Use bloom only with a set that fills the
+    frame.
+  - Where the set dissolves into the page, set the vignette to 0, or it draws an edge there. Where the
+    canvas is transparent above the set, extend the set in the page colour, or the grain ends on a line.
+  - Pass a fixed seed under reduced motion. Draw stills with `post.still()`, which also draws off screen.
 - **Atmosphere.** `haze()` separates depths. `dust()` drifts on time at rest; skip its `update` under
   reduced motion.
 
