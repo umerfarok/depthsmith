@@ -123,7 +123,7 @@ Follow `references/blend.md`:
 
 Run every check in `references/verify.md`:
 
-- desktop 1440 and 1280, phone 375;
+- desktop 1440 and 1280, phone 375 by 812 and 375 by 667;
 - frame timing in a focused window;
 - `scripts/audit.js` in the page: targets under 44px, overflow, missing alt, layout shift, headings,
   metadata, canvases hidden from assistive tech;

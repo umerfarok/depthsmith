@@ -3,13 +3,16 @@
 // Roles are the ones in references/palette.md. Give the pairs the page uses: --ink with --paper for light
 // sections, --light with --ground for dark ones, or both. Pairs with a missing role are skipped.
 // Usage: node contrast.mjs --ink <hex> --paper <hex> [--ground <hex>] [--light <hex>] [--muted <hex>]
-//          [--muted-dark <hex>] [--action <hex>] [--object <hex>] [--json]
+//          [--muted-dark <hex>] [--action <hex>] [--action-ink <hex>] [--object <hex>] [--json]
+// --action-ink is the button label colour the page uses. Without it the best of ink, ground and light is shown.
+// "object vs ink" is advisory: it matters only where an object touches or crosses dark letters, so it is
+// printed as "check" and does not fail the run.
 // Usage (dark-only page): node contrast.mjs --light <hex> --ground <hex> --muted-dark <hex> --action <hex> --object <hex>
 const args = process.argv.slice(2);
 const get = (k) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
-const roles = Object.fromEntries(['ink', 'paper', 'ground', 'light', 'muted', 'muted-dark', 'action', 'object'].map((k) => [k, get(k)]).filter(([, v]) => v));
+const roles = Object.fromEntries(['ink', 'paper', 'ground', 'light', 'muted', 'muted-dark', 'action', 'action-ink', 'object'].map((k) => [k, get(k)]).filter(([, v]) => v));
 if (!(roles.ink && roles.paper) && !(roles.light && roles.ground)) {
-  console.error('Need a text and ground pair: --ink and --paper (light sections) or --light and --ground (dark). Optional: --ground --light --muted --muted-dark --action --object --json');
+  console.error('Need a text and ground pair: --ink and --paper (light sections) or --light and --ground (dark). Optional: --ground --light --muted --muted-dark --action --action-ink --object --json');
   process.exit(1);
 }
 
@@ -32,10 +35,10 @@ const oklab = (h) => {
 const hue = (h) => { const [, a, b] = oklab(h); return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360; };
 
 const rows = [];
-const add = (label, a, b, need, note = '') => {
+const add = (label, a, b, need, note = '', advisory = false) => {
   if (!roles[a] || !roles[b]) return;
   const r = ratio(roles[a], roles[b]);
-  rows.push({ pair: label, a: roles[a], b: roles[b], ratio: +r.toFixed(2), need, pass: r >= need, note });
+  rows.push({ pair: label, a: roles[a], b: roles[b], ratio: +r.toFixed(2), need, pass: r >= need, note, advisory });
 };
 add('ink on paper', 'ink', 'paper', 7, 'body text');
 add('muted on paper', 'muted', 'paper', 4.5, 'secondary text');
@@ -44,12 +47,14 @@ add('muted on ground', 'muted-dark', 'ground', 4.5, 'secondary text on dark');
 add('paper vs ground', 'paper', 'ground', 3, 'section change reads');
 add('action on paper', 'action', 'paper', 2.5, 'buttons and marks visible');
 add('action on ground', 'action', 'ground', 3, 'buttons and marks visible');
-add('object vs ink', 'object', 'ink', 7, 'objects beside dark letters');
+add('object vs ink', 'object', 'ink', 7, 'only where an object touches dark letters', true);
 add('object vs paper', 'object', 'paper', 1.4, 'object edge needs rim or shadow below this');
 add('object vs ground', 'object', 'ground', 4.5, 'objects on dark');
 if (roles.action) {
-  const label = ['ink', 'ground', 'light'].filter((k) => roles[k]).map((k) => [k, ratio(roles[k], roles.action)]).sort((a, b) => b[1] - a[1])[0];
-  if (label) rows.push({ pair: `label (${label[0]}) on action`, a: roles[label[0]], b: roles.action, ratio: +label[1].toFixed(2), need: 4.5, pass: label[1] >= 4.5, note: 'button text' });
+  const candidates = roles['action-ink'] ? ['action-ink'] : ['ink', 'ground', 'light'].filter((k) => roles[k]);
+  const label = candidates.map((k) => [k, ratio(roles[k], roles.action)]).sort((a, b) => b[1] - a[1])[0];
+  const note = roles['action-ink'] ? 'button text' : 'button text, best available; pass --action-ink to check yours';
+  if (label) rows.push({ pair: `label (${label[0]}) on action`, a: roles[label[0]], b: roles.action, ratio: +label[1].toFixed(2), need: 4.5, pass: label[1] >= 4.5, note, advisory: false });
 }
 let distance = null;
 if (roles.action && roles.object) {
@@ -62,7 +67,7 @@ if (roles.action && roles.object) {
 
 if (args.includes('--json')) { console.log(JSON.stringify({ roles, rows, actionObject: distance }, null, 2)); process.exit(0); }
 const pad = (s, n) => String(s).padEnd(n);
-console.log(pad('pair', 26) + pad('ratio', 8) + pad('need', 6) + pad('', 6) + 'note');
-for (const r of rows) console.log(pad(r.pair, 26) + pad(r.ratio, 8) + pad(r.need, 6) + pad(r.pass ? 'ok' : 'FAIL', 6) + r.note);
+console.log(pad('pair', 30) + pad('ratio', 8) + pad('need', 6) + pad('', 6) + 'note');
+for (const r of rows) console.log(pad(r.pair, 30) + pad(r.ratio, 8) + pad(r.need, 6) + pad(r.pass ? 'ok' : r.advisory ? 'check' : 'FAIL', 6) + r.note);
 if (distance) console.log(`\naction vs object: ${distance.hueDegrees} degrees apart in hue, deltaE ${distance.deltaE} ${distance.pass ? 'ok' : 'FAIL (they may merge; aim for 60+ degrees)'}`);
-process.exit(rows.some((r) => !r.pass) || (distance && !distance.pass) ? 2 : 0);
+process.exit(rows.some((r) => !r.pass && !r.advisory) || (distance && !distance.pass) ? 2 : 0);

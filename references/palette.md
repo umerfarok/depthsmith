@@ -14,7 +14,8 @@ The variable is the CSS custom property in the samples and the flag `scripts/con
 | Light text | `--light` | Text on the dark ground | 7:1 or more on `--ground` |
 | Muted | `--muted` | Secondary text on light | 4.5:1 or more on `--paper` |
 | Muted dark | `--muted-dark` | Secondary text on dark | 4.5:1 or more on `--ground` |
-| Action | `--action` | Buttons, links, the continuity device if it is a mark, highlights | One colour; text on it 4.5:1 or more |
+| Action | `--action` | Buttons, links, the continuity device if it is a mark, highlights | One colour, visible on its ground |
+| Action label | `--action-ink` | Text on an action-coloured button | 4.5:1 or more on `--action` |
 | Object | `--object` | The 3D objects' main colour, icons, UI accents | If objects meet dark letters, light enough for 7:1 against them; far in hue from the action colour |
 
 A page may use only one ground. Leave out the roles it does not have.
@@ -39,11 +40,12 @@ intentional than pure grey.
 
 ```bash
 node <skill>/scripts/contrast.mjs --ink <hex> --paper <hex> --ground <hex> --light <hex> \
-  --action <hex> --object <hex> --muted <hex> --muted-dark <hex>
+  --action <hex> --action-ink <hex> --object <hex> --muted <hex> --muted-dark <hex>
 ```
 
-It prints WCAG contrast for each role pair and the hue distance between the action and object colours. Fix
-any failing pair before the samples go to the user.
+It prints WCAG contrast for each role pair and the hue distance between the action and object colours, and
+exits 2 if a pair fails. Fix any failing pair before the samples go to the user. "object vs ink" prints
+`check` instead of failing: it matters only where an object touches or crosses dark letters.
 
 For objects, measure the rendered pixels, not the base colour: lighting and glass change it. Sample the
 object body in a screenshot (median of its pixels) and compare that against the letters and the ground.

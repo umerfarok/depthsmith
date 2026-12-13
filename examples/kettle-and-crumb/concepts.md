@@ -53,8 +53,10 @@ digit (4, 1, 7) and the last one (2) lands in the final section beside "Order fo
 Motif techniques: instanced field (one claimed light and one bag per shelf, positions from progress);
 a primitive object from the product's world (merged boards, `shapes.roundedBox` bags).
 Palette: ground #0F1517 (pre-dawn, blue-green near-black), light text #F2EEE6, muted #A7B1AE, object
-pale oak #D9BC8F with white paper bags and an amber glow, action first-light blue #9CCBF2 (165 degrees from
-the oak, ink label at 10.7:1).
+pale oak #D9BC8F with white paper bags and an amber glow, action raspberry jam #EE6A83, the one colour on
+the counter that is not wood, flour or lamplight (68 degrees from the oak, ground-colour label at 6.2:1). A
+first-light blue was the first pick; it was dropped because blue is the reflex complement of any warm
+object, and the other two examples already lean blue.
 Type: condensed display (Big Shoulders Display), the voice of shelf plates and order tickets; Instrument
 Sans for the reading text.
 Energy: crisp and precise.

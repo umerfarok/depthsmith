@@ -8,17 +8,28 @@ Most visitors arrive on a phone. They must get the same story, readable and fast
   unless a live scene measures smoothly on a real mid-range phone and the concept needs it.
 - Stills sit where the stage was and are sized for it, so no empty gap is left. Gaps where 3D used to be are
   the most common phone failure.
+- **Fit the object above the words you measured,** not into fixed fractions of the screen. The words' height
+  changes with the phone's height and the font, so a fraction that clears them at 812px covers the headline
+  at 667px. Read each section's text top (`offsetTop`) on load, on resize and after `document.fonts.ready`,
+  and end the object's region there.
+- **Words that scroll through the object get a scrim.** On their way out, words pass over a sticky stage;
+  dark text over a dark object, or light over light, disappears. Give the text blocks a background and a soft
+  `box-shadow` spread in the ground colour (the scaffold does this below 768px). At rest it matches the
+  ground and shows nothing.
+- **An object that leaves the screen leaves it completely.** Move it by the visible height divided by its
+  scale, not by a fixed distance, and finish before the next section's words arrive under it.
 - The continuity device keeps going in a narrow lane at the edge (about 12px), still drawn by scroll.
 - Giant display words scale with the viewport (`clamp()`), and never cause horizontal scrolling.
 - Every tap target is at least 44px tall. Pad a link to fill its cell and pull the padding back with
   negative margin, so the target grows and the layout does not.
-- Test at 375 by 812 and 390 by 844.
+- Test at 375 by 812, 390 by 844 and a short phone, 375 by 667.
 
 ## Reduced motion
 
 When `prefers-reduced-motion: reduce` is set:
 
-- every chapter shows its final, readable state (the engine reports `p = 1`);
+- every chapter shows its resting, readable state: the engine reports each chapter's `reducedAt`, which is 1
+  (the final state) by default and 0 for an exit chapter such as the hero's progress out of view;
 - no time-based motion, parallax or camera travel;
 - drawn paths are drawn whole;
 - stills replace live scenes on every screen size if the scene's point is motion.

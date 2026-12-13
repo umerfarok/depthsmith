@@ -9,7 +9,7 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -18,73 +18,77 @@
 </script>
 <style>
   :root {
-    --ground: #16120f;
-    --light: #f2e9d8;
-    --muted: #b8aa95;
-    --action: #63c5e3;
-    --action-ink: #16120f;
-    --object: #ece4d4;
+    --paper: #dbe6ea;        /* the sky at 6:00, before the heat */
+    --ink: #1f1a14;
+    --muted: #4b5157;
+    --action: #2f6b3f;       /* the field the water is for */
+    --action-ink: #f6f3ea;
+    --object: #3b4147;       /* graphite probe casing */
+    --water: #2b86c0;        /* moisture, on the rings and in the soil */
     --soil-1: #3d2a1d; --soil-2: #6b4529; --soil-3: #9c6a3c; --soil-4: #c9a36d;
-    --display: 'Archivo', system-ui, sans-serif;
-    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --display: 'Rubik', system-ui, sans-serif;
   }
   * { box-sizing: border-box; margin: 0; }
-  html { background: var(--ground); }
-  body { color: var(--light); font: 400 17px/1.55 var(--display); -webkit-font-smoothing: antialiased; }
+  html { background: var(--paper); }
+  body { color: var(--ink); font: 400 17px/1.55 var(--display); -webkit-font-smoothing: antialiased; }
   a { color: inherit; }
-  .mono { font: 500 12px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .action { display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; border-radius: 4px;
+  .label { font: 600 13px/1.4 var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .action { display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 999px;
             background: var(--action); color: var(--action-ink); text-decoration: none; font-weight: 700; font-size: 17px; }
   .action:hover { filter: brightness(1.08); }
-  .action:focus-visible { outline: 3px solid var(--light); outline-offset: 3px; }
+  .action:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
-  .act .mono { text-transform: none; letter-spacing: .02em; font-size: 13px; }
-  h1, h2 { font-family: var(--display); font-stretch: 68%; font-weight: 760; letter-spacing: -.005em; text-wrap: balance; }
+  .act .label { text-transform: none; letter-spacing: .01em; font-weight: 500; font-size: 14px; }
+  h1, h2 { font-family: var(--display); font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
 
   /* Composition: the slab owns the left third, the words read outward from it like a field log. */
   .dawn { position: fixed; inset: 0; z-index: -1; opacity: 0; pointer-events: none;
-          background: linear-gradient(to top, #84482a 0%, #4d2b1b 30%, rgba(22,18,15,0) 72%); }
+          background: linear-gradient(to top, #f1c597 0%, #f4dcc2 34%, rgba(219,230,234,0) 74%); }
   .world { position: relative; }
   .stage { position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; z-index: 0; pointer-events: none;
-           background: radial-gradient(30% 46% at 27% 54%, rgba(201,163,109,.13), rgba(22,18,15,0) 72%); }
+           background: radial-gradient(30% 46% at 27% 54%, rgba(255,255,255,.5), rgba(219,230,234,0) 72%); }
   .col { margin-left: 57%; width: min(36%, 620px); }
   section { position: relative; z-index: 1; }
-  .brand { position: absolute; top: 28px; left: 6vw; font: 500 14px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+  .brand { position: absolute; top: 28px; left: 6vw; font: 700 17px/1 var(--display); letter-spacing: -.01em; }
   .opening { min-height: 100vh; display: grid; align-content: center; padding: 96px 0 64px; }
-  .opening h1 { font-size: clamp(40px, 6.1vw, 100px); line-height: .93; margin: 18px 0 22px; }
+  .opening h1 { font-size: clamp(40px, 5.4vw, 88px); line-height: 1; margin: 18px 0 22px; }
   .opening .lede { max-width: 44ch; color: var(--muted); margin-bottom: 28px; }
   .opening .proof { margin-top: 22px; }
   .chapter { height: 300vh; }
   .chapter .pin { position: sticky; top: 0; height: 100vh; display: grid; align-content: center; overflow: hidden; }
   .beats { display: grid; }
   .beat { grid-area: 1 / 1; }
-  .beat h2 { font-size: clamp(30px, 3.6vw, 58px); line-height: .98; margin: 12px 0 14px; }
+  .beat h2 { font-size: clamp(30px, 3.3vw, 52px); line-height: 1.04; margin: 12px 0 14px; }
   .beat p { color: var(--muted); max-width: 42ch; }
   .beat .sms { margin: 4px 0 16px; max-width: none; width: fit-content; padding: 14px 18px 16px; border-radius: 18px 18px 18px 4px;
-         background: var(--light); color: var(--ground); font: 650 clamp(20px, 1.8vw, 26px)/1.22 var(--display); }
-  .beat .sms small { display: block; margin-bottom: 8px; font: 500 12px/1 var(--mono); letter-spacing: .04em; color: #6b5a48; }
+         background: var(--ink); color: #f6f3ea; font: 600 clamp(20px, 1.8vw, 26px)/1.22 var(--display); }
+  .beat .sms small { display: block; margin-bottom: 8px; font: 500 12px/1 var(--display); letter-spacing: .04em; color: #c9c2b6; }
   .readings { list-style: none; padding: 0; }
   .reading { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 10px; opacity: 0;
-             font: 400 13px/1 var(--mono); white-space: nowrap; will-change: transform, opacity; }
-  .reading::before { content: ''; width: var(--lead, 40px); height: 1px; background: rgba(242,233,216,.55); }
-  .reading b { font-weight: 500; color: var(--action); }
+             font: 500 13px/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; will-change: transform, opacity; }
+  .reading::before { content: ''; width: var(--lead, 40px); height: 1px; background: rgba(31,26,20,.5); }
+  .reading b { font-weight: 700; color: var(--water); }
   .ending { min-height: 100vh; display: grid; align-content: center; padding: 64px 0; }
-  .ending h2 { font-size: clamp(38px, 5.4vw, 88px); line-height: .94; margin: 16px 0 18px; }
+  .ending h2 { font-size: clamp(38px, 4.9vw, 80px); line-height: 1; margin: 16px 0 18px; }
   .ending p { color: var(--muted); max-width: 40ch; margin-bottom: 28px; }
 
   @media (max-width: 767px) {
     .col { margin: 0 20px; width: auto; }
-    .brand { left: 20px; top: 22px; font-size: 12px; }
-    .stage { background: radial-gradient(60% 30% at 36% 27%, rgba(201,163,109,.14), rgba(22,18,15,0) 72%); }
+    .brand { left: 20px; top: 22px; font-size: 15px; }
+    .stage { background: radial-gradient(60% 30% at 36% 27%, rgba(255,255,255,.5), rgba(219,230,234,0) 72%); }
     .opening, .ending { align-content: end; padding: 0 0 36px; }
     .opening h1 { font-size: clamp(36px, 10.6vw, 48px); margin: 12px 0 14px; }
     .opening .lede { font-size: 15.5px; margin-bottom: 20px; }
     .chapter .pin { align-content: end; padding-bottom: 32px; }
     .beat h2 { font-size: 32px; margin: 8px 0 10px; }
-    .beat p:not(.mono) { font-size: 15.5px; }
+    .beat p:not(.label) { font-size: 15.5px; }
     .beat .sms { font-size: 19px; margin-bottom: 10px; }
     .reading { font-size: 11.5px; gap: 6px; }
     .ending h2 { font-size: clamp(36px, 10.6vw, 48px); }
+    /* Words scroll up through the probe on their way out. A soft scrim in the sky colour keeps them readable
+       as they cross it; at rest it matches the ground and shows nothing. */
+    .opening .col, .beat { border-radius: 16px; background: rgb(219 230 234 / .88);
+                           box-shadow: 0 0 24px 18px rgb(219 230 234 / .88); }
   }
   @media (prefers-reduced-motion: reduce) {
     .chapter { height: auto; }
@@ -104,11 +108,11 @@
     <section class="opening" id="opening">
       <p class="brand">Verdant Probe</p>
       <div class="col">
-        <p class="mono">Solar soil sensor · 10, 30, 60 cm deep</p>
+        <p class="label">Solar soil sensor · 10, 30, 60 cm deep</p>
         <h1>One text each morning says how long to water.</h1>
         <p class="lede">Push Verdant Probe into the ground. It reads the soil at three depths and texts you one plain instruction at 6:00, in your language. No app.</p>
-        <div class="act"><a class="action" href="#order">Order a probe</a><span class="mono">$89 · no subscription for the first year</span></div>
-        <p class="mono proof">Farms using it cut water use by about 30%</p>
+        <div class="act"><a class="action" href="#order">Order a probe</a><span class="label">$89 · no subscription for the first year</span></div>
+        <p class="label proof">Farms using it cut water use by about 30%</p>
       </div>
     </section>
 
@@ -120,11 +124,11 @@
           <li class="reading"><b>60 cm</b> moist</li>
         </ul>
         <div class="beats col">
-          <div class="beat"><p class="mono">01 · Push it in</p><h2>Push it in where the roots are.</h2>
+          <div class="beat"><p class="label">01 · Push it in</p><h2>Push it in where the roots are.</h2>
             <p>One probe covers about an acre. A small solar top keeps its 5-year battery going, so you never charge it.</p></div>
-          <div class="beat"><p class="mono">02 · It reads</p><h2>It reads the soil at three depths.</h2>
+          <div class="beat"><p class="label">02 · It reads</p><h2>It reads the soil at three depths.</h2>
             <p>Moisture at 10, 30 and 60 cm, plus temperature and salinity. A finger in the soil only reaches the top few centimetres.</p></div>
-          <div class="beat"><p class="mono">03 · It texts</p><h2>At 6:00, one plain instruction.</h2>
+          <div class="beat"><p class="label">03 · It texts</p><h2>At 6:00, one plain instruction.</h2>
             <p class="sms"><small>Verdant Probe · 06:00</small>Water field 2 for 40 minutes.</p>
             <p>Or "No water today." In any of 12 languages, on any phone that gets texts.</p></div>
         </div>
@@ -133,7 +137,7 @@
 
     <section class="ending" id="order">
       <div class="col">
-        <p class="mono">$89 a probe · one per acre</p>
+        <p class="label">$89 a probe · one per acre</p>
         <h2>Stop watering by the calendar.</h2>
         <p>Farms using Verdant Probe cut water use by about 30%. No subscription for the first year.</p>
         <div class="act"><a class="action" href="#order">Order a probe</a></div>
@@ -220,7 +224,7 @@ g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
 const blotTex = new THREE.CanvasTexture(blot);
 const wets = DEPTHS.map((d) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.96, 0.26),
-    new THREE.MeshBasicMaterial({ map: blotTex, color: css('--action'), transparent: true, opacity: 0, depthWrite: false }));
+    new THREE.MeshBasicMaterial({ map: blotTex, color: css('--water'), transparent: true, opacity: 0, depthWrite: false }));
   m.position.set(0, H / 2 - d * CM, D / 2 + 0.004);
   slab.add(m);
   return m;
@@ -245,14 +249,14 @@ const cell = new THREE.Mesh(new THREE.CircleGeometry(0.168, 64), new THREE.MeshS
 cell.rotation.x = -Math.PI / 2;
 cell.position.y = 0.401;
 const led = new THREE.Mesh(new THREE.TorusGeometry(0.207, 0.009, 8, 64),
-  new THREE.MeshStandardMaterial({ color: '#2b2f33', emissive: css('--action'), emissiveIntensity: 0 }));
+  new THREE.MeshStandardMaterial({ color: '#c9cfd2', emissive: css('--water'), emissiveIntensity: 0 }));
 led.rotation.x = Math.PI / 2;
 led.position.y = 0.3;
 probe.add(led);
 probe.add(cell);
 const rings = DEPTHS.map((d) => {
   const m = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.015, 12, 48),
-    new THREE.MeshStandardMaterial({ color: '#2b2f33', emissive: css('--action'), emissiveIntensity: 0, roughness: 0.3 }));
+    new THREE.MeshStandardMaterial({ color: '#c9cfd2', emissive: css('--water'), emissiveIntensity: 0, roughness: 0.3 }));
   m.rotation.x = Math.PI / 2;
   m.position.y = -d * CM;
   probe.add(m);
@@ -260,14 +264,30 @@ const rings = DEPTHS.map((d) => {
 });
 probe.position.set(0, H / 2, D / 2);
 
+// On a phone the object sits above the words, so the region ends where the words start: measured, because
+// the words' height depends on the phone's height and the font.
+const openCol = document.querySelector('#opening .col'), beatBox = document.querySelector('.beats');
+const endCol = document.querySelector('#order .col');
+let wordsTop;
+const measure = () => {
+  wordsTop = { open: openCol.offsetTop / innerHeight, beats: beatBox.offsetTop / innerHeight, end: endCol.offsetTop / innerHeight };
+};
+measure();
+addEventListener('resize', measure);
+document.fonts.ready.then(measure);
+
 // Fit the slab and probe into the composition's region, whatever the viewport.
 function fit(lift, push, shot) {
   const cam = stage.camera;
   const vh = 2 * cam.position.z * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), vw = vh * cam.aspect;
-  const R = cam.aspect < 0.9 ? { x: 0.35, w: 0.55, y0: 0.07 + 0.13 * push, y1: 0.47 + 0.19 * push } : { x: 0.27 + 0.08 * shot, w: 0.32, y0: 0.12, y1: 0.9 };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const words = lerp(lerp(wordsTop.open, wordsTop.beats, push), wordsTop.end, shot) - 0.03;
+  const R = cam.aspect < 0.9
+    ? { x: 0.35, w: 0.55, y0: 0.07 + 0.13 * push, y1: Math.min(0.47 + 0.19 * push, words) }
+    : { x: 0.27 + 0.08 * shot, w: 0.32, y0: 0.12, y1: 0.9 };
   const top = H / 2 + lift + 0.42, bottom = -H / 2;
   const s = Math.min(((R.y1 - R.y0) * vh) / (top - bottom), (R.w * vw) / W);
-  return { s, x: (R.x - 0.5) * vw, y: (0.5 - (R.y0 + R.y1) / 2) * vh - ((top + bottom) / 2) * s };
+  return { s, vh, x: (R.x - 0.5) * vw, y: (0.5 - (R.y0 + R.y1) / 2) * vh - ((top + bottom) / 2) * s };
 }
 
 const v = new THREE.Vector3();
@@ -292,7 +312,10 @@ engine.onFrame(({ time, reduced }) => {
   root.rotation.set(0.3, -0.42 + 0.5 * push + 0.1 * out + 0.4 * end + (reduced ? 0 : Math.sin(time * 0.35) * 0.03), 0);
   probe.position.y = H / 2 + lift;
   probe.rotation.set(0.45 * shot, 0, -0.3 * shot);
-  slab.position.y = -7 * ease.inOutCubic(range(end, 0.05, 0.8));
+  // The slab falls clear of the screen, leaving the probe. On a phone the closing words rise beneath it, so it
+  // is gone before they arrive.
+  const fall = ease.inOutCubic(range(end, 0.05, stage.camera.aspect < 0.9 ? 0.45 : 0.8));
+  slab.position.y = -fall * (f.vh / f.s + H);
   rings.forEach((r, k) => { r.material.emissiveIntensity = reads[k] * 2.4; });
   led.material.emissiveIntensity = 2.6 * range(send, 0, 0.12);
   wets.forEach((w, k) => { w.material.opacity = 0.62 * reads[k]; w.scale.x = 0.1 + WET[k] * 0.9 * reads[k]; });
@@ -305,7 +328,7 @@ engine.onFrame(({ time, reduced }) => {
     const edge = Math.max(toScreen(slab, W / 2, H / 2 - DEPTHS[k] * CM, D / 2)[0], toScreen(slab, W / 2, H / 2 - DEPTHS[k] * CM, -D / 2)[0]);
     el.style.setProperty('--lead', `${Math.max(24, edge - rx + 16)}px`);
     el.style.transform = `translate(${rx}px, ${ry}px) translateY(-50%)`;
-    el.style.opacity = reads[k];
+    el.style.opacity = reads[k] * (1 - fall);
   });
   beats.forEach((el, i) => {
     const [a, b] = windows[i];

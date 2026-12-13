@@ -52,7 +52,7 @@ idea, path. It shows the samples side by side in frames, each scrollable on its 
 swatches. Run the contrast script for each palette:
 
 ```bash
-node <skill>/scripts/contrast.mjs --ink <hex> --paper <hex> --ground <hex> --light <hex> --action <hex> --object <hex>
+node <skill>/scripts/contrast.mjs --ink <hex> --paper <hex> --ground <hex> --light <hex> --action <hex> --action-ink <hex> --object <hex>
 ```
 
 and paste its table into the sheet or your message.

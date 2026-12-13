@@ -121,7 +121,10 @@ more than two of: composition, story structure, motif technique, ground, type vo
    grotesk display face, a pale blue or orange button, warm glows in the dark. Each of these is allowed
    only when the product gives the reason (a bakery at dawn might; flour, paper and morning light might argue
    for a light ground instead). Across the three concepts, at least one uses a light or colour-field ground,
-   and no two share a display face.
+   no two share a display face, and no two share an action hue family. Blue is the usual trap: it is the
+   complement of every warm object, so warm objects pull every concept towards a blue button. Pick the
+   action from the product's world first (jam, a field, a signal lamp, a stamp's ink) and check its distance
+   from the object afterwards.
 
 ## The competitor test
 

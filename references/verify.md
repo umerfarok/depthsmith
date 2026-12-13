@@ -12,11 +12,14 @@ server: dev mode hides real performance and some hydration bugs.
    - The continuity device is continuous and ends at the final action.
 2. **Reverse and reload.** Scroll up through every chapter; reload mid-page (or open `?p=0.5`). The state
    must match.
-3. **Phone 375 by 812.** Walk every section: stills in place of scenes, no empty gaps, nothing sideways.
+3. **Phone 375 by 812, then 375 by 667.** Walk every section: stills in place of scenes, no empty gaps,
+   nothing sideways, no object over the words at rest, and words still readable as they scroll past the
+   object. The short phone is where a fixed-fraction layout puts the object over the headline.
 4. **Reduced motion.** Emulate `prefers-reduced-motion: reduce`: every chapter shows its final state.
 5. **Console.** No errors or warnings from the page.
 
-No browser tool? Use `node <skill>/scripts/shoot.mjs <url> --widths 1440,375 --at 0,0.25,0.5,0.75,1 --audit`.
+No browser tool? Use `node <skill>/scripts/shoot.mjs <url> --widths 1440,375 --at 0,0.25,0.5,0.75,1 --audit`,
+then again with `--widths 375 --height 667`.
 It saves a PNG per width and scroll position, prints the audit report for each width, and lists console
 errors, exceptions and failed requests (exit code 3 if there are any). Run it again with `--reduced-motion`
 for check 4.

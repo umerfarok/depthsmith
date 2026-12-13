@@ -31,13 +31,16 @@ Motif techniques: primitive objects from the product's world (a box whose cut fa
 with wavy strata, grain, stones and roots; a lathed probe and head; torus sensor rings: `THREE.BoxGeometry`
 + `CanvasTexture` on `materials.clay`, `THREE.LatheGeometry`) and light as the subject (emissive sensor
 rings, the status band on the head).
-Palette: night soil. Ground dark #16120f, warming to a dawn glow #6a3a22 at the close (6:00 arrives).
-Light text #f2e9d8, muted #b8aa95. Object: probe bone #ece4d4, strata #3d2a1d / #6b4529 / #9c6a3c /
-#c9a36d. Action: water blue #63c5e3, the resource the page is about, about 150 degrees from the soil hues.
-Type: condensed display (Archivo at 68% width, heavy) for the claims, like stencilled lettering on a feed
-sack, with IBM Plex Mono for depths and readings, like a survey log.
+Palette: the sky at 6:00. A pale sky field #dbe6ea, warming to a sunrise peach at the close (6:00 arrives).
+Ink #1f1a14, muted #4b5157. Object: graphite probe #3b4147, strata #3d2a1d / #6b4529 / #9c6a3c / #c9a36d,
+water #2b86c0 on the sensor rings and spreading through the cut face. Action: field green #2f6b3f with a
+cream label, the crop the water is for, 98 degrees from the probe. (A first draft used a night-soil ground
+with condensed type and a water-blue button; it was moved to the sky because the other examples already
+had a dark ground, condensed type and a blue button.)
+Type: rounded friendly sans (Rubik), plain and warm like the text message the product sends, with tabular
+figures for depths and readings.
 Energy: calm and precise.
-Risk: a brown slab on a near-black ground could turn into mud, and the readings could collide with the
+Risk: the slab could float without weight on a pale ground, and the readings could collide with the
 words. The sample tests both: strata must read as four distinct bands at 375 and 1440, and the reading
 labels are projected from the rings, so they must stay clear of the beat copy at both widths.
 
@@ -93,12 +96,12 @@ claims savings. The "No water today" days are what make it this product's.
 
 | | Composition | Story | Motif | Ground | Type voice |
 | --- | --- | --- | --- | --- | --- |
-| A | Split (object against its readings) | Journey | Primitive product objects, light | Dark, dawn at the close | Condensed display + mono |
+| A | Split (object against its readings) | Journey | Primitive product objects, light | Pale sky field, sunrise at the close | Rounded friendly sans |
 | B | Type as the stage | Countdown or clock | Typography as object, product output in 3D | Saturated colour field | Giant tight grotesk |
 | C | Before and after split | Comparison + accumulation | Glass, instanced field | Light | Editorial serif |
 
-- Shared mechanisms: none between any pair (the rule allows two).
-- Thumbnail test: A is a dark page with one tall warm object on the left; B is an apricot field of black
+- Shared mechanisms: A and B both use a colour-field ground (pale sky against saturated apricot); nothing else is shared between any pair (the rule allows two).
+- Thumbnail test: A is a pale sky with one tall soil slab on the left; B is an apricot field of black
   letters; C is pale paper with two glass columns. Run on rendered first screens once all three samples exist;
   only A is built here.
 - History: no `history.md` in this workspace, nothing to avoid repeating.

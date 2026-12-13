@@ -14,7 +14,9 @@ design comes from each product's own truths.
 ## Three products, three pages
 
 Each of these samples was made by an agent following the skill for a fictional product, from the same
-unstyled scaffold. The concepts behind them are in `examples/`.
+unstyled scaffold. They share no ground, type voice or button colour: warm paper, pre-dawn night and a
+morning sky; a grotesk, condensed shelf-plate capitals and a rounded sans; cobalt, raspberry and field green.
+The concepts behind them are in `examples/`.
 
 **Strata**, log search for SRE teams: telemetry kept like rock layers. Hot data is a thick top band, cold data
 is pressed thin, and "follow the request" splits the core to a vein that runs down to the root cause.
@@ -126,7 +128,7 @@ The agent runs research, shows you three samples, waits for your pick, then buil
 - **The design comes from the product.** Nothing in the skill has a default palette, layout, object or line.
 - **The page must sell with the 3D turned off.** The words come first, and every word is in the HTML.
 - **Motion is a pure function of scroll.** Scrolling back shows the same states, reloading mid-page restores
-  them, and reduced motion shows each chapter's final state.
+  them, and reduced motion shows each chapter at rest.
 - **Phones get a designed experience**, not an empty hole where the canvas was.
 - **Measure, then claim.** Contrast, frame times, target sizes and Core Web Vitals are measured, not guessed.
 

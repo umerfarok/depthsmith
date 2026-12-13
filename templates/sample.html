@@ -47,6 +47,7 @@
   .stage { position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; z-index: 0; pointer-events: none; }
   section { position: relative; z-index: 1; padding: 6vw; }
   .opening { min-height: 100vh; display: grid; align-content: end; }
+  .words { display: grid; }
   .opening h1 { font: 700 clamp(36px, 5vw, 72px)/1.05 var(--display); max-width: 14ch; }
   .opening p { margin: 16px 0 24px; max-width: 40ch; color: var(--muted); }
   .chapter { height: 300vh; padding: 0; }
@@ -64,6 +65,9 @@
   @media (max-width: 767px) {
     .stage { height: 50svh; margin-bottom: -50svh; }
     .opening, .chapter .pin { min-height: 100svh; padding-top: 52svh; }
+    /* On their way out the words scroll up through the object. A scrim in the ground colour keeps them
+       readable as they cross it; at rest it matches the ground and shows nothing. */
+    .words, .beat { border-radius: 12px; background: var(--paper); box-shadow: 0 0 20px 16px var(--paper); }
   }
   @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
     .stage { position: relative; margin-bottom: 0; }
@@ -89,9 +93,11 @@
 
     <!-- CONCEPT: the real headline, sentence and action from the brief (references/copy.md). -->
     <section class="opening" id="opening">
-      <h1>Headline from the brief</h1>
-      <p>The value proposition in one sentence.</p>
-      <a class="action" href="#end">Primary action</a>
+      <div class="words">
+        <h1>Headline from the brief</h1>
+        <p>The value proposition in one sentence.</p>
+        <a class="action" href="#end">Primary action</a>
+      </div>
     </section>
 
     <!-- CONCEPT: one chapter of the story. One beat per product process step. -->
