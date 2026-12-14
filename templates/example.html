@@ -15,9 +15,11 @@
   with the concept's composition: a horizontal track, a camera journey, stacked cards, a stage that changes
   in place, or no pin at all.
 
-  Copy to .depthsmith/example.html and replace every part marked CONCEPT. The example is the whole page:
-  every section of .depthsmith/content.md has a home in it (references/example.md).
-    Keep the engine rules: motion is a pure function of scroll (references/motion.md).
+  Each direction starts here: copy to .depthsmith/study-a.html (b, c) and build its first screen only
+  (references/concept.md, "Directions"). The chosen study becomes .depthsmith/example.html, where every part
+  marked CONCEPT is replaced. The example is the whole page: every section of .depthsmith/content.md has a home
+  in it (references/example.md).
+  Keep the engine rules: motion is a pure function of scroll (references/motion.md).
   Keep the page in a few files by job: the story's data in data.js and the product's kit in kit.css from the
   start; the style in page.css and the scene in scene.js once each grows past about 300 lines. Head each group
   with a one-line comment, so scripts/outline.mjs can map it (references/example.md).
@@ -201,7 +203,9 @@ const beats = [...document.querySelectorAll('.beat')];
 //   blocks/shapes.js     extruded SVG marks, rounded boxes, tubes, lathed profiles
 //   blocks/materials.js  glass, satin, pearl, clay, metal, emissive, edges
 //   blocks/points.js     particles sampled from shapes, morphing on the GPU
-//   blocks/path-draw.js  a line through layout anchors, drawn by progress, inside one section only
+//   blocks/path-draw.js  a line through layout anchors: drawn by progress in a section, or by the reading line
+//                        down the page when the concept earns it (references/motion.md)
+//   blocks/sequence.js   frames rendered offline, scrubbed by progress, for a photoreal physical product
 //   blocks/labels.js     HTML labels pinned to points on 3D objects
 //   blocks/world.js      the set it lives in: backdrop, light rig, haze, dust, surface noise
 //   blocks/post.js       the finish: grain, vignette, bloom on lights

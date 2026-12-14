@@ -84,7 +84,13 @@ A built place (a hall, a shop, a workshop) on a light page ground:
 
 ## Models and real assets
 
-- Load a GLB with `GLTFLoader`, compressed with Draco or meshopt, at about 500 KB or less each.
+- Load a GLB with `GLTFLoader`, compressed with Draco or meshopt, at about 500 KB or less each. Its textures
+  go in as KTX2 (Basis Universal, read by `KTX2Loader`) once they pass about 1 MB together: they stay
+  compressed on the GPU, which is what keeps a phone from running out of memory. glTF-Transform
+  (`gltf-transform optimize`) compresses, resizes and welds in one step; installing it needs the user's yes.
+- The model comes from the product: its own CAD or GLB for a physical product (`research.md`), its marks and
+  primitives for anything else (`shapes.js`), or a licensed or scanned model of the real thing. Never a
+  lookalike of another brand's product.
 - Models arrive at arbitrary scale. Size them from their bounding box, and put them on the ground.
 - Load an HDRI through `PMREMGenerator` and use it as the environment. Keep `scene.background` as the
   page ground unless the concept shows the place itself.
@@ -203,12 +209,42 @@ Keep whole letters on one side: half a letter in front looks like a rendering er
 - A camera rail moves along a `CatmullRomCurve3` by progress. Keep turns gentle: fast swings cause motion
   sickness.
 
+## A physical product
+
+The page sells the thing itself, so the thing must look like itself:
+
+- **True to it.** Its real model, at its real proportions. Put a render beside the product photographs at the
+  same angle, the way `verify.md` checks a screen ("Product parity"): the same silhouette, the same colours
+  under neutral light, the same finish.
+- **Its materials.** `MeshPhysicalMaterial`: clearcoat for lacquer and paint, transmission and thickness for
+  glass, sheen for fabric, iridescence for coated lenses, anisotropy for brushed metal. One close-up chapter
+  shows the material the product is proudest of.
+- **Photoreal past the live scene.** When a live scene cannot reach the realism (a phone's glass, a watch face,
+  food), scrub frames rendered offline (`blocks/sequence.js`): 60 to 120 frames, sized for the slot (about
+  1600px wide on a desktop, 800px on a phone), WebP or AVIF at 30 to 80 KB each. Frame 0 is the poster.
+- **Look closer.** Hotspots are labels (`labels.js`) holding real buttons on the points they explain (a hinge:
+  rated for 20,000 openings); they move with the object and hide behind it.
+- **Configure.** Colour and material swatches are a real radio group. A choice changes the object, every view
+  of it, and the price where the price changes.
+- **Place it.** With a real model, a "See it in your room" link on phones: `<a rel="ar" href="model.usdz">`
+  wrapping an image opens Quick Look on iOS, and a Scene Viewer intent with the GLB opens it on Android.
+  `<model-viewer>` wraps both, and makes the USDZ from the GLB, if the project accepts the dependency.
+
 ## Budget
 
 - 60fps on a mid-range laptop, with no long frames while scrolling.
 - Under about 100k triangles on screen, a handful of draw calls per canvas, and textures at most 2048px.
 - three.js loads only on pages that use it, after the first paint, with a dynamic import. It never blocks
   the text.
+- Build every object the page will show before the first frame, hidden until its chapter, then
+  `await stage.warm()` behind the poster. It compiles every material and uploads every texture, so no
+  chapter stalls the first time it appears and no control waits on a shader to answer (INP, `verify.md`).
+- Fade a light by its intensity, never by `visible` or by adding it late: the number of lights is part of
+  every material's shader, so a change recompiles them all mid-scroll.
+- The stage lowers its pixel ratio by steps when frames run long for about a second, and never raises it
+  again (`adaptive`). A phone that cannot hold its frames at 2x usually can at 1.5x.
+- Without WebGL (`canRender3D()` is false: a locked-down machine, an old phone, a disabled GPU), the page shows
+  its stills and every word, and every control that does not need the scene still works (`port.md`).
 - Phones get a simplified live scene when it holds the frame budget; otherwise, stills
   (`phones-a11y.md`).
 

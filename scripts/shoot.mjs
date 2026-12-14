@@ -4,7 +4,7 @@
 //
 // Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5] [--out dir]
 //                       [--wait 2500] [--settle 700] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet]
-//                       [--clip selector] [--styles selector]...
+//                       [--clip selector] [--styles selector]... [--no-3d]
 //   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
 //                     bottom at the viewport bottom for 1 (the engine's default chapter).
@@ -19,11 +19,13 @@
 //   --content         scrolls the whole page once (so lazy sections render), runs scripts/content.js and writes
 //                     content-w<width>.json to --out: the page's inventory for content-diff.mjs
 //   --reduced-motion  emulates prefers-reduced-motion: reduce (file names end in -rm)
+//   --no-3d           starts the browser without WebGL, as a locked-down machine or an old phone has it (file names
+//                     end in -no3d): every word must still show, the stills hold the object's places, nothing throws
 //   --sample x,y,w,h  prints the median colour of that box in every screenshot, for measuring a rendered object
 //                     against its letters and ground (references/palette.md). Values of 1 or less are fractions
 //                     of the viewport, so one box follows the object across widths; more than 1 are CSS pixels.
 //                     A box outside the viewport is an error, never a silent #000000.
-//   --sheet           also writes sheet.jpg (sheet-rm.jpg under reduced motion) to --out: every shot of this run,
+//   --sheet           also writes sheet.jpg (sheet-rm.jpg, sheet-no3d.jpg) to --out: every shot of this run,
 //                     scaled down and labelled on one image, a row per width. Look at the sheet first and open a
 //                     full shot only to inspect a problem: one sheet costs a reader about what one screenshot
 //                     does, and a run takes dozens.
@@ -45,7 +47,7 @@ import { fileURLToPath } from 'node:url';
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const url = args.find((a) => /^(https?|file):/.test(a));
-if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]...'); process.exit(1); }
+if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]... [--no-3d]'); process.exit(1); }
 if (typeof WebSocket === 'undefined') { console.error('shoot.mjs needs Node 22 or newer (built-in WebSocket).'); process.exit(1); }
 const widths = flag('widths', '1440,375').split(',').map(Number);
 // A stop is a page fraction ("0.5") or progress through a chapter ("#how:0.5").
@@ -65,6 +67,8 @@ const settle = Number(flag('settle', 700));
 const audit = args.includes('--audit');
 const content = args.includes('--content');
 const reducedMotion = args.includes('--reduced-motion');
+const no3d = args.includes('--no-3d');
+const variant = `${reducedMotion ? '-rm' : ''}${no3d ? '-no3d' : ''}`;
 const sheet = args.includes('--sheet');
 const clipSelector = flag('clip');
 const styleSelectors = args.flatMap((a, i) => (a === '--styles' ? [args[i + 1]] : []));
@@ -106,16 +110,23 @@ const port = 9300 + Math.floor(Math.random() * 600);
 const chrome = spawn(browserPath, [
   '--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+  ...(no3d ? ['--disable-3d-apis'] : []),
   `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank',
 ], { stdio: 'ignore' });
 
 const chromeExited = new Promise((done) => chrome.once('exit', done));
 // If the script dies early, do not leave a headless Chrome behind.
 process.on('exit', () => { if (chrome.exitCode === null) chrome.kill(); });
-// Chrome holds its profile until every child process has gone, so wait for it before removing the profile;
-// the retries cover the moment Windows takes to release the files.
+// Chrome holds its profile until every child process has gone. Browser.close shuts them all down before the
+// browser exits, where killing the browser process leaves them to notice on their own; the retries cover the
+// moment Windows takes to release the files.
 const shutdown = async () => {
-  chrome.kill();
+  const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+  const browser = new WebSocket(webSocketDebuggerUrl);
+  await new Promise((ok, fail) => { browser.onopen = ok; browser.onerror = fail; });
+  browser.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+  await Promise.race([chromeExited, sleep(5000)]);
+  if (chrome.exitCode === null) chrome.kill();
   await chromeExited;
   rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 };
@@ -328,7 +339,7 @@ try {
       const clip = clipSelector ? await evaluate(clipBox(clipSelector)) : null;
       if (clipSelector && !clip) { console.log(`--clip ${clipSelector} is off screen at w${w} ${stop.label}; skipped`); continue; }
       const { data } = await send('Page.captureScreenshot', clip ? { format: 'png', clip } : { format: 'png' });
-      const file = join(out, `w${w}-${stop.label}${clip ? '-clip' : ''}${reducedMotion ? '-rm' : ''}.png`);
+      const file = join(out, `w${w}-${stop.label}${clip ? '-clip' : ''}${variant}.png`);
       writeFileSync(file, Buffer.from(data, 'base64'));
       console.log(file);
       if (sampleBoxes) console.log(`  median of ${sampleBoxes[w].join(',')}: ${await evaluate(medianOf(data, sampleBoxes[w]))}`);
@@ -340,9 +351,9 @@ try {
     const blank = once('Page.loadEventFired');
     await send('Page.navigate', { url: 'about:blank' });
     await blank;
-    const title = `${url}${reducedMotion ? ' (reduced motion)' : ''}`;
+    const title = `${url}${reducedMotion ? ' (reduced motion)' : ''}${no3d ? ' (no WebGL)' : ''}`;
     const jpeg = await evaluate(compose(sheetCells, title));
-    const file = join(out, `sheet${reducedMotion ? '-rm' : ''}.jpg`);
+    const file = join(out, `sheet${variant}.jpg`);
     writeFileSync(file, Buffer.from(jpeg.split(',')[1], 'base64'));
     console.log(file);
   }

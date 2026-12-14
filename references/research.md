@@ -40,6 +40,8 @@ a customer, a result or a statistic.
 round finds them missing:
 
 - product photographs (`craft.md`, "Product imagery");
+- for a physical product, its CAD or GLB model, photographs from several angles under neutral light, and any
+  renders the team already has (`three.md`, "A physical product");
 - official logo files the project lacks;
 - a way to see the real screens the page will show: a running app or preview you may open, a Storybook, or
   screenshots of each screen at desktop and phone width, for the parity check (`verify.md`);

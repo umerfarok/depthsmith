@@ -1,11 +1,14 @@
 # Inventing concepts
 
 A concept is a decision about what the page *is*, made from this product. Nothing in this skill has a
-default look, layout, object or device. If two products get pages that look alike, the skill has failed.
+default look, layout, object or device, and nothing is banned: any style or device comes in when this product
+gives it a reason and the page looks better with it, shot both ways at the same positions. If two products get
+pages that look alike, the skill has failed.
 
-Write three concepts in `.depthsmith/concepts.md`, recommend one, and build only that one (`example.md`).
-Inventing three gets you past your first, most habitual idea. The other two stay as one line each, so the
-user can ask for one of them instead.
+Read the niche, write three concepts in `.depthsmith/concepts.md`, and show them as three directions: the first
+screen of each, built for real (Directions, below). Recommend one, and build only the one chosen
+(`example.md`). Inventing three gets you past your first, most habitual idea; rendering them lets the user
+choose between designs they can see, not descriptions.
 
 ## First, read the history
 
@@ -24,12 +27,48 @@ are missing. A guard with no record guards nothing:
 <date> · <product> · <concept> · <composition> · <motif technique> · <ground> · <display face> · action <hex> · signatures: <each in a few words> · page-length device: <none, or what it was>
 ```
 
+## Read the niche
+
+Every concept is a bet on what will move this buyer. Before inventing, write the niche at the top of
+`concepts.md`, from the brief, the bar and the research. Each line is a fact with its source, or a judgement
+with its reason:
+
+```
+## The niche
+Buyer:     <who decides, who uses it, and where they meet this page: at a desk, on a phone between jobs>
+Job:       <what they hire the product to do, in their words (copy.md)>
+Doubt:     <what stops them: a cost, a risk, the last tool that failed them>
+Belief:    <what convinces them: a number, a name they know, a demo, a guarantee, someone like them>
+Taste:     <what they already find credible or beautiful: the tools, shops and brands they use every day>
+Category:  <what every page in the category shows and says (brief.md, bar.md)>
+Matter:    <what the work is physically made of, and where it happens>
+Market:    <language, currency, local names, seasons, the phones and networks they use>
+Position:  <premium, value, technical, friendly: how the page must feel, and what that rules out>
+Insights:  <three different reasons this buyer would choose the product, one for each concept>
+```
+
+Then let the niche decide:
+
+- **Each concept bets on a different insight,** so the three differ in why they persuade, not only in how
+  they look. The soil sensor's buyer is a farm manager reading a phone in a truck at six in the morning. One
+  concept bets on "it survives a season in the mud", one on "it saves water you can count", one on "it fits
+  the way the farm already runs". Three bets give three objects, three stories and three worlds.
+- **The buyer's taste sets the finish, not the category's.** The log tool's buyers live in terminals and
+  read changelogs: precision and real output persuade them, and a flourish costs trust. The bakery's
+  customers judge with their appetite: texture, warmth and the morning light do the work.
+- **The market sets the facts and the limits.** Its currency, names and local brands fill the story's data
+  (`craft.md`). Where most visitors are on mid-range phones and slow networks, the first screen paints in
+  under 2.5 seconds there, and the world's detail goes to the desktop.
+- **The position sets the restraint.** A premium product earns space, slowness and few words; a value
+  product earns clarity, speed and proof near the top. Neither is a look: it is how much the page does.
+
 ## The concept
 
 ```
 ## A. <name>
+Bet:           <the insight from the niche this concept stakes the page on>
 Idea:          <one sentence: a product truth + the matter that behaves like it>
-Hero object:   <what it is, what it is made of, how it moves at rest>
+Hero object:   <what it is, what it is made of, how it moves at rest, where its model comes from (three.md)>
 Story:         <chapter by chapter: the product's process step and what the object shows>
 World:         <the place, props near / mid / far, the light and how it changes, atmosphere, surface, camera moves>
 Product shown: <per dense section: what proves the claim, and what changes as you scroll>
@@ -80,14 +119,20 @@ as given.
 | Sort or route | An email filter: messages fall into the right folders as rules switch on |
 | Hand over | A ticketing app: the ticket tears off and is yours |
 | Respond to the visitor | A weather app: the scene shows the visitor's own sky, kept honest |
+| Configure | A bike maker: pick the frame colour and the wheel size, and the bike and its price change together |
+| Place it | A lamp maker: on a phone, set the lamp on your own desk in AR (`three.md`, "A physical product") |
 
 Rules:
 
 - No device has to run the length of the page. Unity comes from the world, the palette, the type and the
   story's data.
-- A mark that follows the scroll down the whole page is a habit, not a signature, and is not used: a
-  drawn line, a thread, a progress gauge, a corner counter. A line drawn inside one section is fine when it
-  is the product's own output, such as a chart or a route on a map.
+- A device that runs the length of the page (a line drawn down it, a thread, a route, a gauge, a counter)
+  comes in when this product's story is itself that line: a log line's path through a pipeline, a root growing
+  through the season's chapters, the bakery's loaf from the mixer to the shelf. It then carries the story: it
+  passes through what each chapter shows, each station changes as it arrives, and it ends where the story
+  ends. Shoot the page with it and without it at the same positions, and keep it only if the page reads better
+  with it. One per page, built as `motion.md` says ("A line down the page"). Inside one section, a drawn line
+  is the product's own output: a chart, a route on a map.
 - Every signature is a real control with a label (a button, a slider, a toggle). It works with a mouse, a
   finger and the keyboard, shows its end state under reduced motion, and never hides a word the page must
   say.
@@ -166,24 +211,47 @@ accents, a condensed display, a handwritten accent. Use free fonts unless the br
    distance from the object.
 6. **Competitor test.** Could a competitor use this concept unchanged? Then push it closer to this
    product's numbers, process, name and constraints until the answer is no.
+7. **One invention.** At least one concept's main composition, motif technique or signature is in none of
+   the catalogues above: invented from this product's matter or process, and named. The catalogues are a
+   floor, not a menu.
 
-## Recommending one
+## Directions
 
-Score each concept:
+Show the three concepts as rendered first screens before building any of them:
+
+1. Copy `templates/blocks/` to `.depthsmith/blocks/`. For each concept, copy `templates/example.html` to
+   `.depthsmith/study-a.html` (then `b`, `c`) and build its first screen only, for real: the hero's words,
+   written for its bet (`copy.md`); the object in its world under its light; the composition, the palette and
+   the type, at 1440 and at 375. Leave out the other sections, the signatures and the vignettes. A study is a
+   direction, not a page: about 250 lines, made from the blocks.
+2. Shoot each one (`shoot.mjs <study> --widths 1440,375 --sheet`) and fix what reads wrong. Copy
+   `templates/directions.html` to `.depthsmith/directions.html`, fill in its data, and shoot it once at 1440
+   with `--height 1500`: the three side by side are the thumbnail test in pixels. If two read alike, replace
+   one concept, not its colours.
+3. Score the three (below) and recommend one in two sentences.
+4. Present `directions.html` with the recommendation, and ask one question: which direction to build. If the
+   user named a direction, or asked you to go straight through, build the recommendation without asking.
+
+The chosen study becomes the start of `example.html` (`example.md`). The other studies stay as they are: the
+review sheet links them, and the user can ask for one at any time, built to the same finish.
+
+**Scoring.** Score each concept:
 
 - **Truth:** does it carry the one thing from the brief, or a secondary feature?
+- **Fit:** does its bet persuade this buyer, in their market and on their device (the niche)?
 - **Reach:** how much of `content.md` can its story carry as chapters? A concept that explains one feature
   beautifully and leaves the rest to plain sections is weaker.
 - **Ownership:** would it fail the competitor test for everyone else in the category?
-- **Ambition:** would its first screen hold its own beside the award-level site on the bar?
+- **Ambition:** does its study hold its own beside the bar's first screens?
 
 Risk is not a score. It is what the example settles, and a bold concept with a risk the example can test
-beats a safe one. Recommend the highest and say why in two sentences. Do not ask the user to choose between
-descriptions. If the user named a direction, that direction is the recommendation.
+beats a safe one. Recommend the highest and say why. If the user named a direction, that direction is the
+recommendation.
 
 ## Anti-defaults
 
-Do not use these unless this product gives the reason, in one line:
+These are what a page gets when nobody had an idea. Each comes in only when this product gives the reason in
+one line and the page looks better with it, shot both ways:
 
 - a glossy blob, a torus knot or an "AI orb";
 - particles that form nothing;
@@ -194,7 +262,6 @@ Do not use these unless this product gives the reason, in one line:
 - neon on black as the whole palette;
 - a tilted dashboard screenshot as the hero;
 - the headline left and the object right, by habit;
-- a page-length mark that follows the scroll (signature interactions, above);
 - anything in the history.
 
 Never copy a reference site's layout, objects, signatures or wording. Building in a visual language the

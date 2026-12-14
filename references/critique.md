@@ -8,6 +8,7 @@ The builder reads Setup and Loop; the reviewer reads this whole file.
 Give the reviewer only:
 
 - one paragraph on the product and the audience, from the brief;
+- the niche's buyer and the chosen concept's bet, from `concepts.md`, one line each;
 - the chosen concept's idea in one sentence;
 - contact sheets (`shoot.mjs --sheet`), with the full shots on disk to open where a sheet is too small:
   - every section at 1440;
@@ -42,7 +43,7 @@ Score each criterion from 0 to 10, then give an overall score.
 | --- | --- |
 | Explains the product | After one scroll, a stranger can say what it does, for whom, and why it is different |
 | Complete | Everything the old page said is here: plans and limits, numbers, questions, links (check the content diff) |
-| Idea | The concept could only belong to this product, and the 3D means something |
+| Idea | The concept could only belong to this product, the 3D means something, and the page persuades this buyer for the reason its concept bets on |
 | Craft against the bar | It holds its own beside the bar at the same positions. Every screen has four or more working layers, each named with its job. Nothing reads as a template |
 | Product shown | Every claim is shown, not told: its screens, the physical thing, or what the customer receives, with the story's data, changing as you scroll. Every frame is built from the product's own parts and matches its real screens side by side. The 3D object shows the product's state in each chapter. Every named connector carries its official mark, never a lookalike. Every vignette wears the product's own styling, or one of its real themes, named, not the page's palette. Each is a real screen at its real route, with no marketing copy and no page signature inside its frame |
 | World | The 3D lives in a place with depth, designed light, atmosphere, surface detail and a finish |

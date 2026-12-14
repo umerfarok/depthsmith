@@ -1,12 +1,31 @@
-// depthsmith three.js stage: renderer, camera, environment light, resize, visibility, disposal.
-// See references/three.md.
+// depthsmith three.js stage: renderer, camera, environment light, resize, visibility, warm-up, adaptive
+// resolution, disposal. See references/three.md.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+// False on a machine without WebGL 2 (a locked-down browser, an old phone, a disabled GPU). Check it before
+// createStage: such a page shows its stills and every word, and its controls still work (references/port.md).
+export function canRender3D() {
+  return typeof WebGL2RenderingContext !== 'undefined' && !!document.createElement('canvas').getContext('webgl2');
+}
+
+const texturesOf = (o) => {
+  const m = o.material;
+  return (Array.isArray(m) ? m : m ? [m] : []).flatMap((mat) => Object.values(mat).filter((v) => v?.isTexture));
+};
+
+// createStage(container, options)
+//   adaptive: when frames run long for about a second, step the pixel ratio down by 0.25, never below minDpr
+//     and never back up. A phone that cannot hold its frames at 2x usually can at 1.5x.
+//   render(): draws a frame while the container is on screen. post.js calls pace() itself.
+//   warm(): compiles every material and uploads every texture, visible or not. Await it once the scene is built,
+//     behind the poster, so no chapter stalls the first time it shows and no control waits on a shader.
 export function createStage(container, {
   fov = 32,
   distance = 6,
   maxDpr = 2,
+  minDpr = 1,
+  adaptive = true,
   exposure = 1,
   toneMapping = THREE.ACESFilmicToneMapping,
   environment = true,
@@ -67,8 +86,41 @@ export function createStage(container, {
   ro.observe(container);
   resize();
 
+  // Adaptive resolution. Frame times are judged in windows of half a second (and at least five frames) by their
+  // median, so one long frame (a decode, a garbage collection) never counts. The budget is 25 frames a second, so a
+  // browser that caps frames at 30 (a phone in low-power mode) is not mistaken for a slow one. Two slow windows in a
+  // row step the pixel ratio down. A pause (a hidden tab, the stage off screen) restarts the clock, and the first
+  // second after load and after each step is not judged: uploads and the new size settle then.
+  const BUDGET = 40;
+  const times = [];
+  let last = 0;
+  let windowStart = 0;
+  let slowWindows = 0;
+  let hold = 1000;
+  const restart = () => { windowStart = 0; times.length = 0; };
+  const pause = () => { last = 0; restart(); };
+  document.addEventListener('visibilitychange', pause);
+  const pace = () => {
+    const now = performance.now();
+    const dt = last ? now - last : 0;
+    last = now;
+    if (!adaptive || !dt) return;
+    if (hold > 0) { hold -= dt; return; }
+    times.push(dt);
+    windowStart ||= now;
+    if (now - windowStart < 500 || times.length < 5) return;
+    const median = times.sort((a, b) => a - b)[times.length >> 1];
+    restart();
+    slowWindows = median > BUDGET ? slowWindows + 1 : 0;
+    const dpr = renderer.getPixelRatio();
+    if (slowWindows < 2 || dpr <= minDpr) return;
+    renderer.setPixelRatio(Math.max(minDpr, dpr - 0.25));
+    slowWindows = 0;
+    hold = 1000;
+  };
+
   let visible = true;
-  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { rootMargin: '200px' });
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; pause(); }, { rootMargin: '200px' });
   io.observe(container);
 
   return {
@@ -90,17 +142,25 @@ export function createStage(container, {
       return floor;
     },
     get visible() { return visible; },
-    render() { if (visible) renderer.render(scene, camera); },
+    pace,
+    render() {
+      if (!visible) return;
+      pace();
+      renderer.render(scene, camera);
+    },
+    async warm() {
+      await renderer.compileAsync(scene, camera);
+      scene.traverse((o) => texturesOf(o).forEach((t) => renderer.initTexture(t)));
+    },
     dispose() {
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener('visibilitychange', pause);
       scene.traverse((o) => {
         o.geometry?.dispose();
+        texturesOf(o).forEach((t) => t.dispose());
         const m = o.material;
-        (Array.isArray(m) ? m : m ? [m] : []).forEach((mat) => {
-          for (const v of Object.values(mat)) if (v?.isTexture) v.dispose();
-          mat.dispose();
-        });
+        (Array.isArray(m) ? m : m ? [m] : []).forEach((mat) => mat.dispose());
       });
       scene.environment?.dispose();
       pmrem?.dispose();

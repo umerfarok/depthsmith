@@ -6,7 +6,7 @@ tokens on the page").
 
 ## Where the run is
 
-- **Step:** <1 research, 2 concepts, 3 example, 4 port or 5 verify>, <the part of it in progress>
+- **Step:** <1 research, 2 directions, 3 example, 4 port or 5 verify>, <the part of it in progress>
 - **Last review:** round <n>, <score>, <the caps that held it down>
 - **Open fixes, in order:**
   1.
@@ -19,6 +19,7 @@ tokens on the page").
 One line each, newest last. The reviewer gets this list (`critique.md`); nothing on it is reopened without the
 user.
 
+- **Direction:** <the concept chosen, and its bet>; the others' studies are `study-<x>.html`
 -
 
 ## Waiting on the user

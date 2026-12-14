@@ -78,7 +78,7 @@
 <section class="facts">
   <div class="card"><h2>Palette</h2><div class="swatches" id="swatches"></div><pre id="contrast"></pre></div>
   <div class="card"><h2>Nothing lost</h2><p class="note">content-diff.mjs, old page against the example.</p><pre id="coverage"></pre></div>
-  <div class="card alt"><h2>Not built</h2><p class="note">The other two concepts. Ask for one and it is built to the same finish.</p><ul id="alternatives"></ul></div>
+  <div class="card alt"><h2>Not built</h2><p class="note">The other two directions, with their first-screen studies. Ask for one and it is built to the same finish.</p><ul id="alternatives"></ul></div>
 </section>
 
 <script>
@@ -98,7 +98,7 @@ const EXAMPLE = {
           theirs: [{ name: 'Best-in-class site', image: 'bar/site/w1440-p025.png' }] }],
   contrast: 'Paste the table from contrast.mjs here.',
   coverage: 'Paste the summary from content-diff.mjs here.',
-  alternatives: ['B. Name: one sentence.', 'C. Name: one sentence.'],
+  alternatives: [{ text: 'B. Name: one sentence.', study: 'study-b.html' }, { text: 'C. Name: one sentence.', study: 'study-c.html' }],
 };
 
 const $ = (id) => document.getElementById(id);
@@ -145,7 +145,15 @@ $('swatches').innerHTML = Object.entries(EXAMPLE.palette)
   .map(([k, v]) => `<span><i style="background:${v}"></i>${k} ${v}</span>`).join('');
 $('contrast').textContent = EXAMPLE.contrast;
 $('coverage').textContent = EXAMPLE.coverage;
-for (const a of EXAMPLE.alternatives) { const li = document.createElement('li'); li.textContent = a; $('alternatives').appendChild(li); }
+for (const a of EXAMPLE.alternatives) {
+  const li = document.createElement('li');
+  li.textContent = `${a.text} `;
+  const link = document.createElement('a');
+  link.href = a.study;
+  link.textContent = 'Its first screen';
+  li.appendChild(link);
+  $('alternatives').appendChild(li);
+}
 
 // Scale the desktop frame's 1440px page to the frame's width, and the phone's 375px page to its frame.
 const fit = () => {

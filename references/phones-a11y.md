@@ -63,6 +63,17 @@ With `prefers-reduced-motion: reduce`, the content and the story stay identical;
 - Status is never shown by colour alone, and never by fading a row: a row at 35% opacity fails contrast.
   Say the state in words (a badge reading "Waiting" that becomes "Done"), and change the row's border or
   weight as well.
-- Focus is visible on every interactive element. Keyboard scrolling and anchor links work.
+- Focus is visible on every interactive element. Keyboard scrolling and anchor links work. A focused element
+  is never hidden under a sticky header or a pinned stage: set `scroll-padding-top` to the header's height
+  (WCAG 2.4.11).
+- Idle motion that would run past five seconds (an object turning at rest, drifting dust) settles once the
+  page has been still for five seconds (the engine's `still`) and wakes when the visitor scrolls, or the page
+  has a visible, labelled control that pauses it (WCAG 2.2.2). Motion the visitor drives by scrolling needs
+  neither.
+- Nothing flashes more than three times a second: a flicker, a strobe, a glitch (WCAG 2.3.1).
+- Every drag also works with one tap or click: a slider jumps to the tapped point, and an object turned by
+  dragging also turns with buttons and the arrow keys (WCAG 2.5.7).
+- A control and its states reach 3:1 against what is next to them: a slider's track and thumb, a toggle on
+  and off, a swatch's selected ring (WCAG 1.4.11).
 - Text contrast is 4.5:1 for body and 3:1 for large display text at least; `palette.md` aims higher.
 - Images have alt text that says what they show. Decorative stills have `alt=""`.

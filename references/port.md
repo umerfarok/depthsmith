@@ -54,7 +54,12 @@ it is. Either way, reuse the look, not the data fetching: a vignette never calls
 
 - Logos and marks: SVG, extruded at runtime (`blocks/shapes.js`) rather than loading GLB files when a
   shape is simple.
-- Complex models: GLB with Draco or Meshopt compression, under about 500 KB each.
+- Complex models: GLB with Draco or Meshopt compression, under about 500 KB each, textures as KTX2
+  (`three.md`).
+- Pre-rendered sequences: the frames as WebP or AVIF files, a desktop set and a phone set, with frame 0 as the
+  poster in the HTML (`blocks/sequence.js`).
+- The page without WebGL: check `canRender3D()` before creating the stage. Without it, the poster stills stay,
+  every word shows and every control that does not need the scene works (`verify.md`, `--no-3d`).
 - Phone and reduced-motion stills: rendered from the same scenes with `blocks/stills.js`, saved as WebP,
   sized for the slot (`phones-a11y.md`).
 - Fonts self-hosted or from the project's existing font package, with sized fallbacks (`seo.md`).

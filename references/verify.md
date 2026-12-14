@@ -34,7 +34,10 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
    - The scene (the hero object, its props and scenery) never covers a word or makes one unreadable. A
      camera framed at one size runs into the words at another (`three.md`).
    - Objects read against what they meet: letters, the ground, other objects.
-   - Each signature interaction works with a mouse, a finger and the keyboard, and reverses cleanly.
+      - Each signature interaction works with a mouse, a finger and the keyboard, and reverses cleanly. A drag
+     also works with one tap or click.
+   - Leave the page still for six seconds: idle motion settles, or its pause control stops it
+     (`phones-a11y.md`).
    - Words and vignettes move with the page; only what the canvas draws eases (`motion.md`, "Weight without
      lag"). Scroll slowly and watch the edge of a block of words against the scene: it never swims.
 2. **Reverse and reload.** Scroll up through every chapter, then reload mid-page (or open `?p=0.5`). The
@@ -49,8 +52,11 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
 4. **Reduced motion.** With `prefers-reduced-motion: reduce`:
    - nothing is pinned;
    - the hero looks like the first frame of the motion version;
-   - every chapter shows its resting state;
+      - every chapter shows its resting state;
    - every beat shows its own still.
+
+   **Without WebGL** (`shoot.mjs <url> --no-3d --sheet`), on a port: every word shows, the stills hold the
+   object's places, the controls that do not need the scene work, and nothing throws.
 5. **Console.** The page logs no errors or warnings.
 6. **Nothing lost.** Run `content-diff.mjs` at both widths, against the old page and, on a port, against
    the example as well:
@@ -103,6 +109,11 @@ second's.
 (`palette.md`). For text over the canvas, sample the shot behind it: in each short row segment, take the
 80th-percentile pixel as the ground (the darkest pixels are the glyphs' own edges), and compare the darkest
 such ground with the text colour. A darker set behind muted text often needs the text in ink.
+
+**Core Web Vitals.** On a phone profile: the largest paint under 2.5 s, layout shift under 0.1, and every
+signature answering within 200 ms (INP). Chrome's Performance panel shows INP live as you use each control.
+A control that stalls on its first use is waiting on a shader or a texture: warm the stage (`three.md`,
+Budget).
 
 ## SEO
 

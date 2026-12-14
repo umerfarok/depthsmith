@@ -169,12 +169,38 @@ the concept's energy (`craft.md`, section 5). None is a default, and one entranc
 | Depth in a frame | A layered screen | Its panels move at slightly different rates, a few pixels apart |
 | Ground shift | The mood or the hour changes | Two fixed grounds crossfading by opacity across a section boundary, in the space between the sections' words |
 | A drawn line | The product's own line: a chart, a route, a trace | `blocks/path-draw.js` through layout anchors, inside one section (`concept.md`, signature interactions) |
+| A line down the page | The story is a route, and the reader travels it | `path-draw.js` `follow()`, from station to station, when the concept earns it (below) |
+| A turn of the real thing | A physical product, photoreal, from every side | `blocks/sequence.js`: frames rendered offline, drawn by progress (`three.md`, "A physical product") |
 
 - Split only display text: a heading, a short statement. Body copy stays plain.
 - The read-along's muted colour passes 4.5:1 on its ground (`palette.md`), so no word is unreadable halfway.
 - A move ends while its words are still in the middle of the screen: nothing is still arriving as it leaves.
 - Under reduced motion every move shows its end state exactly: no leftover offset, no half-drawn line.
-- A mark that follows the scroll down the whole page is not a move but a habit (`concept.md`).
+- A move that runs the length of the page is a device: it comes in on `concept.md`'s terms, and is built as
+  below.
+
+## A line down the page
+
+When the concept earns one (`concept.md`, signature interactions), build it so it reads as part of the page:
+
+- **Through the stations.** Its points are layout anchors (`anchor()`): the object, then the thing each chapter
+  shows (a reading on the probe, a step's screen), passed on the side away from the words. `path-draw.js` rebuilds
+  them on resize and once the fonts load.
+- **The tip on the reading line.** Draw by position, not by length. A chapter on the line's host,
+  `engine.chapter(host, { start: 0.6, end: 0.6 })`, is the share of the host above 60% of the viewport, and
+  `line.follow(p)` draws down to it. The tip stays beside what is being read however far the line swings;
+  drawn by length, it runs ahead on the swings and lags on the straights.
+- **Stations arrive.** `line.stations` holds each point's share of the length. When `line.progress` passes one,
+  that station changes state (a dot fills, a label turns to ink, the chapter's object lands), so the line is
+  the story's clock, not a decoration. Write the change only when it flips.
+- **Out of the words.** At least 40px from any text, behind the words and the product frames and above the
+  grounds. It routes around a heading or a frame, never across one.
+- **One stroke.** One width, round caps, and one colour role at 3:1 against every ground it crosses
+  (`palette.md`). A glow only on a short line: a blur the length of the page costs frames.
+- **On a phone,** run it straight down a gutter beside the words (`buildPoints` sees the host's width), with the
+  stations as dots in the gutter, or end it with the story's chapters.
+- **It ends where the story ends:** at the last station, not at the footer.
+- **Under reduced motion** it is drawn whole, every station in its end state: the engine reports its chapter at 1.
 
 ## Scroll-driven CSS
 

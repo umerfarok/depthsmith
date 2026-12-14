@@ -6,9 +6,9 @@ It works with Claude Code, Codex and any agent that reads the open Agent Skills 
 Most 3D landing pages an agent builds look the same: a glossy blob in a gradient, some particles, a headline
 beside it. Most redesigns also lose things: the old page's plans, numbers, questions and links disappear
 behind a beautiful hero. depthsmith starts from your product instead. It researches what your product really
-does and records everything your current page says, invents three concepts that differ in kind, recommends
-one and builds it as a complete, polished example page that keeps every claim, number and link, then ports
-it into your own stack as a fast, search-friendly page.
+does and who buys it, records everything your current page says, invents three concepts that differ in kind
+and shows you the first screen of each, then builds the one you choose as a complete, polished example page
+that keeps every claim, number and link, and ports it into your own stack as a fast, search-friendly page.
 
 It has no house style. A bakery, a log-search tool and a soil sensor get three different pages, because the
 design comes from each product's own truths.
@@ -51,25 +51,28 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    section by section: claims, details, plans, numbers, questions and links. That is the floor for the new
    page. Then it sets the bar: it screenshots the best pages in and around your field (your references
    first) and writes down what makes each screen of theirs finished.
-2. **Invent three concepts, recommend one.** Each concept runs a chain: product truth ==> metaphor ==> 3D
-   object ==> scroll story ==> composition. A variety guard keeps the three different in kind: layout, story
-   structure, 3D technique, ground and type voice. Each concept gets two or three signature interactions
-   invented from your product's own verbs, and a history of earlier pages stops any device carrying over
-   from one project to the next. A competitor test throws out ideas any rival could use. It scores them on
-   truth, reach, ownership and ambition, and recommends one.
-3. **One complete example.** It builds the recommended concept as a finished page: every section, the hero in
+2. **Three directions you can see.** It reads your niche first: who buys, what they doubt, what convinces
+   them, what they already find beautiful, their market and their phones. Each concept then bets on a
+   different reason that buyer would choose you, and runs a chain: product truth ==> metaphor ==> 3D object
+   ==> scroll story ==> composition. A variety guard keeps the three different in kind (layout, story
+   structure, 3D technique, ground and type voice), and at least one invents a form no catalogue lists. Each
+   gets two or three signature interactions invented from your product's own verbs. A competitor test throws
+   out ideas any rival could use, and a history of earlier pages keeps one project's devices out of the next
+   unless your product gives them a reason. It builds the first screen of all three for real, shows them side
+   by side, live at desktop and phone width, beside the bar, recommends one, and asks which to build.
+3. **One complete example.** It grows the chosen direction into a finished page: every section, the hero in
    a lit world, the chapters, plans, questions and footer, with every word your current page had, and your
    real product shown working in every section, built from a kit of its own components and checked side by
    side against its real screens, rather than described in cards. Its first screen is held to the bar in a
    blind test before the rest is built. It verifies the page on a desktop and two phones, checks that nothing
    was lost, and has an independent reviewer score it beside the bar until it reaches 9. You see it on a
-   review sheet, live at desktop and phone width, beside your current page, with the other two concepts in one
-   line each.
+   review sheet, live at desktop and phone width, beside your current page, with the other two directions a
+   click away.
 4. **Port.** It moves the example into your stack (React, Next.js, Vue, Svelte, Astro or plain HTML)
    without changing what it says or how it looks.
 5. **Verify and critique.** It checks the page in a real browser: nothing lost, frame rate, phones at 375px,
-   reduced motion, contrast, 44px touch targets, Core Web Vitals and SEO, then checks that the port matches
-   the example.
+   reduced motion, contrast, 44px touch targets, WCAG 2.2 AA, Core Web Vitals, the page without WebGL and SEO,
+   then checks that the port matches the example.
 
 ## Install
 
@@ -126,10 +129,11 @@ project once you approve it, and verifies it there.
 | `templates/example.html` | An unstyled example scaffold: a scroll engine, a three.js stage, one chapter and empty content sections, with no look |
 | `templates/content.md` | The inventory of your current page, and where each item goes on the new one |
 | `templates/state.md` | The run's memory: the step, the last review, the open fixes and your decisions, so a new session starts where the last one stopped |
+| `templates/directions.html` | The three directions side by side: each first screen live at desktop and phone width, with its bet, palette and type, beside the bar |
 | `templates/sheet.html` | The review sheet: the example at desktop and phone width, before and after, palette, coverage |
-| `templates/blocks/` | Small ES modules: scroll engine, stage, materials, shapes (SVG extrusion and more), drawn paths, particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise), the finish (grain, vignette, bloom), smoothed scroll progress for the scene, and text that arrives line by line or word by word |
+| `templates/blocks/` | Small ES modules: scroll engine, stage (with shader warm-up and adaptive resolution), materials, shapes (SVG extrusion and more), drawn paths (through stations, with the tip on the reading line), particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise), the finish (grain, vignette, bloom), smoothed scroll progress for the scene, text that arrives line by line or word by word, and pre-rendered frame sequences for a photoreal product |
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
-| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, the audit report, the content inventory, rendered-colour sampling, and element clips and computed styles for checking product screens against the real ones |
+| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, the audit report, the content inventory, rendered-colour sampling, element clips and computed styles for checking product screens against the real ones, and a run without WebGL |
 | `scripts/tokens.mjs` | Your product's theme read from its source: the colours its screens use, ranked, theme variables for every theme, type, radii, shadows, motion, icons and UI primitives |
 | `scripts/outline.mjs` | A map of a long page or module by line, so the agent reads only the part it changes |
 | `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |
@@ -146,8 +150,12 @@ project once you approve it, and verifies it there.
 
 ## Principles
 
-- **The design comes from the product.** Nothing in the skill has a default palette, layout, object or
-  device, and a history of earlier pages keeps one project's devices out of the next.
+- **The design comes from the product and its buyer.** Nothing in the skill has a default palette, layout,
+  object or device, and nothing is banned: a style or device comes in when your product gives it a reason and
+  the page looks better with it, shot both ways. A history of earlier pages keeps one project's devices out
+  of the next unless your product calls for them.
+- **You choose from pixels, not descriptions.** Three directions are built far enough to see, then one is
+  finished.
 - **Nothing is lost.** Everything your current page says is on the new one; dropping anything is your call.
 - **The product looks like the product.** Its screens on the page are built from its own colours, type and
   components, read from its code and checked against the real screens.

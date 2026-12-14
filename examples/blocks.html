@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>depthsmith building blocks demo</title>
-<meta name="description" content="The depthsmith building blocks in one page: extruded SVG shapes, glass and satin materials, particle morphs, smoothed scroll progress and a heading that arrives line by line.">
+<meta name="description" content="The depthsmith building blocks in one page: extruded SVG shapes, glass and satin materials, particle morphs, smoothed scroll progress, a heading that arrives line by line, a line that follows the reader through stations, and a scrubbed image sequence.">
 <!-- A test bench for the blocks, not a design. Serve the repo root: node scripts/serve.mjs . -->
 <script type="importmap">
 { "imports": {
@@ -22,6 +22,29 @@
   p { color: #a9a6b8; max-width: 40ch; margin-top: 12px; }
   .lines { height: 140vh; place-items: center start; }
   #promise-words { max-width: 15ch; font-size: clamp(36px, 6vw, 88px); line-height: 0.95; }
+  /* A line through stations: path-draw.js follow() keeps its tip on the reading line. */
+  #route { display: block; place-items: normal; height: 260vh; padding: 0; color: #8f8cff; }
+  .station { position: absolute; width: min(300px, 70vw); color: #a9a6b8; }
+  .station:nth-of-type(odd) { left: 10vw; }
+  .station:nth-of-type(even) { right: 10vw; }
+  .station h3 { font-size: 22px; color: inherit; transition: color 0.3s; }
+  .station p { margin-top: 4px; }
+  .dot { position: absolute; top: 8px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #8f8cff;
+         background: #101118; transition: background 0.3s; }
+  .station:nth-of-type(odd) .dot { right: -40px; }
+  .station:nth-of-type(even) .dot { left: -40px; }
+  .station.is-reached { color: #eceaf2; }
+  .station.is-reached .dot { background: #8f8cff; }
+  @media (max-width: 700px) {
+    .station:nth-of-type(n) { left: 56px; right: 16px; width: auto; }
+    .station:nth-of-type(n) .dot { left: -40px; right: auto; }
+  }
+  /* A scrubbed image sequence: sequence.js draws the frame for the chapter's progress. */
+  #turn { display: block; place-items: normal; height: 220vh; padding: 0; }
+  .turn-stage { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: 1fr; justify-items: center;
+                align-content: center; gap: 16px; padding: 6vw; }
+  #turn-frames { width: min(80vw, 720px); aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; }
+  #turn-frames img { display: block; width: 100%; height: 100%; object-fit: cover; }
 </style>
 </head>
 <body>
@@ -32,14 +55,25 @@
   <section><div><h2>Particles form the mark</h2><p>The morph runs in the vertex shader from one uniform.</p></div></section>
 </div>
 <section class="lines"><div><h2 id="promise-words">Each line arrives on its own share of the scroll, then holds.</h2><p>lines.js splits the heading into lines; the page decides the move. The 3D above follows a smoothed chapter.</p></div></section>
+<section id="route" aria-label="A line through stations">
+  <div class="station" style="top: 12%"><i class="dot"></i><h3>Sown</h3><p>path-draw.js follow(): the tip stays on the reading line.</p></div>
+  <div class="station" style="top: 34%"><i class="dot"></i><h3>Rooted</h3><p>Each station lights when the line passes it.</p></div>
+  <div class="station" style="top: 56%"><i class="dot"></i><h3>In flower</h3><p>The line swings; its tip does not run ahead.</p></div>
+  <div class="station" style="top: 78%"><i class="dot"></i><h3>Harvested</h3><p>It ends where the story ends.</p></div>
+</section>
+<section id="turn" aria-label="A scrubbed image sequence">
+  <div class="turn-stage"><div id="turn-frames"></div><p>sequence.js: 48 frames, loaded first, last, then by halves.</p></div>
+</section>
 <script type="module">
 import * as THREE from 'three';
-import { createEngine, range, ease } from '../templates/blocks/engine.js';
+import { createEngine, range, ease, damp, reducedMotion } from '../templates/blocks/engine.js';
 import { createStage } from '../templates/blocks/stage.js';
 import { extrudeSvg } from '../templates/blocks/shapes.js';
 import { glass } from '../templates/blocks/materials.js';
 import { createMorphPoints, sampleGeometry, scatter } from '../templates/blocks/points.js';
 import { splitText } from '../templates/blocks/lines.js';
+import { createDrawnPath, anchor } from '../templates/blocks/path-draw.js';
+import { createSequence } from '../templates/blocks/sequence.js';
 
 const engine = createEngine();
 const stage = createStage(document.getElementById('stage'), { distance: 7 });
@@ -57,11 +91,61 @@ stage.scene.add(mesh);
 const COUNT = 6000;
 const morph = createMorphPoints([scatter(COUNT, 4), sampleGeometry(geometry, COUNT)], { size: 0.05, color: '#d9dbe3' });
 stage.scene.add(morph.points);
+// Every object is in the scene before the first frame, so warm() compiles and uploads them all at once.
+await stage.warm();
 
-engine.onFrame(({ time, reduced }) => {
+// The line through the stations: dots are its points, so on a phone, where the dots sit in a gutter, it runs
+// straight down.
+const routeEl = document.getElementById('route');
+const stationEls = [...routeEl.querySelectorAll('.station')];
+const route = createDrawnPath(routeEl, (host) => {
+  const dots = stationEls.map((s) => anchor(s.querySelector('.dot'), host));
+  return [[host.clientWidth < 700 ? dots[0][0] : host.clientWidth / 2, 0], ...dots];
+}, { width: 2, dot: true });
+const reading = engine.chapter(routeEl, { start: 0.6, end: 0.6 });
+const reached = stationEls.map(() => false);
+
+// The image sequence. Real frames come from a render; these are drawn here so the bench needs no files.
+const turnEl = document.getElementById('turn-frames');
+const turn = engine.chapter(document.getElementById('turn'));
+const FRAMES = 48;
+async function drawFrames(count, w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const urls = [];
+  for (let i = 0; i < count; i++) {
+    const a = (i / (count - 1)) * Math.PI;
+    g.fillStyle = '#181a24'; g.fillRect(0, 0, w, h);
+    const front = Math.abs(Math.cos(a)) * 220, side = Math.abs(Math.sin(a)) * 120;
+    const x = w / 2 - (front + side) / 2;
+    g.fillStyle = '#c9cbe0'; g.fillRect(x, h / 2 - 90, front, 180);
+    g.fillStyle = '#7d7f99'; g.fillRect(x + front, h / 2 - 90, side, 180);
+    g.fillStyle = '#eceaf2'; g.font = '600 20px system-ui'; g.fillText(`frame ${i + 1} of ${count}`, 24, h - 24);
+    urls.push(URL.createObjectURL(await new Promise((r) => c.toBlob(r, 'image/webp', 0.8))));
+  }
+  return urls;
+}
+const frameUrls = await drawFrames(FRAMES, 640, 400);
+let sequence = null;
+if (reducedMotion()) {
+  // Reduced motion: the rest frame as an image, and no sequence.
+  const still = new Image();
+  still.alt = '';
+  still.src = frameUrls[FRAMES - 1];
+  turnEl.append(still);
+} else {
+  sequence = createSequence(turnEl, { count: FRAMES, src: (i) => frameUrls[i] });
+}
+
+// Idle motion settles after five seconds without a scroll (WCAG 2.2.2), and wakes when the visitor scrolls.
+let idle = 1;
+
+engine.onFrame(({ time, dt, reduced, still }) => {
+  idle = damp(idle, still < 5 ? 1 : 0, 0.5, dt);
   const p = track();
   const glassOut = range(p, 0.25, 0.45);
-  mesh.rotation.set(0.2, -0.5 + p * Math.PI * 1.5 + (reduced ? 0 : Math.sin(time * 0.5) * 0.05), 0);
+  mesh.rotation.set(0.2, -0.5 + p * Math.PI * 1.5 + (reduced ? 0 : Math.sin(time * 0.5) * 0.05 * idle), 0);
   mesh.scale.setScalar(1 - glassOut * 0.9);
   mesh.visible = glassOut < 1;
   morph.points.visible = p > 0.25;
@@ -72,6 +156,12 @@ engine.onFrame(({ time, reduced }) => {
   promiseText.each(promise(), (item, t) => {
     item.style.transform = t === 1 ? '' : `translateY(${(1 - ease.outCubic(t)) * 110}%)`;
   }, { by: 'line', spread: 0.5 });
+  route.follow(reading());
+  route.stations.slice(1).forEach((share, i) => {
+    const now = route.progress >= share - 1e-6;
+    if (now !== reached[i]) { reached[i] = now; stationEls[i].classList.toggle('is-reached', now); }
+  });
+  sequence?.show(turn());
 });
 </script>
 </body>

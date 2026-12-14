@@ -1,6 +1,6 @@
 # The recommended example
 
-Build one page, the recommended concept, and finish it:
+Build one page, the direction the user chose (`concept.md`, Directions), and finish it:
 
 - every section, word, number and link from `content.md`;
 - in the concept's look, at the level of the bar;
@@ -15,7 +15,7 @@ complete, the port (`port.md`) is mechanical.
 
 ## 1. Write the words first
 
-From `content.md`, the brief and `copy.md`:
+From `content.md`, the brief and `copy.md`, starting from the hero the chosen study already says:
 
 1. List the new page's sections as the visitor's questions, in order, each with its claim and proof.
 2. Give every item in `content.md` a home: a chapter of the story, a dense section, the close or the
@@ -41,11 +41,11 @@ receives play that part (`craft.md`, section 2).
 
 ## 4. Hold the first screen to the bar
 
-Copy `templates/blocks/` to `.depthsmith/blocks/` and `templates/example.html` to `.depthsmith/example.html`.
-The scaffold is grey on purpose: an engine, a stage, one chapter and empty sections. Its pinned stage with
-beats is one way to tell a story, there to show the engine's contract. Replace it with the concept's
-composition: a horizontal track, a camera journey, stacked cards, a stage that changes in place, or no pin at
-all.
+Copy the chosen study to `.depthsmith/example.html`; the blocks are already in `.depthsmith/blocks/`. Under
+its first screen, the scaffold is grey on purpose: an engine, a stage, one chapter and empty sections. Its
+pinned stage with beats is one way to tell a story, there to show the engine's contract. Replace it with the
+concept's composition: a horizontal track, a camera journey, stacked cards, a stage that changes in place, or
+no pin at all.
 
 Keep the example in a few files by job, each small enough to read whole. `example.html` holds the words and the
 structure; the story's data lives in `data.js`, beside `kit.css`; move the style into `page.css` and the scene
@@ -53,9 +53,9 @@ into `scene.js` once each passes about 300 lines. Head each group of rules and e
 one-line comment, so `scripts/outline.mjs` names it. Small files are cheap to read and change, and each ports to
 its own place (`port.md`).
 
-Build the first screen and the first chapter in the concept's look: the palette, type, world and hero
-object. Shoot them at 1440 by 900, 1280 by 720 and 375 by 812 with `--sheet`, and give them to a fresh
-reviewer for the blind test (`critique.md`). If the bar wins every pair, raise the first screen before
+Bring the study's first screen up to the bar, and build the first chapter in the same look: the palette, type,
+world and hero object. Shoot them at 1440 by 900, 1280 by 720 and 375 by 812 with `--sheet`, and give them to
+a fresh reviewer for the blind test (`critique.md`). If the bar wins every pair, raise the first screen before
 going on. This is a checkpoint inside the one example, never something to show as the deliverable.
 
 ## 5. Build the whole page
@@ -93,7 +93,7 @@ Copy `templates/sheet.html` to `.depthsmith/sheet.html` and fill its `EXAMPLE` e
 - the example live in a desktop frame and a phone frame, each scrollable;
 - the palette with its contrast table;
 - the content coverage from `content-diff.mjs`;
-- the two other concepts, one line each.
+- the two other directions, one line each, with a link to each one's study.
 
 Give the user:
 

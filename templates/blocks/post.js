@@ -26,7 +26,11 @@ export function createPost(stage, { grain = 0.04, vignette = 0.22, bloom = null 
   const draw = bloom ? composed(stage, grain, vignette, bloom) : overlaid(stage, grain, vignette);
   return {
     // Grain moves only when seed changes; pass a still seed under reduced motion.
-    render(seed = 0) { if (stage.visible) draw.frame(seed); },
+    render(seed = 0) {
+      if (!stage.visible) return;
+      stage.pace();
+      draw.frame(seed);
+    },
     // A still drawn while the canvas may be off screen: read it with canvas.toDataURL() in the same task.
     still(seed = 0) { draw.frame(seed); },
     dispose: draw.dispose,
@@ -88,12 +92,13 @@ function composed(stage, grain, vignette, { strength = 0.5, radius = 0.4, thresh
   composer.addPass(finish);
   composer.addPass(new OutputPass());
 
-  let w = 0, h = 0;
+  let w = 0, h = 0, dpr = 0;
   return {
     frame(seed) {
-      if (size.width !== w || size.height !== h) {
-        w = size.width; h = size.height;
-        composer.setPixelRatio(renderer.getPixelRatio());
+      // The stage can lower its pixel ratio while the size stays (stage.js, adaptive).
+      if (size.width !== w || size.height !== h || renderer.getPixelRatio() !== dpr) {
+        w = size.width; h = size.height; dpr = renderer.getPixelRatio();
+        composer.setPixelRatio(dpr);
         composer.setSize(w, h);
       }
       finish.uniforms.seed.value = seed;

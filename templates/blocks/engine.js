@@ -31,7 +31,8 @@ export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)'
 //     a jump (a link, a reload, ?p=, Home or End) and on resize, and is exact under reduced motion, so at rest it
 //     equals the plain progress. The getter's .raw() is the plain progress, for HTML that moves with the page.
 //   engine.page() returns the page progress, 0..1.
-//   engine.onFrame(fn) calls fn({ page, time, dt, reduced }) once per frame.
+//   engine.onFrame(fn) calls fn({ page, time, dt, reduced, still }) once per frame. still is the seconds since the
+//     page last scrolled: idle motion settles once it passes five (references/phones-a11y.md).
 //   ?p=0.42 in the URL scrolls to 42% of the page after load (for screenshots and tests).
 export function createEngine() {
   const chapters = [];
@@ -41,6 +42,8 @@ export function createEngine() {
   let page = 0;
   let last = performance.now();
   let lastY = scrollY;
+  let stillY = lastY;
+  let movedAt = performance.now();
   let reduced = reducedMotion();
 
   const measure = () => {
@@ -74,7 +77,9 @@ export function createEngine() {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     update(dt);
-    for (const fn of frames) fn({ page, time: now / 1000, dt, reduced });
+    if (lastY !== stillY) { stillY = lastY; movedAt = now; }
+    const still = (now - movedAt) / 1000;
+    for (const fn of frames) fn({ page, time: now / 1000, dt, reduced, still });
     requestAnimationFrame(tick);
   };
 
