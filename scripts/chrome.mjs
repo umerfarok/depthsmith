@@ -1,7 +1,7 @@
 // depthsmith browser: starts a headless Chrome, Edge or Chromium and speaks its DevTools protocol over the WebSocket built
 // into Node 22, so shoot.mjs and perf.mjs need nothing installed. CHROME_PATH picks a browser.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -26,6 +26,12 @@ const candidates = [
   '/usr/bin/microsoft-edge', '/snap/bin/chromium',
 ].filter(Boolean);
 
+// The pictures and the figures are already made: a folder that a virus scanner still holds is a line, not a failed run.
+const discard = (folder) => {
+  try { rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
+  catch (error) { console.error(`Left behind: ${folder} (${error.code})`); }
+};
+
 // software: draw on the processor instead of the GPU. no3d: start without WebGL.
 // Returns { send(method, params), on(event, fn), once(event), open(url), evaluate(expression), close() } for one blank page.
 export async function launch({ software = false, no3d = false } = {}) {
@@ -34,10 +40,18 @@ export async function launch({ software = false, no3d = false } = {}) {
   const browserPath = candidates.find((p) => existsSync(p));
   if (!browserPath) needs('No Chrome, Edge or Chromium found. Set CHROME_PATH.');
 
+  // A run that was stopped halfway leaves its profile behind. One of a day ago belongs to nobody.
+  for (const name of readdirSync(tmpdir())) {
+    const left = join(tmpdir(), name);
+    if (name.startsWith('depthsmith-') && Date.now() - statSync(left).mtimeMs > 864e5) discard(left);
+  }
   const profile = mkdtempSync(join(tmpdir(), 'depthsmith-'));
   const portFile = join(profile, 'DevToolsActivePort');
   const chrome = spawn(browserPath, [
     '--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
+    // Nothing of its own over the network: a new profile fetches tens of megabytes of parts beside the page it measures. Some
+    // sites do not answer a headless browser over QUIC.
+    '--disable-component-update', '--disable-background-networking', '--disable-quic',
     // The machine's own GPU draws the scene; Chrome turns to its software renderer by itself where there is none.
     '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', ...(software ? ['--use-angle=swiftshader'] : []),
     ...(no3d ? ['--disable-3d-apis'] : []),
@@ -121,9 +135,7 @@ export async function launch({ software = false, no3d = false } = {}) {
     await Promise.race([exited, sleep(5000)]);
     if (chrome.exitCode === null) chrome.kill();
     await exited;
-    // The pictures and the figures are already made: a folder that a virus scanner still holds is a line, not a failed run.
-    try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
-    catch (error) { console.error(`Left behind: ${profile} (${error.code})`); }
+    discard(profile);
   };
   return { send, on, once, open, evaluate, close };
 }

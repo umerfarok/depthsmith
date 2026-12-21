@@ -3,9 +3,10 @@
 // beside each other, ours beside the bar for the blind test. shoot.mjs --sheet does the same for the stops of one page.
 // Needs Node 22+ and Chrome, Edge or Chromium. Installs nothing.
 //
-// Usage: node sheet.mjs <picture> <picture>... --out pairs.jpg [--height 420] [--crop-top 90] [--names a,b,...] [--title text]
+// Usage: node sheet.mjs <picture> <picture>... --out pairs.jpg [--height 420] [--crop-top 90] [--on '#f3efe6'] [--names a,b,...] [--title text]
 //   --height    the height every picture is drawn at. Their shapes are kept
 //   --crop-top  takes this many pixels off the top of each picture first: the navigation, whose logo gives a page away
+//   --on        the colour behind a picture with a clear ground, a light grey without it
 //   --names     the label over each picture, in order. File names without it; for a blind test give letters
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
@@ -44,7 +45,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
   const files = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'));
   const out = flag('out');
-  if (!files.length || !out) { console.error('Usage: node sheet.mjs <picture>... --out <file.jpg> [--height 420] [--crop-top 0] [--names a,b] [--title text]'); process.exit(1); }
+  if (!files.length || !out) { console.error('Usage: node sheet.mjs <picture>... --out <file.jpg> [--height 420] [--crop-top 0] [--on colour] [--names a,b] [--title text]'); process.exit(1); }
   const names = flag('names')?.split(',') ?? files.map((f) => basename(f, extname(f)));
   if (names.length !== files.length) { console.error(`--names: ${names.length} names for ${files.length} pictures.`); process.exit(1); }
   const type = { '.png': 'png', '.jpg': 'jpeg', '.jpeg': 'jpeg', '.webp': 'webp' };
@@ -64,6 +65,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         const c = document.createElement('canvas');
         c.width = Math.round(img.width * scale); c.height = ${Number(flag('height', 420))};
         const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+        g.fillStyle = ${JSON.stringify(flag('on', '#d9d9d6'))}; g.fillRect(0, 0, c.width, c.height);
         g.drawImage(img, 0, top, img.width, img.height - top, 0, 0, c.width, c.height);
         return c.toDataURL('image/jpeg', 0.9);
       })()`) });

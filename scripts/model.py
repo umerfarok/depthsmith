@@ -85,6 +85,10 @@ if flag('glb'):
     bpy.ops.export_scene.gltf(filepath=target, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_draco_mesh_compression_enable='--draco' in args)
 
 if not ({'--look', '--turn', '--still'} & set(args)): raise SystemExit(0)
+for name in filter(None, flag('without', '').split(',')):
+    part = next((o for o in things if o.name == name), None)
+    if not part: fail(f'--without: no part "{name}". One of {", ".join(sorted(o.name for o in things))}')
+    for o in (part, *part.children_recursive): o.hide_render = True
 
 # The studio of blocks/studio.js, sized to the object. three.js has y up: (x, y, z) there is (x, -z, y) here.
 reach = max(size) / 2

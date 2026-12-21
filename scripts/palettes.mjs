@@ -169,7 +169,7 @@ function solve(seed) {
       const o = toLch(roles.object), a = hue(roles.action);
       const turned = [a + 64, a - 64].map((h) => (h + 360) % 360).sort((x, y) => hueGap(x, o.h) - hueGap(y, o.h))[0];
       const next = nearest(fromLch({ l: o.l, c: Math.max(o.c, 0.07), h: turned }), (c) => meets(c, roles.ground, 4.5) && apart(roles.action, c).pass);
-      if (next) { changes.push(`object ${roles.object} ==> ${next}: its hue stood too close to the action's`); roles.object = next; }
+      if (next) { changes.push(`object ${roles.object} ==> ${next}: its hue stood too close to the action's. If ${roles.object} is a real material (wood, brass, clay), put it in "extra", which is never moved, and give another colour of the thing as the object`); roles.object = next; }
     }
   }
 

@@ -28,7 +28,9 @@ Leave out the roles a page does not have. A page with one ground still changes g
 full-bleed image or the 3D world, and check its text roles against it too.
 
 Two chromatic colours (action and object) plus neutrals is enough for almost any page. A third
-chromatic colour needs a reason.
+chromatic colour needs a reason. A real material is one: beech, brass or terracotta keeps the colour it has. Put it under
+`extra` in the seeds, which is never moved, and give the object role to the painted part; as the object, wood beside an orange
+button would be turned until it is olive.
 
 ## Start from the product's theme
 

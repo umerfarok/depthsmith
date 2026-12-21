@@ -180,7 +180,9 @@ const judged = new Set(), productWords = new Set(); // --legible: what was repor
 // twice more, with its words painted loud and with them clear: where the two differ, the words can be seen, and the clear
 // one shows what they stand on. A letter is read against what touches it, so only the pixels beside the letters count, and
 // each line is judged by its worst stretch, about as wide as it is tall. A scroll script fades words through the style
-// attribute: words part of the way through such a fade are left out.
+// attribute: words part of the way through such a fade are left out. Two more things a reader would trip over: words that
+// were on the screen and could not be seen at any stop, and words of one element lying across another's. Words that are
+// aria-hidden and fainter than 1.5 are a texture, and are left out.
 const wordsOn = `(() => {
   const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
   const rgba = (c) => { g.clearRect(0, 0, 1, 1); g.fillStyle = c; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; };
@@ -191,6 +193,7 @@ const wordsOn = `(() => {
   // a fade included: the words under it are on their way out.
   const paints = (e, part) => { const s = getComputedStyle(e, part); return (!part || s.content !== 'none') && (s.backgroundImage !== 'none' || rgba(s.backgroundColor)[3] > 127 || s.backdropFilter !== 'none'); };
   const bar = (e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position) && e.offsetHeight < innerHeight / 4 && [null, '::before', '::after'].some((part) => paints(e, part));
+  const bars = (e) => !!e && (bar(e) || (getComputedStyle(e).position === 'fixed' && e.offsetHeight < innerHeight / 4) || bars(e.parentElement));
   const covered = (e, x, y) => {
     for (const over of document.elementsFromPoint(x, y)) {
       if (over.contains(e) || e.contains(over)) return false;
@@ -199,24 +202,39 @@ const wordsOn = `(() => {
     }
     return false;
   };
+  // What an ancestor cuts off is not there to be read (a closed answer, a line below its mask). A cut of another shape than a
+  // box cannot be told from here, so nothing is said of words under one.
+  const cuts = new Map([[null, { box: [0, 0, innerWidth, innerHeight], sure: true }]]);
+  const cut = (e) => {
+    if (e === document.body || e === document.documentElement) return cuts.get(null);
+    if (!cuts.has(e)) {
+      const s = getComputedStyle(e), { box: [l, t, r, b], sure } = cut(e.parentElement), own = e.getBoundingClientRect();
+      const x = s.overflowX !== 'visible', y = s.overflowY !== 'visible';
+      cuts.set(e, { sure: sure && s.clipPath === 'none' && s.clip === 'auto' && s.maskImage === 'none',
+        box: [x ? Math.max(l, own.left) : l, y ? Math.max(t, own.top) : t, x ? Math.min(r, own.right) : r, y ? Math.min(b, own.bottom) : b] });
+    }
+    return cuts.get(e);
+  };
   const owners = [], lines = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode());) {
     const e = n.parentElement;
     if (!n.data.trim() || e.closest('script, style, noscript, template, :disabled, [aria-disabled="true"]')) continue;
     const s = getComputedStyle(e), size = parseFloat(s.fontSize);
-    if (s.visibility !== 'visible' || !opacity(e) || fading(e)) continue;
+    if (s.visibility !== 'visible' || !e.checkVisibility() || !opacity(e) || fading(e)) continue;
     const [r, gr, b, a] = rgba(e instanceof SVGElement ? s.fill : s.webkitTextFillColor);
     if (!a) continue;
     if (!owners.includes(e)) owners.push(e);
     const range = document.createRange();
     range.selectNodeContents(n);
     for (const box of range.getClientRects()) {
-      const x = Math.max(0, box.left), w = Math.min(innerWidth, box.right) - x;
-      let y = Math.max(0, box.top), end = Math.min(innerHeight, box.bottom);
+      const { box: [left, top, right, bottom], sure } = cut(e);
+      const x = Math.max(left, box.left), w = Math.min(right, box.right) - x;
+      let y = Math.max(top, box.top), end = Math.min(bottom, box.bottom);
+      const whole = sure && w > box.width - 1 && end - y > box.height - 1;
       while (y < end && covered(e, x + w / 2, y + 1)) y += 2;
       while (end > y && covered(e, x + w / 2, end - 1)) end -= 2;
       const h = end - y;
-      if (w > 4 && h > 4) lines.push({ of: owners.indexOf(e), product: !!e.closest('[class^="ui-"], [class*=" ui-"]'), text: n.data.trim().replace(/\\s+/g, ' ').slice(0, 40), x, y, w, h, ink: [r, gr, b], alpha: a / 255 * opacity(e), needs: size >= 24 || (size >= 18.66 && s.fontWeight >= 700) ? 3 : 4.5 });
+      if (w > 4 && h > 4) lines.push({ of: owners.indexOf(e), hidden: !!e.closest('[aria-hidden="true"]'), whole: whole && h > box.height - 1, still: !bars(e), product: !!e.closest('[class^="ui-"], [class*=" ui-"]'), text: n.data.trim().replace(/\\s+/g, ' ').slice(0, 40), x, y, w, h, ink: [r, gr, b], alpha: a / 255 * opacity(e), needs: size >= 24 || (size >= 18.66 && s.fontWeight >= 700) ? 3 : 4.5 });
     }
   }
   return lines;
@@ -231,16 +249,21 @@ const judgeWords = (loud, clear, lines) => `(async () => {
   const [loud, clear] = [await pixels(await ${decoded(loud)}), await pixels(await ${decoded(clear)})];
   const light = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   const luminance = (r, g, b) => 0.2126 * light(r) + 0.7152 * light(g) + 0.0722 * light(b);
-  const lines = ${JSON.stringify(lines)}, low = [];
+  const lines = ${JSON.stringify(lines)}, low = [], seen = [], unseen = [], crossed = [];
   for (const l of lines) {
+    // A page a little wider than the screen has a taller window than the picture shows.
+    l.w = Math.min(l.w, loud.canvas.width - l.x);
+    l.h = Math.min(l.h, loud.canvas.height - l.y);
+    if (l.w < 4 || l.h < 4) continue;
     const step = Math.max(24, l.h);
     // Words of another element crossing this line (a heading passing under the header) are not this line's letters.
     const others = lines.filter((o) => o.of !== l.of && o.x < l.x + l.w && o.x + o.w > l.x && o.y < l.y + l.h && o.y + o.h > l.y);
-    let worst = Infinity;
+    let worst = Infinity, letters = 0;
     for (let x = l.x; x < l.x + l.w - 4; x += step) {
       const box = [Math.round(x), Math.round(l.y), Math.max(1, Math.round(Math.min(step, l.x + l.w - x))), Math.max(1, Math.round(l.h))];
       const on = loud.getImageData(...box).data, off = clear.getImageData(...box).data, ratios = [];
       const wide = box[2], letter = Array.from({ length: off.length / 4 }, (_, k) => [0, 1, 2].reduce((d, c) => d + Math.abs(on[k * 4 + c] - off[k * 4 + c]), 0) > 60);
+      letters += letter.filter(Boolean).length;
       const beside = (k) => [1, 2, 3].some((d) => (k % wide >= d && letter[k - d]) || (k % wide + d < wide && letter[k + d]) || letter[k - d * wide] || letter[k + d * wide]);
       for (let i = 0; i < off.length; i += 4) {
         if (letter[i / 4] || !beside(i / 4)) continue;
@@ -253,9 +276,19 @@ const judgeWords = (loud, clear, lines) => `(async () => {
       if (ratios.length < 12) continue; // no letter here, or something covers it
       worst = Math.min(worst, ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.15)]);
     }
-    if (worst < l.needs) low.push({ product: l.product, text: '"' + l.text + '" ' + worst.toFixed(1) + ' (needs ' + l.needs + ')' });
+    l.texture = l.hidden && worst < 1.5; // kept from a screen reader and barely there: a pattern made of words
+    if (worst < l.needs && !l.texture) low.push({ product: l.product, text: '"' + l.text + '" ' + worst.toFixed(1) + ' (needs ' + l.needs + ')' });
+    l.letters = letters;
+    if (letters > 12) seen.push(l.text); else if (l.whole && /\\p{L}{3}/u.test(l.text)) unseen.push(l.text);
   }
-  return low;
+  // The box of a line is taller than its letters, so only the middle of it counts.
+  const core = (l) => ({ x: l.x, r: l.x + l.w, y: l.y + l.h * 0.28, b: l.y + l.h * 0.78 });
+  lines.forEach((a, i) => lines.slice(i + 1).forEach((b) => {
+    if (a.of === b.of || a.text === b.text || !a.still || !b.still || !(a.letters > 12) || !(b.letters > 12) || a.texture || b.texture) return;
+    const [p, q] = [core(a), core(b)];
+    if (Math.min(p.r, q.r) - Math.max(p.x, q.x) > 6 && Math.min(p.b, q.b) - Math.max(p.y, q.y) > 3) crossed.push('"' + a.text + '" and "' + b.text + '" lie across each other');
+  }));
+  return { low, seen, unseen, crossed };
 })()`;
 // A shot as 32 by 20 grey levels, to tell whether two stops show the same picture.
 const thumb = (png) => `(async () => {
@@ -459,6 +492,7 @@ try {
     if (walk) await walkDown(w, h);
     const seen = [];
     const lateType = new Set();
+    const legibleWords = new Set(), hidden = new Map(); // --legible: the words that were seen, and where the others should have been
     for (const stop of stops) {
       const top = stop.id
         ? `(() => { const el = document.getElementById(${JSON.stringify(stop.id)});
@@ -485,7 +519,11 @@ try {
           shots.push((await send('Page.captureScreenshot', { format: 'png' })).data);
         }
         await evaluate(`document.getElementById('depthsmith-words').remove()`);
-        for (const { product, text } of await evaluate(judgeWords(...shots, lines))) {
+        const read = await evaluate(judgeWords(...shots, lines));
+        read.seen.forEach((text) => legibleWords.add(text));
+        read.unseen.forEach((text) => hidden.set(text, hidden.get(text) ?? stop.label));
+        for (const text of read.crossed) report('words', `${stop.label}: ${text}`);
+        for (const { product, text } of read.low) {
           if (product) productWords.add(text);
           else if (!judged.has(`${w} ${stop.label} ${text}`)) { judged.add(`${w} ${stop.label} ${text}`); report('contrast', `${stop.label}: ${text}`); }
         }
@@ -498,6 +536,7 @@ try {
       const scale = clip ? Math.min(1, 640 / clip.width) : w < 768 ? 0.5 : 1 / 3;
       if (sheet) sheetCells.push({ w, name: `w${w} ${stop.label}`, src: await evaluate(shrink(data, scale)) });
     }
+    for (const [text, at] of hidden) if (!legibleWords.has(text)) report('words', `${at}: "${text}" is on the screen and cannot be seen: something lies over it`);
     if (lateType.size) report('type', `never loaded, so the shots show a fallback face: ${[...lateType].join(', ')}`);
     // A page that never left its loader, or scrolls by its own script, gives the same picture at every stop.
     if (seen.length > 2 && seen.every((s) => same(s, seen[0]))) {

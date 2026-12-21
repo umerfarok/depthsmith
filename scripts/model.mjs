@@ -18,6 +18,7 @@
 //              the width), --lens 32 (the stage's own field of view), --on paper (the role it stands on, for the colour of its
 //              shadow: --ground without it)
 //   --still    frame 0 alone, for a poster, a phone still or the social picture
+//   --without  parts to leave out of the pictures, by name (cover,screws), to see or show what is behind them. The model keeps them
 //
 // The light is the studio of blocks/studio.js, and the colours are tone-mapped as the stage does it, so a photograph and the
 // live scene can stand on one page.

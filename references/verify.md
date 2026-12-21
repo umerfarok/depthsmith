@@ -120,7 +120,7 @@ seconds, and prints what misses the budget:
 | Measure | Phone | Desktop | When it fails |
 | --- | --- | --- | --- |
 | Largest paint | 2.5 s | 2.0 s | The words or the poster wait for a font or a script: neither may (`seo.md`) |
-| Main thread blocked while loading | 300 ms | 150 ms | Build the scene in steps, with a frame between them (`three.md`, Budget) |
+| Main thread blocked while loading | 300 ms | 150 ms | Build the scene in steps, with a frame between them (`three.md`, Budget). On three.js 0.181 or newer the light alone takes much of it (`three.md`, The version) |
 | Scene on the page | 6 s | 3 s | Preload the modules and the display face, build the first chapter first (`three.md`, Budget) |
 | Bytes to load | 1.5 MB | 3 MB | Size images for their slot, compress models and textures, load late sections late |
 | One frame in 20, one in 100 | 20 ms, 34 ms | 18 ms, 20 ms | Fewer draw calls, a smaller canvas, no layout reads in the loop (`motion.md`, Budget) |
@@ -128,7 +128,7 @@ seconds, and prints what misses the budget:
 | Draw calls, triangles in a frame | 100, 100k | 100, 100k | Merge, instance, lower the segments; shadow passes count |
 | Shaders compiled twice | 0 | 0 | A material was thrown away and made again: keep it, change its texture (`three.md`, Budget) |
 | Slowest answer of a control | 200 ms | 200 ms | A shader or a texture made on first use |
-| Draw calls a second at rest | 0 | 0 | The loop never stops, or something keeps waking it (`engine.js`, `rest`) |
+| Draw calls a second at rest | 0 | 0 | The loop never stops, or something keeps waking it (`engine.js`, `rest`). What a visitor set going may run until it ends by itself, and it does end |
 | Textures and buffers on a third scroll | none more | none more | Something is made again on every pass and never disposed |
 | Frames and scenes left on another page, after three visits | none more | none more | The page was taken off the screen and not taken down (`port.md`, "Mounting") |
 
@@ -145,7 +145,8 @@ the screen, or one where scrolling changes nothing, and writes the page's rhythm
 
 **Contrast.** Run `scripts/contrast.mjs --css .depthsmith/palette.css` for the palette roles, and sample the rendered objects
 (`palette.md`). For words over the canvas or a photograph, `shoot.mjs --legible` measures every line at every stop against
-what is really behind it, and names the ones under 4.5 (3 when large). Give it the joins as well as the chapters. The cure,
+what is really behind it, and names the ones under 4.5 (3 when large), the words that something hides at every stop, and the
+ones that lie across each other. Give it the joins as well as the chapters. The cure,
 in this order (a product frame keeps the product's own colours, and is listed apart: tell the user): move the object or the words, put the text in ink, darken or lighten that part of the scene. A plate behind
 the words is the last one.
 

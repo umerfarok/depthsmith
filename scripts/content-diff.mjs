@@ -67,19 +67,20 @@ const afterNumbers = new Set(facts
   : after.numbers.map(normNumber));
 // A link survives if the new page links to the same address, whatever its words. Links to the site itself compare
 // by path: the site is the old page's host and the new page's host (a local build of the redesign links to the
-// live domain), with or without www.
+// live domain), with or without www. A link to a place on its own page is that place, wherever the page is served.
 const bare = (host) => host.replace(/^www\./, '');
 const ownHosts = new Set((facts ? [after.url] : [before.url, after.url]).map((u) => bare(new URL(u).host)));
-const normHref = (h) => {
+const normHref = (h, page) => {
   try {
-    const u = new URL(h);
+    const u = new URL(h), at = new URL(page);
+    if (u.hash && u.origin + u.pathname + u.search === at.origin + at.pathname + at.search) return u.hash;
     const path = u.pathname.replace(/\/$/, '') || '/';
     return (ownHosts.has(bare(u.host)) ? path : bare(u.host) + path) + u.search + u.hash;
   } catch { return h; }
 };
-const afterHrefs = new Set(after.links.map((l) => normHref(l.href)));
-const samePage = (h) => normHref(h) === normHref(before.url);
-const linkKept = (l) => afterHrefs.has(normHref(l.href));
+const afterHrefs = new Set(after.links.map((l) => normHref(l.href, after.url)));
+const samePage = (h) => normHref(h, before.url) === normHref(before.url, before.url);
+const linkKept = (l) => afterHrefs.has(normHref(l.href, before.url));
 
 const missing = {
   numbers: before.numbers.filter((n) => !afterNumbers.has(normNumber(n)) && !isIgnored(n)),
