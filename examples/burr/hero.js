@@ -34,7 +34,7 @@ function printWords(g, host, scale, offsetX, offsetY) {
   g.restore();
 }
 
-export function createHero({ renderer, theme, words, lane }) {
+export async function createHero({ renderer, theme, words, lane, breathe }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 60);
   const key = new THREE.DirectionalLight('#ffffff', 2.1);
@@ -52,7 +52,9 @@ export function createHero({ renderer, theme, words, lane }) {
       { at: [-1.6, -6, -2.6], size: [3.2, 2.2], color: '#ffffff', power: 2 },    // what the blade shows while it cuts
     ] });
   });
+  await breathe();
   const knife = buildKnife(theme, undefined, { fine: true });
+  await breathe();
   const holder = new THREE.Group(); holder.add(knife); scene.add(holder);
   let sheet = null, view = { w: 1, h: 1, k: 1, phone: false }, laneY = 0, size = 1;
 

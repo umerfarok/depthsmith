@@ -123,7 +123,7 @@ seconds, and prints what misses the budget:
 | Scene on the page | 6 s | 3 s | Preload the modules and the display face, build the first chapter first (`three.md`, Budget) |
 | Bytes to load | 1.5 MB | 3 MB | Size images for their slot, compress models and textures, load late sections late |
 | One frame in 20, one in 100 | 20 ms, 34 ms | 18 ms, 20 ms | Fewer draw calls, a smaller canvas, no layout reads in the loop (`motion.md`, Budget) |
-| Worst frame of the first scroll | 150 ms | 80 ms | Something is compiled or uploaded on arrival: `stage.warm()` |
+| Worst frame of the first scroll | 150 ms | 80 ms | Something is compiled or uploaded on arrival: `stage.warm()`. Where the scene is warm, it is the browser painting a full-screen gradient, blur or fade for the first time: use fewer |
 | Draw calls, triangles in a frame | 100, 100k | 100, 100k | Merge, instance, lower the segments; shadow passes count |
 | Slowest answer of a control | 200 ms | 200 ms | A shader or a texture made on first use |
 | Draw calls a second at rest | 0 | 0 | The loop never stops, or something keeps waking it (`engine.js`, `rest`) |

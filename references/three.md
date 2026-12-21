@@ -301,8 +301,8 @@ The page sells the thing itself, so the thing must look like itself:
 ## Budget
 
 - The numbers are in `verify.md` (Performance), and `scripts/perf.mjs` measures them.
-- Build the scene in steps, with `await new Promise(requestAnimationFrame)` between its parts: one long task while the
-  page loads leaves a phone deaf to the first tap.
+- Build the scene in short steps, with `await breathe()` between its parts (`slices()` in `engine.js`): one long task while
+  the page loads leaves a phone deaf to the first tap.
 - Under about 100k triangles on screen, a handful of draw calls per canvas, and textures at most 2048px. Detail hides in
   small things: a rounded box at 6 segments has 2,000 triangles, and fifty bricks, rivets or keys of it are the whole
   budget, half as many where they cast a shadow. Give small parts 1 or 2 segments, draw repeated ones with `InstancedMesh`, and

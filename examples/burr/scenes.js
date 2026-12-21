@@ -19,9 +19,10 @@ const base = (fov) => ({ scene: new THREE.Scene(), camera: new THREE.Perspective
 const LAMP = '#ffead6';            // tungsten: a light source, not a palette role
 
 // ---------- the doorstep: 8 pm to 7 am ----------
-export function createStep({ renderer, theme }) {
+export async function createStep({ renderer, theme, breathe }) {
   const { scene, camera } = base(32);
-  const set = buildDoorstep(theme), box = buildBox(theme);
+  const set = buildDoorstep(theme); await breathe();
+  const box = buildBox(theme); await breathe();
   box.group.position.set(1.1, 0.02, 0.7); box.group.rotation.y = -0.2;
   // three knives of one kind on the foam: one build, laid three times, merged to a draw call a material
   const kind = buildKnife(theme), inside = new THREE.Group();
@@ -30,7 +31,7 @@ export function createStep({ renderer, theme }) {
     const k = kind.clone(); k.scale.setScalar(0.92); k.rotation.set(-Math.PI / 2, 0, i % 2 ? Math.PI : 0);
     k.position.set(i % 2 ? 0.5 : -0.5, 0.97, z + (i % 2 ? -0.2 : 0.2)); inside.add(k);
   });
-  box.group.add(mergeStatic(inside));
+  box.group.add(mergeStatic(inside)); await breathe();
   const lamp = spot(LAMP, 260, 0.72, [3.6, 9, 3.6], [1.4, 0, 0]);
   const sun = new THREE.DirectionalLight('#fff', 0); sun.position.set(-10, 5, 7); sun.target.position.set(1, 1, 0);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -5, near: 1, far: 30 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
@@ -74,18 +75,19 @@ export function createStep({ renderer, theme }) {
 }
 
 // ---------- the bench: three stones and a strop under one lamp ----------
-export function createBench({ renderer, theme }) {
+export async function createBench({ renderer, theme, breathe }) {
   const { scene, camera } = base(30);
   const GAP = 3.3;
-  const grain = noiseTexture({ size: 1024, scale: 7, contrast: 0.55, seed: 23 }); grain.repeat.set(0.13, 1.6);
+  const grain = noiseTexture({ size: 1024, scale: 7, contrast: 0.55, seed: 23 }); grain.repeat.set(0.13, 1.6); await breathe();
   const top = new THREE.MeshPhysicalMaterial({ roughness: 0.7, bumpMap: grain, bumpScale: 0.45, map: grain, clearcoat: 0.25, clearcoatRoughness: 0.5 }); tint(theme, top, 'ground', 'paper', 0.5);
   const wallMat = new THREE.MeshStandardMaterial({ roughness: 0.95 }); tint(theme, wallMat, 'ground', 'object', 0.3);
   const add = (g, m, x, y, z) => { const k = new THREE.Mesh(g, m); k.position.set(x, y, z); k.castShadow = k.receiveShadow = true; scene.add(k); return k; };
   for (let i = 0; i < 4; i++) add(roundBox(30, 0.4, 1.38, 0.04, 1), top, 5, -0.2, -1.6 + i * 1.4);       // planks
   for (let i = 0; i < 22; i++) add(roundBox(1.36, 9, 0.2, 0.05, 1), wallMat, -9 + i * 1.4, 4, -3.4);       // boarded wall
   const rubber = new THREE.MeshStandardMaterial({ roughness: 0.85 }); tint(theme, rubber, 'ground', 'paper', 0.06);
-  const stones = STONES.map((s, i) => { const k = buildStone(theme, rubber, s); k.position.set(i * GAP, 0, 0); scene.add(k); return k; });
-  const strop = buildStrop(theme); strop.position.set(3 * GAP + 0.5, 0, 0.1); strop.rotation.y = 0.12; scene.add(strop);
+  const stones = [];
+  for (const s of STONES) { const k = buildStone(theme, rubber, s); k.position.set(stones.length * GAP, 0, 0); scene.add(k); stones.push(k); await breathe(); }
+  const strop = buildStrop(theme); strop.position.set(3 * GAP + 0.5, 0, 0.1); strop.rotation.y = 0.12; scene.add(strop); await breathe();
   // the things a wet bench has: a bowl of water, a cloth, tomorrow's test sheets
   const enamel = new THREE.MeshPhysicalMaterial({ roughness: 0.28, clearcoat: 1, side: THREE.DoubleSide }); tint(theme, enamel, 'object', 'light', 0.2);
   const bowl = add(new THREE.LatheGeometry([[0, 0.02], [0.5, 0.03], [0.62, 0.1], [0.86, 0.5], [0.95, 0.62], [0.99, 0.62], [0.97, 0.58]].map((p) => new THREE.Vector2(...p)), 72), enamel, 1.65, 0, -1.75);
@@ -95,6 +97,7 @@ export function createBench({ renderer, theme }) {
   for (let i = 0; i < 5; i++) { const s = add(roundBox(2.3, 0.055, 1.7, 0.02), pile, 7.6 + (i % 2) * 0.05, 0.03 + i * 0.058, -1.75); s.rotation.y = 0.16 + (i % 3) * 0.03; }
   const face = add(new THREE.PlaneGeometry(2.24, 1.64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.95 }), 7.6, 0.295, -1.75); face.rotation.y = 0.16; face.castShadow = false;
   theme.onChange(() => { face.material.map?.dispose(); face.material.map = press(); }, { text: true });
+  await breathe();
   mergeStatic(scene);                                                 // everything that stays on the bench, a draw call a material
   // the lamp rides with the camera's subject, as a bench lamp is pulled across
   const lamp = spot(LAMP, 250, 0.52, [0, 6, 2.2], [0, 0, 0]);
@@ -104,7 +107,8 @@ export function createBench({ renderer, theme }) {
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff3df', toneMapped: false })); bulb.position.y = -0.02;
   const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 8, 8), wallMat); cord.position.y = 4.4;
   shade.add(shell, bulb, cord); scene.add(shade, lamp, lamp.target);
-  const knife = buildKnife(theme); scene.add(knife);
+  await breathe();
+  const knife = buildKnife(theme); scene.add(knife); await breathe();
   theme.onChange(() => {
     scene.environment?.dispose();
     scene.environment = studioEnvironment(renderer, { ambient: theme.get('ground'), ambientPower: 0.7, rim: theme.get('object'), panels: [
@@ -141,7 +145,7 @@ export function createBench({ renderer, theme }) {
 }
 
 // ---------- the test: a sheet on a line, and one knife ----------
-export function createTest({ renderer, theme }) {
+export async function createTest({ renderer, theme, breathe }) {
   const { scene, camera } = base(30);
   const H = 3.1, W = 2.35;
   const turn = new THREE.Group(); scene.add(turn);
@@ -169,8 +173,9 @@ export function createTest({ renderer, theme }) {
   hook.add(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 32).rotateX(Math.PI / 2), mat.clip), new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 12, 28).translate(0, 0, 0.08), mat.wire)); hook.traverse((o) => { o.castShadow = true; }); turn.add(hook);
   const clip = (x) => { const g = new THREE.Group(); const b = new THREE.Mesh(roundBox(0.3, 0.2, 0.12, 0.04), mat.clip); const r = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.017, 10, 28), mat.wire); r.position.y = 0.15; g.add(b, r); g.position.set(x, H / 2 - 0.02, 0); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); turn.add(g); return g; };
   [-0.86, 0.86, 3.24, 4.96].forEach(clip);
+  await breathe();
   mergeStatic(turn);                                                 // the wire, its hook and the clips
-  const knife = buildKnife(theme); knife.rotation.y = Math.PI / 2; turn.add(knife);
+  const knife = buildKnife(theme); knife.rotation.y = Math.PI / 2; turn.add(knife); await breathe();
   const key = new THREE.DirectionalLight('#fff', 2.5); key.position.set(-3.5, 5.5, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6;
   Object.assign(key.shadow.camera, { left: -6, right: 6, top: 5, bottom: -5, near: 1, far: 20 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02; scene.add(key);
   theme.onChange(() => {
@@ -180,6 +185,7 @@ export function createTest({ renderer, theme }) {
       { at: [0, 7, 3], size: [9, 3], color: light, power: 4 }, { at: [6, 0.6, 5], size: [2.4, 9], color: light, power: 5 }, { at: [8, -1, 0], size: [3, 8], color: ground, power: 0.6 }, { at: [-6, 1, 5], size: [4, 7], color: paper, power: 2 }] });
     scene.background = new THREE.Color(object);
   });
+  await breathe();
   theme.onChange(() => {
     const paper = theme.get('paper');
     for (const s of [sheet, ...scraps]) if (s) { turn.remove(s.group); s.halves.forEach((h) => h.mesh.geometry.dispose()); s.material.map.dispose(); s.material.dispose(); }

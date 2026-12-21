@@ -24,7 +24,7 @@ visitor then runs the test, lays knives on the price, and cuts out the booking s
 
 ![Burr sample: a pink newspaper page cut open by a knife, a doorstep at night, a sharpening bench and the paper test](docs/burr.jpg)
 
-Its scenes are code, not photographs. With the performance check's findings fixed, the words show in about 0.3 seconds and the
+Its scenes are code, not photographs. With the performance check's findings fixed, the words show in under half a second and the
 scene in under 2 on a desktop, at 71 draw calls and 96,000 triangles in the heaviest frame. On a slowed phone the scene
 shows in about 5, and loading still blocks the page for longer than the budget allows.
 

@@ -2,6 +2,7 @@
 // resolution, disposal. See references/three.md.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { slices } from './engine.js';
 
 // False on a machine without WebGL 2 (a locked-down browser, an old phone, a disabled GPU). Check it before
 // createStage: such a page shows its stills and every word, and its controls still work (references/port.md).
@@ -224,9 +225,13 @@ export function createStage(container, {
       draw();
     },
     async warm() {
+      const breathe = slices();
       for (const { scene: own, camera: view } of new Map(layers.map((layer) => [layer.scene, layer])).values()) {
         await renderer.compileAsync(own, view);
-        own.traverse((o) => texturesOf(o).forEach((t) => renderer.initTexture(t)));
+        await breathe();
+        const textures = new Set();
+        own.traverse((o) => texturesOf(o).forEach((t) => textures.add(t)));
+        for (const t of textures) { renderer.initTexture(t); await breathe(); }
         // One frame with everything in it, drawn into a single pixel: it uploads the geometry of the chapters still hidden
         // or out of view, and compiles the shadow pass.
         const changed = [];
@@ -241,6 +246,7 @@ export function createStage(container, {
         renderer.render(own, view);
         renderer.setScissorTest(false);
         for (const [o, shown, culled] of changed) { o.visible = shown; o.frustumCulled = culled; }
+        await breathe();
       }
     },
     dispose() {

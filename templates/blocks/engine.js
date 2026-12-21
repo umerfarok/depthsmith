@@ -17,6 +17,20 @@ export const ease = {
   outBack: (t) => 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2),
 };
 
+// Long work in short tasks, so a page that is still building its scene answers a tap. Await it between the parts: it gives
+// the browser a turn when the last one was `ms` or more ago, and costs nothing when it was not.
+//   const breathe = slices();
+//   const boat = buildBoat(theme); await breathe();
+//   const quay = buildQuay(theme); await breathe();
+export function slices(ms = 10) {
+  let since = performance.now();
+  return async () => {
+    if (performance.now() - since < ms) return;
+    await new Promise((done) => setTimeout(done));
+    since = performance.now();
+  };
+}
+
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // createEngine() owns the one animation loop of the page.
