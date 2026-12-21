@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
@@ -298,6 +298,7 @@ const toScreen = (obj, x, y, z) => {
 };
 const windows = [[-1, 0.31], [0.33, 0.64], [0.66, 2]];
 
+await stage.warm();
 engine.onFrame(({ time, reduced }) => {
   const out = opening(), p = chapter(), end = ending();
   const push = ease.inOutCubic(range(p, 0.04, 0.27));

@@ -33,8 +33,11 @@ export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)'
 //   engine.page() returns the page progress, 0..1.
 //   engine.onFrame(fn) calls fn({ page, time, dt, reduced, still }) once per frame. still is the seconds since the
 //     page last scrolled: idle motion settles once it passes five (references/phones-a11y.md).
+//   rest: the loop stops after this many seconds without a scroll, a pointer, a key or a resize, once every chapter has
+//     settled, and starts again at the next one: a page nobody touches costs no battery. Keep it above five, when idle
+//     motion settles. Anything else that changes the scene (a model that arrives late, a new palette) calls engine.wake().
 //   ?p=0.42 in the URL scrolls to 42% of the page after load (for screenshots and tests).
-export function createEngine() {
+export function createEngine({ rest = 8 } = {}) {
   const chapters = [];
   const frames = [];
   let vh = innerHeight;
@@ -45,6 +48,16 @@ export function createEngine() {
   let stillY = lastY;
   let movedAt = performance.now();
   let reduced = reducedMotion();
+  let running = true;
+  let stirred = performance.now();
+
+  const wake = () => {
+    stirred = performance.now();
+    if (running) return;
+    running = true;
+    last = stirred;
+    requestAnimationFrame(tick);
+  };
 
   const measure = () => {
     vh = innerHeight;
@@ -80,13 +93,18 @@ export function createEngine() {
     if (lastY !== stillY) { stillY = lastY; movedAt = now; }
     const still = (now - movedAt) / 1000;
     for (const fn of frames) fn({ page, time: now / 1000, dt, reduced, still });
-    requestAnimationFrame(tick);
+    running = (now - stirred) / 1000 < rest || chapters.some((c) => c.shown !== c.p);
+    if (running) requestAnimationFrame(tick);
   };
 
-  const ro = new ResizeObserver(() => { measure(); update(); });
+  const ro = new ResizeObserver(() => { measure(); update(); wake(); });
   ro.observe(document.documentElement);
   addEventListener('resize', measure);
-  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => { reduced = e.matches; });
+  for (const type of ['scroll', 'resize', 'pointermove', 'pointerdown', 'keydown', 'input', 'focusin', 'pageshow']) {
+    addEventListener(type, wake, { passive: true, capture: true });
+  }
+  document.addEventListener('visibilitychange', wake);
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => { reduced = e.matches; wake(); });
 
   const jump = () => {
     const q = new URLSearchParams(location.search).get('p');
@@ -96,7 +114,7 @@ export function createEngine() {
   };
   if (document.readyState === 'complete') requestAnimationFrame(jump);
   else addEventListener('load', () => requestAnimationFrame(jump));
-  document.fonts?.ready.then(() => { measure(); update(); });
+  document.fonts?.ready.then(() => { measure(); update(); wake(); });
 
   requestAnimationFrame(tick);
 
@@ -107,13 +125,15 @@ export function createEngine() {
       chapters.push(c);
       measure();
       update();
+      wake();
       const progress = () => c.shown;
       progress.raw = () => c.p;
       return progress;
     },
     page: () => page,
-    onFrame(fn) { frames.push(fn); return () => frames.splice(frames.indexOf(fn), 1); },
+    onFrame(fn) { frames.push(fn); wake(); return () => frames.splice(frames.indexOf(fn), 1); },
     measure,
+    wake,
     get reduced() { return reduced; },
   };
 }

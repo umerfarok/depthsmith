@@ -6,7 +6,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // False on a machine without WebGL 2 (a locked-down browser, an old phone, a disabled GPU). Check it before
 // createStage: such a page shows its stills and every word, and its controls still work (references/port.md).
 export function canRender3D() {
-  return typeof WebGL2RenderingContext !== 'undefined' && !!document.createElement('canvas').getContext('webgl2');
+  if (typeof WebGL2RenderingContext === 'undefined') return false;
+  const gl = document.createElement('canvas').getContext('webgl2');
+  // A browser allows about 16 contexts on a page and then drops the oldest scene, so the test gives its own back.
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return !!gl;
 }
 
 const texturesOf = (o) => {
@@ -22,8 +26,10 @@ const texturesOf = (o) => {
 //   environment: true for a plain bright room, a function (renderer) => texture for a designed one (studio.js, or an
 //     HDRI through PMREMGenerator), false for none.
 //   render(): draws a frame while the container is on screen. post.js calls pace() itself.
-//   warm(): compiles every material and uploads every texture, visible or not. Await it once the scene is built,
-//     behind the poster, so no chapter stalls the first time it shows and no control waits on a shader.
+//   warm(): compiles every material and uploads every texture and geometry, visible or not. Await it once the scene is
+//     built, behind the poster, so no chapter stalls the first time it shows and no control waits on a shader.
+//   A phone may take the graphics context away (a call, a long time in the background) and give it back empty. three.js
+//     uploads its own data again; the stage makes the environment light again, or every object would come back black.
 export function createStage(container, {
   fov = 32,
   distance = 6,
@@ -58,12 +64,19 @@ export function createStage(container, {
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 100);
   camera.position.set(0, 0, distance);
 
-  let pmrem = null;
-  if (typeof environment === 'function') scene.environment = environment(renderer);
-  else if (environment) {
-    pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  }
+  const room = () => {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const target = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    pmrem.dispose();
+    target.texture.addEventListener('dispose', () => target.dispose());
+    return target.texture;
+  };
+  const light = () => {
+    if (environment) scene.environment = typeof environment === 'function' ? environment(renderer) : room();
+  };
+  light();
+  const restored = () => { light(); renderer.render(scene, camera); };
+  canvas.addEventListener('webglcontextrestored', restored);
   scene.environmentIntensity = environmentIntensity;
   let key = null;
   if (keyLight) {
@@ -156,6 +169,20 @@ export function createStage(container, {
     async warm() {
       await renderer.compileAsync(scene, camera);
       scene.traverse((o) => texturesOf(o).forEach((t) => renderer.initTexture(t)));
+      // One frame with everything in it, drawn into a single pixel: it uploads the geometry of the chapters still hidden or
+      // out of view, and compiles the shadow pass.
+      const changed = [];
+      scene.traverse((o) => {
+        if (o.isLight || (o.visible && !o.frustumCulled)) return;
+        changed.push([o, o.visible, o.frustumCulled]);
+        o.visible = true;
+        o.frustumCulled = false;
+      });
+      renderer.setScissor(0, 0, 1, 1);
+      renderer.setScissorTest(true);
+      renderer.render(scene, camera);
+      renderer.setScissorTest(false);
+      for (const [o, shown, culled] of changed) { o.visible = shown; o.frustumCulled = culled; }
     },
     dispose() {
       ro.disconnect();
@@ -168,8 +195,9 @@ export function createStage(container, {
         (Array.isArray(m) ? m : m ? [m] : []).forEach((mat) => mat.dispose());
       });
       scene.environment?.dispose();
-      pmrem?.dispose();
+      canvas.removeEventListener('webglcontextrestored', restored);
       renderer.dispose();
+      renderer.forceContextLoss();
       canvas.remove();
     },
   };

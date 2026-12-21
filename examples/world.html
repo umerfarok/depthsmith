@@ -9,7 +9,7 @@
 <!-- A test bench for world.js and post.js, not a design. Serve the repo root: node scripts/serve.mjs . -->
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
@@ -63,6 +63,7 @@ const motes = dust({ count: 260, box: [10, 4, 8], center: [0, 2, -1], color: '#f
 stage.scene.add(motes.points);
 
 const post = createPost(stage, { grain: 0.035, vignette: 0.28 });
+await stage.warm();
 const track = engine.chapter(document.getElementById('track'));
 
 engine.onFrame(({ time, reduced }) => {

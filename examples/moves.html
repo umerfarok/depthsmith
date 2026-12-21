@@ -9,7 +9,7 @@
 <!-- A test bench for the blocks, not a design. Serve the repo root: node scripts/serve.mjs . -->
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
@@ -70,6 +70,7 @@ const engine = createEngine();
 const studio = (stage, room) => theme.onChange(() => {
   stage.scene.environment?.dispose();
   stage.scene.environment = studioEnvironment(stage.renderer, { ambient: theme.get(room), rim: theme.get('object') });
+  engine.wake();
 });
 
 // Words with an object between their letters. The two paths are one mark in two parts.
@@ -114,6 +115,8 @@ const track = engine.reduced ? null : createTrack(document.querySelector('.rail'
 const route = engine.chapter(document.getElementById('route'), { smooth: 0.1 });
 const stack = createStack([...document.querySelectorAll('.plan')], { top: 60 });
 
+if (!engine.reduced) await wordStage.warm();
+await markStage.warm();
 engine.onFrame(({ reduced }) => {
   if (!reduced) {
     const at = words() * (type.count - 1);

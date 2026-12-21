@@ -5,7 +5,11 @@
 //   const theme = createTheme();
 //   theme.bind(material, 'object');                         // material.color follows --object
 //   theme.bind(rim, 'action', 'emissive');                  // any THREE.Color property
-//   theme.onChange(() => { scene.environment = studioEnvironment(renderer, { ambient: theme.get('ground') }); });
+//   theme.onChange(() => {
+//     scene.environment?.dispose();
+//     scene.environment = studioEnvironment(renderer, { ambient: theme.get('ground') });
+//     engine.wake();                                        // the loop may be at rest (engine.js)
+//   });
 //
 // A role with no variable is an error, never a silent black. onChange(fn) runs fn now, then on every change.
 // A same-origin parent can send { depthsmith: 'palette', roles } with postMessage. Roles are named as in

@@ -41,17 +41,15 @@
 // Console errors, uncaught exceptions and failed requests are printed at the end; any of them exits with 3. So does a run
 // of three stops or more that all show the same picture: the page was still on its loader, so raise --wait.
 // Web fonts are waited for (up to 10 s); one that never loads is a problem too, since the shots show its fallback.
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launch, sleep } from './chrome.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const url = args.find((a) => /^(https?|file):/.test(a));
 if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]... [--no-3d]'); process.exit(1); }
-if (typeof WebSocket === 'undefined') { console.error('shoot.mjs needs Node 22 or newer (built-in WebSocket).'); process.exit(1); }
 const widths = flag('widths', '1440,375').split(',').map(Number);
 // A stop is a page fraction ("0.5") or progress through a chapter ("#how:0.5").
 const stops = flag('at', '0').split(',').map((token) => {
@@ -92,96 +90,7 @@ const pixelBox = (box, w, h) => {
 };
 const sampleBoxes = sampleBox ? Object.fromEntries(widths.map((w) => [w, pixelBox(sampleBox, w, heightFor(w))])) : null;
 
-const candidates = [
-  process.env.CHROME_PATH,
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe'),
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-  '/Applications/Chromium.app/Contents/MacOS/Chromium',
-  '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
-  '/usr/bin/microsoft-edge', '/snap/bin/chromium',
-].filter(Boolean);
-const browserPath = candidates.find((p) => existsSync(p));
-if (!browserPath) { console.error('No Chrome, Edge or Chromium found. Set CHROME_PATH.'); process.exit(1); }
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const profile = mkdtempSync(join(tmpdir(), 'depthsmith-'));
-const portFile = join(profile, 'DevToolsActivePort');
-const chrome = spawn(browserPath, [
-  '--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
-  // The machine's own GPU draws the scene; Chrome turns to its software renderer by itself where there is none.
-  '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', ...(software ? ['--use-angle=swiftshader'] : []),
-  ...(no3d ? ['--disable-3d-apis'] : []),
-  '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
-], { stdio: 'ignore' });
-
-const chromeExited = new Promise((done) => chrome.once('exit', done));
-// If the script dies early, do not leave a headless Chrome behind.
-process.on('exit', () => { if (chrome.exitCode === null) chrome.kill(); });
-// Chrome holds its profile until every child process has gone. Browser.close shuts them all down before the
-// browser exits, where killing the browser process leaves them to notice on their own; the retries cover the
-// moment Windows takes to release the files.
-const shutdown = async () => {
-  const port = await debugPort();
-  const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
-  const browser = new WebSocket(webSocketDebuggerUrl);
-  await new Promise((ok, fail) => { browser.onopen = ok; browser.onerror = fail; });
-  browser.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
-  await Promise.race([chromeExited, sleep(5000)]);
-  if (chrome.exitCode === null) chrome.kill();
-  await chromeExited;
-  rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-};
-
-// Chrome takes a free port itself and writes it into the profile, so runs side by side never meet on one.
-async function debugPort() {
-  for (let i = 0; i < 100; i++) {
-    const written = existsSync(portFile) ? readFileSync(portFile, 'utf8').split('\n')[0] : '';
-    if (written) return written;
-    await sleep(100);
-  }
-  throw new Error('Chrome did not start its debugging endpoint');
-}
-
-async function pageSocket() {
-  const port = await debugPort();
-  for (let i = 0; i < 50; i++) {
-    try {
-      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-      const page = list.find((t) => t.type === 'page');
-      if (page) return page.webSocketDebuggerUrl;
-    } catch { /* not up yet */ }
-    await sleep(200);
-  }
-  throw new Error('Chrome did not start its debugging endpoint');
-}
-
-const ws = new WebSocket(await pageSocket());
-await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = fail; });
-let id = 0;
-const pending = new Map();
-const listeners = new Map();
-ws.onmessage = (e) => {
-  const msg = JSON.parse(e.data);
-  if (msg.id && pending.has(msg.id)) { const { ok, fail } = pending.get(msg.id); pending.delete(msg.id); msg.error ? fail(new Error(msg.error.message)) : ok(msg.result); }
-  else if (msg.method) for (const fn of listeners.get(msg.method) ?? []) fn(msg.params);
-};
-// A page that stops drawing (a scene too heavy for this machine) would hold the run open for ever, so every call has a limit.
-const LIMIT = 45000;
-const send = (method, params = {}) => new Promise((ok, fail) => {
-  const i = ++id;
-  const timer = setTimeout(() => { pending.delete(i); fail(new Error(`${method} got no answer in ${LIMIT / 1000} s: the page has stopped drawing`)); }, LIMIT);
-  timer.unref();
-  const done = (fn) => (value) => { clearTimeout(timer); fn(value); };
-  pending.set(i, { ok: done(ok), fail: done(fail) });
-  ws.send(JSON.stringify({ id: i, method, params }));
-});
-const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, new Set()); listeners.get(method).add(fn); return () => listeners.get(method).delete(fn); };
-const once = (method) => new Promise((ok) => { const off = on(method, (params) => { off(); ok(params); }); });
+const { send, on, once, evaluate, close } = await launch({ software, no3d });
 
 // Everything the page complains about, tagged with the width it happened at.
 const problems = [];
@@ -192,12 +101,6 @@ on('Runtime.consoleAPICalled', ({ type, args: a }) => {
 });
 on('Runtime.exceptionThrown', ({ exceptionDetails: d }) => report('exception', d.exception?.description || d.text));
 on('Log.entryAdded', ({ entry }) => { if (entry.level === 'error') report(entry.source, `${entry.text}${entry.url ? ' ' + entry.url : ''}`); });
-const evaluate = async (expression) => {
-  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
-  return r.result.value;
-};
-
 // The page decodes the screenshot itself, so no image library is needed: draw the box onto a canvas and take
 // the median of each channel.
 const medianOf = (png, [x, y, bw, bh]) => `(async () => {
@@ -415,8 +318,7 @@ try {
     console.log(file);
   }
 } finally {
-  ws.close();
-  await shutdown();
+  await close();
 }
 if (problems.length) {
   console.error(`\n${problems.length} page problem(s):`);

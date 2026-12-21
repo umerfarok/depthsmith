@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Instrument+Sans:wght@400;600&display=swap">
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
@@ -359,6 +359,7 @@ function pose({ out, p, time, reduced }) {
   stage.camera.position.set(target.x, target.y - ny * dist * tanH, target.z + dist);
 }
 
+await stage.warm();
 engine.onFrame(({ time, reduced }) => {
   const p = chapter();
   document.documentElement.classList.toggle('reduced', reduced);

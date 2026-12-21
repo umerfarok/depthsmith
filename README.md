@@ -144,6 +144,7 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 | `templates/blocks/` | Small ES modules: scroll engine, stage (with shader warm-up and adaptive resolution), the page's palette for the scene, studio light, materials, shapes (your SVG logo as a bevelled solid with its own face and rim), outlines drawn by scroll, giant words with objects between their letters, a horizontal track and stacked cards, drawn paths, particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise), the finish (grain, vignette, bloom), text that arrives line by line or word by word, and pre-rendered frame sequences for a photoreal product |
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
 | `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, the audit report, the content inventory, rendered-colour sampling, element clips and computed styles for checking product screens against the real ones, and a run without WebGL |
+| `scripts/perf.mjs` | A performance check on a throttled phone and a desktop: load, blocked time, scroll frames, draw calls, how fast controls answer, redraws at rest and memory leaks, each against a budget |
 | `scripts/tokens.mjs` | Your product's theme read from its source: the colours its screens use, ranked, theme variables for every theme, type, radii, shadows, motion, icons and UI primitives |
 | `scripts/outline.mjs` | A map of a long page or module by line, so the agent reads only the part it changes |
 | `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |
@@ -156,7 +157,8 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 
 ## Requirements
 
-- Node 18 or newer for the scripts. `shoot.mjs` needs Node 22 or newer and Chrome, Edge or Chromium.
+- Node 18 or newer for the scripts. `shoot.mjs` and `perf.mjs` need Node 22 or newer and Chrome, Edge or
+  Chromium.
 - Nothing to install. The example loads three.js from a CDN through an import map; the ported page uses
   your project's own package manager.
 

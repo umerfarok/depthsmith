@@ -27,7 +27,7 @@
 -->
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
@@ -225,6 +225,10 @@ function buildObject() {
   return object;
 }
 const object = buildObject();
+// Everything the page will show is built by now: ready it before the first frame, so no chapter stalls on arrival.
+await stage.warm();
+// A palette set from outside changes the scene while the loop may be at rest.
+theme.onChange(engine.wake);
 
 // CONCEPT: the object's state for the opening and the chapter, as a pure function of progress.
 // Frame it for the box it is in, read from stage.size: on a phone the stage is the top half. still is the

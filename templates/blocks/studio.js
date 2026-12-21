@@ -49,8 +49,10 @@ export function studioEnvironment(renderer, {
     mesh.lookAt(0, 0, 0);
   }
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const { texture } = pmrem.fromScene(room, blur);
+  const target = pmrem.fromScene(room, blur);
   pmrem.dispose();
   for (const o of own) o.dispose();
-  return texture;
+  // The texture belongs to a render target, which holds the memory: disposing the one frees the other.
+  target.texture.addEventListener('dispose', () => target.dispose());
+  return target.texture;
 }

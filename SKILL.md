@@ -27,8 +27,8 @@ Every step below exists to stop one of them.
 ## Conventions
 
 - `<skill>` is this folder. Working files go in `.depthsmith/` at the project root.
-- The scripts need Node 18+ and install nothing; `scripts/shoot.mjs` needs Node 22+ and Chrome, Edge or
-  Chromium.
+- The scripts need Node 18+ and install nothing; `shoot.mjs` and `perf.mjs` need Node 22+ and Chrome, Edge
+  or Chromium.
 - "Look in the browser" means any browser tool you have. With none, use `node <skill>/scripts/shoot.mjs`.
 - When a step asks the user something, ask it all in one message, with what you recommend and why. A run has at
   most three such stops: the identity, the direction and the finished example. "Go", or a request to go straight
@@ -174,12 +174,13 @@ Each rule has one home, which says how:
 | File | What it does |
 | --- | --- |
 | `scripts/shoot.mjs` | Headless shots at any width, page position or chapter progress. `--sheet` writes a contact sheet, `--clip` shoots one element, `--styles` prints computed styles, `--audit` runs the audit, `--content` captures the inventory, `--sample` reads rendered colour and `--no-3d` loads the page without WebGL |
+| `scripts/perf.mjs` | What the page costs a visitor on a throttled phone and a desktop: load, scroll frames, draw calls, how fast controls answer, redraws at rest, leaks. `scripts/chrome.mjs` is the browser both scripts share |
 | `scripts/tokens.mjs` | The product's theme from its source: colours by use, theme variables per theme, type, radii, shadows, motion, icons and UI primitives |
 | `scripts/outline.mjs` | A map of a long page or module by line, so you read only what you change |
 | `scripts/content-diff.mjs` | Lists what the old page said that the new page does not |
 | `scripts/palettes.mjs` | Complete role palettes from the brand's own colour and from seeds, solved until every contrast pair passes; `--pick` writes the chosen one as `palette.css` |
 | `scripts/contrast.mjs` | Prints the contrast table for the palette roles, and checks the page's colours against the product's (`--product`) |
-| `scripts/audit.js` | In-page audit: targets, overflow, alt text, layout shift and what moved, headings, metadata, frame timing |
+| `scripts/audit.js` | In-page audit: targets, overflow, alt text, layout shift and what moved, headings, metadata, frame timing in a real window |
 | `scripts/serve.mjs` | Static server |
 | `scripts/check-skill.mjs` | For work on the skill itself: its frontmatter, links and syntax |
 | `templates/` | `brief.md`, `content.md`, `brand.md` (the identity the user chose), `state.md` (the run's memory), `identity.html` (the board: routes, palettes and type, with the mark in 3D), `example.html` (the unstyled scaffold, and the start of each study), `directions.html` (the three studies side by side, in any of the palettes), `sheet.html` (the review sheet) |

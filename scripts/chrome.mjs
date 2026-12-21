@@ -1,0 +1,110 @@
+// depthsmith browser: starts a headless Chrome, Edge or Chromium and speaks its DevTools protocol over the WebSocket built
+// into Node 22, so shoot.mjs and perf.mjs need nothing installed. CHROME_PATH picks a browser.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const candidates = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe'),
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+  '/usr/bin/microsoft-edge', '/snap/bin/chromium',
+].filter(Boolean);
+
+// software: draw on the processor instead of the GPU. no3d: start without WebGL.
+// Returns { send(method, params), on(event, fn), once(event), evaluate(expression), close() } for one blank page.
+export async function launch({ software = false, no3d = false } = {}) {
+  const needs = (message) => { console.error(message); process.exit(1); };
+  if (typeof WebSocket === 'undefined') needs('This script needs Node 22 or newer (built-in WebSocket).');
+  const browserPath = candidates.find((p) => existsSync(p));
+  if (!browserPath) needs('No Chrome, Edge or Chromium found. Set CHROME_PATH.');
+
+  const profile = mkdtempSync(join(tmpdir(), 'depthsmith-'));
+  const portFile = join(profile, 'DevToolsActivePort');
+  const chrome = spawn(browserPath, [
+    '--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
+    // The machine's own GPU draws the scene; Chrome turns to its software renderer by itself where there is none.
+    '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', ...(software ? ['--use-angle=swiftshader'] : []),
+    ...(no3d ? ['--disable-3d-apis'] : []),
+    '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
+  ], { stdio: 'ignore' });
+  const exited = new Promise((done) => chrome.once('exit', done));
+  // If the script dies early, do not leave a headless Chrome behind.
+  process.on('exit', () => { if (chrome.exitCode === null) chrome.kill(); });
+
+  // Chrome takes a free port itself and writes it into the profile, so runs side by side never meet on one.
+  const debugPort = async () => {
+    for (let i = 0; i < 100; i++) {
+      const written = existsSync(portFile) ? readFileSync(portFile, 'utf8').split('\n')[0] : '';
+      if (written) return written;
+      await sleep(100);
+    }
+    throw new Error('Chrome did not start its debugging endpoint');
+  };
+  const port = await debugPort();
+  const pageSocket = async () => {
+    for (let i = 0; i < 50; i++) {
+      try {
+        const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+        const page = list.find((t) => t.type === 'page');
+        if (page) return page.webSocketDebuggerUrl;
+      } catch { /* not up yet */ }
+      await sleep(200);
+    }
+    throw new Error('Chrome did not open a page');
+  };
+
+  const ws = new WebSocket(await pageSocket());
+  await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = fail; });
+  let id = 0;
+  const pending = new Map();
+  const listeners = new Map();
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.id && pending.has(msg.id)) { const { ok, fail } = pending.get(msg.id); pending.delete(msg.id); msg.error ? fail(new Error(msg.error.message)) : ok(msg.result); }
+    else if (msg.method) for (const fn of listeners.get(msg.method) ?? []) fn(msg.params);
+  };
+  // A page that stops drawing (a scene too heavy for this machine) would hold the run open for ever, so every call has a
+  // limit.
+  const LIMIT = 45000;
+  const send = (method, params = {}) => new Promise((ok, fail) => {
+    const i = ++id;
+    const timer = setTimeout(() => { pending.delete(i); fail(new Error(`${method} got no answer in ${LIMIT / 1000} s: the page has stopped drawing`)); }, LIMIT);
+    timer.unref();
+    const done = (fn) => (value) => { clearTimeout(timer); fn(value); };
+    pending.set(i, { ok: done(ok), fail: done(fail) });
+    ws.send(JSON.stringify({ id: i, method, params }));
+  });
+  const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, new Set()); listeners.get(method).add(fn); return () => listeners.get(method).delete(fn); };
+  const once = (method) => new Promise((ok) => { const off = on(method, (params) => { off(); ok(params); }); });
+  const evaluate = async (expression) => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
+  // Chrome holds its profile until every child process has gone. Browser.close shuts them all down before the browser
+  // exits, where killing the browser process leaves them to notice on their own; the retries cover the moment Windows
+  // takes to release the files.
+  const close = async () => {
+    ws.close();
+    const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+    const browser = new WebSocket(webSocketDebuggerUrl);
+    await new Promise((ok, fail) => { browser.onopen = ok; browser.onerror = fail; });
+    browser.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+    await Promise.race([exited, sleep(5000)]);
+    if (chrome.exitCode === null) chrome.kill();
+    await exited;
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  };
+  return { send, on, once, evaluate, close };
+}

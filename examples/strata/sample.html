@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
@@ -339,6 +339,7 @@ const setText = (el, long, short) => { if (el.dataset.t !== long) { el.dataset.t
 const gauge = document.querySelector('.gauge'), mark = gauge.querySelector('.gauge-mark'), markText = mark.querySelector('span');
 const depth = (P) => { const d = Math.pow(395, P); return d < 1.5 ? 'today' : d < 60 ? `${Math.round(d)} d` : `${Math.min(13, Math.round(d / 30.4))} mo`; };
 
+await stage.warm();
 engine.onFrame(({ page, time, reduced }) => {
   document.documentElement.classList.toggle('reduced', reduced);
   const p = chapter();

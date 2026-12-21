@@ -99,21 +99,35 @@ reports:
 - layout shift, with the elements that moved (largest first), and the largest paint so far;
 - external links missing `rel="noopener"`.
 
-**Frame timing.** In a focused, visible window, run `window.depthsmithFps()` from `audit.js`. It scrolls
-the page and reports p50, p95, p99 and the worst frame. The target is p99 under 20ms on a mid-range
-laptop. Background tabs are throttled and report false stalls. Run it twice and report the second run:
-the first pays for shader compiles and texture uploads, and its worst frame can be several times the
-second's.
+**Performance.** Run it on its own, with no other shoot or build going, since they share the processor:
+
+```bash
+node <skill>/scripts/perf.mjs <url> --out .depthsmith/perf
+```
+
+It loads the page on a throttled phone and on a desktop, scrolls it twice, clicks its controls, leaves it alone for ten
+seconds, and prints what misses the budget:
+
+| Measure | Phone | Desktop | When it fails |
+| --- | --- | --- | --- |
+| Largest paint | 2.5 s | 2.0 s | The words or the poster wait for a font or a script: neither may (`seo.md`) |
+| Main thread blocked while loading | 300 ms | 150 ms | Build the scene in steps, with a frame between them (`three.md`, Budget) |
+| Bytes to load | 1.5 MB | 3 MB | Size images for their slot, compress models and textures, load late sections late |
+| One frame in 20, one in 100 | 20 ms, 34 ms | 18 ms, 20 ms | Fewer draw calls, a smaller canvas, no layout reads in the loop (`motion.md`, Budget) |
+| Worst frame of the first scroll | 150 ms | 80 ms | Something is compiled or uploaded on arrival: `stage.warm()` |
+| Draw calls, triangles in a frame | 100, 100k | 100, 100k | Merge, instance, lower the segments; shadow passes count |
+| Slowest answer of a control | 200 ms | 200 ms | A shader or a texture made on first use |
+| Draw calls a second at rest | 0 | 0 | The loop never stops, or something keeps waking it (`engine.js`, `rest`) |
+| Textures and buffers on a third scroll | none more | none more | Something is made again on every pass and never disposed |
+
+The phone profile slows the processor, not the graphics chip: a scene over the draw or triangle budget is slow on a real
+phone even when the frame times here look fine. Where the browser has no GPU the script says so, and its frame times mean
+nothing.
 
 **Contrast.** Run `scripts/contrast.mjs` for the palette roles, and sample the rendered objects
 (`palette.md`). For text over the canvas, sample the shot behind it: in each short row segment, take the
 80th-percentile pixel as the ground (the darkest pixels are the glyphs' own edges), and compare the darkest
 such ground with the text colour. A darker set behind muted text often needs the text in ink.
-
-**Core Web Vitals.** On a phone profile: the largest paint under 2.5 s, layout shift under 0.1, and every
-signature answering within 200 ms (INP). Chrome's Performance panel shows INP live as you use each control.
-A control that stalls on its first use is waiting on a shader or a texture: warm the stage (`three.md`,
-Budget).
 
 ## SEO
 

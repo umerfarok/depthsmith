@@ -23,7 +23,9 @@ keeps what goes wrong. `craft.md` says what the scene must reach.
   `castShadow` on its meshes, and `stage.shadowGround({ y })` under it.
 - Size the canvas from its container with a `ResizeObserver`, and reserve the container's size in CSS so
   the page never shifts. Render only when visible and when something changed. Dispose everything on
-  unmount: geometries, materials, textures, the PMREM target, the renderer.
+  unmount (`stage.dispose()`): geometries, materials, textures, the environment, the renderer, and the context itself. A
+  browser allows about 16 on a page, so a single-page app that forgets loses its oldest scenes.
+- When you replace the environment, dispose the old one first. It holds a megabyte or more on the graphics chip.
 
 ## Studio light (`studio.js`)
 
@@ -262,7 +264,9 @@ The page sells the thing itself, so the thing must look like itself:
 
 ## Budget
 
-- 60fps on a mid-range laptop, with no long frames while scrolling.
+- The numbers are in `verify.md` (Performance), and `scripts/perf.mjs` measures them.
+- Build the scene in steps, with `await new Promise(requestAnimationFrame)` between its parts: one long task while the
+  page loads leaves a phone deaf to the first tap.
 - Under about 100k triangles on screen, a handful of draw calls per canvas, and textures at most 2048px.
 - three.js loads only on pages that use it, after the first paint, with a dynamic import. It never blocks
   the text.

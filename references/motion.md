@@ -237,7 +237,9 @@ chapter such as the hero's progress out of view. What the page shows is in `phon
 
 ## Budget
 
-- One `requestAnimationFrame` loop for the whole page, owned by the engine.
+- One `requestAnimationFrame` loop for the whole page, owned by the engine. It stops by itself after eight seconds without
+  input and starts again at the next. Code that changes the scene from elsewhere (a model that loads late, a timer, a new
+  palette) calls `engine.wake()`.
 - Read layout once per frame in one pass, or cache section offsets and refresh them on resize. Never
   interleave reads and writes.
 - In the loop, write only `transform`, `opacity`, `stroke-dashoffset` and WebGL uniforms, plus `clip-path` or
