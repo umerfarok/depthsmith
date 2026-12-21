@@ -32,5 +32,6 @@ user.
 - **Brand:** `.depthsmith/brand.md`, `palette.css`; every option in `palettes.json`
 - **Page:** `.depthsmith/example.html` and its files (`node <skill>/scripts/outline.mjs <file>` maps each)
 - **Product:** source at <path>; theme in `.depthsmith/product.md`; kit in `.depthsmith/kit.css` and `kit.html`
+- **3D program:** <Blender's path from `model.mjs --which`, a connector, or none>; models in `.depthsmith/model/`
 - **Serve:** `node <skill>/scripts/serve.mjs .depthsmith --port <port>`
 - **Last measured:** content diff <n>% at 1440 and <n>% at 375, audit problems <n>, CLS <n>, frame p99 <n> ms

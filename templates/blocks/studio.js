@@ -13,6 +13,8 @@
 //          otherwise; the rim is where a palette colour does most.
 // front:   the strength of the wide box behind the camera. It is what lights a flat face turned to the viewer, such as
 //          a logo's: without it a white mark reads grey. Lower it for a moodier object with a dark face.
+// floor:   how brightly the ground under the object is lit, in the ambient colour, 0 for none. About 0.9 is lit paper. Steel, chrome
+//          and lacquer that stand on a light page need it: faces that lean down mirror it, and without it they go a dull taupe.
 // panels:  replaces the four with your own: [{ at: [x, y, z], size: [w, h], color, power }]. Each faces the object.
 //          A flat polished face (a blade, a screen, a tray) mirrors one spot of the room and is black or white by chance:
 //          mirrorPanel() says where that spot is.
@@ -61,6 +63,7 @@ export function studioEnvironment(renderer, {
   front = 1.7,
   power = 1,
   blur = 0.025,
+  floor = 0,
   panels = [
     { at: [0.5, 6, 2.5], size: [7, 4], color: key, power: 4.6 },
     { at: [-6, 1, 3], size: [1.6, 7], color: fill, power: 2.6 },
@@ -70,13 +73,14 @@ export function studioEnvironment(renderer, {
 } = {}) {
   const { generator, room, shell, boxes, sheet } = studioOf(renderer);
   shell.material.color.set(ambient).multiplyScalar(ambientPower);
-  while (boxes.length < panels.length) {
+  const lit = floor ? [...panels, { at: [0, -4, 0], size: [40, 40], color: ambient, power: floor / power }] : panels;
+  while (boxes.length < lit.length) {
     const box = new THREE.Mesh(sheet, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
     boxes.push(box);
     room.add(box);
   }
   boxes.forEach((box, i) => {
-    const p = panels[i];
+    const p = lit[i];
     box.visible = !!p;
     if (!p) return;
     box.material.color.set(p.color ?? '#ffffff').multiplyScalar((p.power ?? 5) * power);

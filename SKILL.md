@@ -29,7 +29,7 @@ Every step below exists to stop one of them.
 
 - `<skill>` is this folder. Working files go in `.depthsmith/` at the project root.
 - The scripts need Node 18+ and install nothing; `shoot.mjs` and `perf.mjs` need Node 22+ and Chrome, Edge
-  or Chromium.
+  or Chromium. `model.mjs` uses Blender where there is one; nothing else needs it.
 - "Look in the browser" means any browser tool you have. With none, use `node <skill>/scripts/shoot.mjs`.
 - When a step asks the user something, ask it all in one message, with what you recommend and why. A run has at
   most three such stops: the identity, the direction and the finished example. "Go", or a request to go straight
@@ -47,7 +47,7 @@ Every step below exists to stop one of them.
 - Settle the cheap things first. A colour changed on the identity board costs a minute; changed on a finished
   page, it costs a day.
 - Read each reference when its step starts (the table below), once.
-- Read only the test benches in `examples/` (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`), and only for a block you are
+- Read only the test benches in `examples/` (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`, `model.html`), and only for a block you are
   about to use. The other folders are samples for people; they show neither the level nor devices to reuse.
 - Keep `.depthsmith/state.md` (from `templates/state.md`) current: the step, the last review's score and open
   fixes, the user's decisions and rules, and what comes next. Update it at the end of every step and every review
@@ -178,7 +178,8 @@ Each rule has one home, which says how:
 | --- | --- |
 | `scripts/shoot.mjs` | Headless shots at any width, page position or chapter progress. `--sheet` writes a contact sheet, `--clip` shoots one element, `--styles` prints computed styles, `--audit` runs the audit, `--content` captures the inventory, `--sample` reads rendered colour, `--legible` measures every line of words against what is behind it, `--eval` runs a control or saves the page's own stills, `--walk` puts the whole page on one picture and finds empty stretches, `--no-words` hides the words for the trade test, `--no-3d` loads the page without WebGL; `--clean` and `--wheel` are for other people's sites |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet: the studies together, or ours beside the bar |
-| `scripts/perf.mjs` | What the page costs a visitor on a throttled phone and a desktop: load, when the scene shows, scroll frames, draw calls, how fast controls answer, redraws at rest, leaks. `scripts/chrome.mjs` is the browser both scripts share |
+| `scripts/perf.mjs` | What the page costs a visitor on a throttled phone and a desktop: load, when the scene shows, scroll frames, draw calls, how fast controls answer, redraws at rest, leaks, and with `--away` what a visit leaves running in an app. `scripts/chrome.mjs` is the browser both scripts share |
+| `scripts/model.mjs` | With Blender: builds the object from a script, shows it from four sides, exports it for the live scene, and photographs it, still or turning, in the stage's own light. `scripts/model.py` is its half inside Blender |
 | `scripts/tokens.mjs` | The product's theme from its source: colours by use, theme variables per theme, type, radii, shadows, motion, icons and UI primitives |
 | `scripts/outline.mjs` | A map of a long page or module by line, so you read only what you change |
 | `scripts/content-diff.mjs` | Lists what the old page, or a list of facts, says that the new page does not |
@@ -188,4 +189,4 @@ Each rule has one home, which says how:
 | `scripts/serve.mjs` | Static server |
 | `scripts/check-skill.mjs` | For work on the skill itself: its frontmatter, links and syntax |
 | `templates/` | `brief.md`, `content.md`, `brand.md` (the identity the user chose), `state.md` (the run's memory), `type.html` (the type bench: the real words in many faces), `identity.html` (the board: routes, palettes and type, with the mark in 3D), `example.html` (the unstyled scaffold, and the start of each study), `directions.html` (the three studies side by side, in any of the palettes), `sheet.html` (the review sheet) |
-| `templates/blocks/` | Engine (with smoothed progress), stage (with warm-up, adaptive resolution, and several scenes on one canvas), theme (the scene reads the page's palette), studio (softbox light for glossy objects), materials, shapes (a logo in 3D, with its face and rim), wire (outlines drawn by progress), type-stage (giant words with objects between the letters), moves (a horizontal track, stacked cards), points, labels, lines (text that arrives by line or word), stills, world (a set indoors), outdoors (a sun, crowds, one weather), post (the finish), path-draw (a line through stations), sequence (pre-rendered frames scrubbed by scroll) |
+| `templates/blocks/` | Engine (with smoothed progress), stage (with warm-up, adaptive resolution, and several scenes on one canvas), theme (the scene reads the page's palette), studio (softbox light for glossy objects), materials, model (a real GLB: sized, on its ground, its parts and materials by name), shapes (a logo in 3D, with its face and rim), wire (outlines drawn by progress), type-stage (giant words with objects between the letters), moves (a horizontal track, stacked cards), points, labels, lines (text that arrives by line or word), stills, world (a set indoors), outdoors (a sun, crowds, one weather), post (the finish), path-draw (a line through stations), sequence (pre-rendered frames scrubbed by scroll) |

@@ -25,7 +25,11 @@ keeps what goes wrong. `craft.md` says what the scene must reach.
 - Size the canvas from its container with a `ResizeObserver`, and reserve the container's size in CSS so
   the page never shifts. Render only when visible and when something changed. Dispose everything on
   unmount (`stage.dispose()`): geometries, materials, textures, the environment, the renderer, and the context itself. A
-  browser allows about 16 on a page, so a single-page app that forgets loses its oldest scenes.
+  browser allows about 16 on a page, so a single-page app that forgets loses its oldest scenes. `stage.dispose()` and
+  `engine.dispose()` are safe at any moment, also while the scene is still loading (`port.md`, "Mounting").
+- **The version.** three.js 0.170, through the import map. The blocks run on newer ones too, for a project that has one, at a cost:
+  0.175 to 0.180 fill the holes of a mark (`shapes.js` says so), and from 0.181 every page that makes its own light (`studio.js`,
+  a room, an HDRI) stands still for about half a second more on a first visit.
 - When you replace the environment, dispose the old one first. It holds a megabyte or more on the graphics chip.
 
 ## Where the canvas lives
@@ -64,6 +68,8 @@ mark, a product, glass, metal and lacquer; keep the room for matte sets, and an 
   colour, or the action where the object is about acting.
 - One environment lights every object in the scene. When the page's ground changes, build one for each ground and swap
   or blend them (`scene.environmentIntensity`) while the ground changes.
+- **Metal on a light page needs a lit floor.** Its lower faces mirror what is under it, and in a studio with no floor they go a
+  dull taupe. `floor: 0.9` lights the ground like paper; `examples/model.html` shows steel with it.
 - A flat face turned to the camera reflects only the box behind it. If a white face reads grey, raise `front`; if it
   washes out, turn the object a few degrees before touching the light.
 - A flat polished face (a blade, a tray, a screen) mirrors one spot of the room, so it is pure white or pure black by
@@ -112,7 +118,7 @@ bench.
   at its edges.
 - **Light.** `lightRig()` gives a spot key with a soft edge (a pool of light that falls off into the
   corners), a rim from behind, and a fill.
-  - Use `PCFSoftShadowMap`. VSM shadows vanish on receivers that do not also cast.
+  - The stage sets the soft shadow type. VSM shadows vanish on receivers that do not also cast.
   - Lower `environmentIntensity` to about 0.25 when the rig is on, or the room light flattens it.
   - Directional lights have no falloff; the key must be a spot for the pool to exist.
 - **Surface.** `noiseTexture()` belongs in a `bumpMap`. As the `roughnessMap` of a matte surface, its low
@@ -171,16 +177,48 @@ A harbour, a field, a street, a slope. `examples/outdoors.html` is its test benc
 - Freeze the shadows while nothing moves: `renderer.shadowMap.autoUpdate = false`, and `needsUpdate = true` on the frames
   that change.
 
+## Where the object comes from
+
+Decide it for the hero object before the study, and for each other thing as it comes. One page often uses all three.
+
+| Way | For | Made with |
+| --- | --- | --- |
+| **Drawn in code** | Marks, paper, boards, boxes, rows of the same thing, anything the scroll bends, cuts or fills | `shapes.js`, `wire.js`, `points.js` |
+| **Modelled** | The hero object and anything seen close: seams, spouts, handles, castings, cloth, a real silhouette | The product's own GLB, or `scripts/model.mjs` with Blender, brought in with `blocks/model.js` |
+| **Photographed** | What the live scene cannot reach (polished metal, glass, food), the poster, the phone's stills, the social picture | `scripts/model.mjs --still` or `--turn`, shown with an `<img>` or `blocks/sequence.js` |
+
+`node <skill>/scripts/model.mjs --which` says whether this machine has Blender. With only a connector to a running Blender,
+model there, export a GLB, and give that to the script. With neither, draw in code to the same detail (`craft.md`, "A thing you
+want to touch").
+
+**Modelling with a script.** Write `.depthsmith/model/<object>.py`; the head of `model.mjs` says what it finds ready, and
+`examples/model/pot.py` is a whole one in forty lines.
+
+1. Take the real thing's measurements from a maker's page or a photograph, and work in metres. Wrong proportions are what the eye
+   catches first, and no material hides them.
+2. Build the silhouette from few parts, each with a name the page can use (`lid`, `door`, `blade`): turned profiles, a curve with
+   a thickness, a box cut by another. Parts that move on the page are objects of their own.
+3. Run it with `--look` after every change and look at the four pictures. Fix the outline before any detail.
+4. Give every edge a bevel through `finish()`, a millimetre or two on a thing you can hold, and then the details of `craft.md`.
+5. Three to five materials, named for what they are. Their colours are `role()`s of the palette where the page's colour belongs,
+   and the real matter's elsewhere.
+6. `--glb` prints the triangles by part: keep the hero to its share (Budget, below). Load it with `loadModel()` and put
+   `touched()` materials on it by name.
+7. Take the photographs from the same file, `--on` the role they lie on. Light, lens and shadow colour match the stage, so a
+   still can stand where the live scene was.
+
+A photographed turn cannot follow the pointer, open a lid or change its colour: where the visitor acts on the object, it is live.
+
 ## Models and real assets
 
-- Load a GLB with `GLTFLoader`, compressed with Draco or meshopt, at about 500 KB or less each. Its textures
+- Bring a GLB in with `loadModel()` (`blocks/model.js`): it sizes it, stands it on the ground, and hands you its parts and materials
+  by name. About 500 KB or less each. Draco pays from about half a megabyte, since its decoder is 60 KB. Textures
   go in as KTX2 (Basis Universal, read by `KTX2Loader`) once they pass about 1 MB together: they stay
   compressed on the GPU, which is what keeps a phone from running out of memory. glTF-Transform
   (`gltf-transform optimize`) compresses, resizes and welds in one step; installing it needs the user's yes.
-- The model comes from the product: its own CAD or GLB for a physical product (`research.md`), its marks and
-  primitives for anything else (`shapes.js`), or a licensed or scanned model of the real thing. Never a
+- The model of a physical product is its own CAD or GLB (`research.md`), or one built to its measurements and checked beside its
+  photographs. For anything else, model it, or use a licensed or scanned model of the real thing. Never a
   lookalike of another brand's product.
-- Models arrive at arbitrary scale. Size them from their bounding box, and put them on the ground.
 - Load an HDRI through `PMREMGenerator` and use it as the environment. Keep `scene.background` as the
   page ground unless the concept shows the place itself.
 - Draw labels, stamps and signs as canvas textures, in the page's own font; a piece of the product's interface
@@ -309,7 +347,7 @@ The page sells the thing itself, so the thing must look like itself:
   glass, sheen for fabric, iridescence for coated lenses, anisotropy for brushed metal. One close-up chapter
   shows the material the product is proudest of.
 - **Photoreal past the live scene.** When a live scene cannot reach the realism (a phone's glass, a watch face,
-  food), scrub frames rendered offline (`blocks/sequence.js`): 60 to 120 frames, sized for the slot (about
+  food), scrub frames rendered offline (`model.mjs --turn 72`, then `blocks/sequence.js`): 60 to 120 frames, sized for the slot (about
   1600px wide on a desktop, 800px on a phone), WebP or AVIF at 30 to 80 KB each. Frame 0 is the poster.
 - **Look closer.** Hotspots are labels (`labels.js`) holding real buttons on the points they explain (a hinge:
   rated for 20,000 openings); they move with the object and hide behind it.

@@ -49,7 +49,9 @@ round finds them missing:
 - official logo files the project lacks;
 - a way to see the real screens the page will show: a running app or preview you may open, a Storybook, or
   screenshots of each screen at desktop and phone width, for the parity check (`verify.md`);
-- permission to download CC0 textures, HDRIs and models (Poly Haven, ambientCG) for the world.
+- permission to download CC0 textures, HDRIs and models (Poly Haven, ambientCG) for the world. Look first at what this machine
+  can make itself: `node <skill>/scripts/model.mjs --which` finds Blender, which models and photographs an object with no
+  download (`three.md`, "Where the object comes from"). Write the answer in `state.md`.
 
 A download needs the user's yes. A request made late leaves the world at primitives for the rounds in
 between.

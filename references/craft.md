@@ -182,12 +182,12 @@ a different world, build a different one.
 as primitives (plain boxes, spheres, lathes) where the bar shows modelled, textured objects, raise it
 before going on:
 
-- model it in a 3D tool, or with a modelling or generating tool if you have one;
+- model it, when this machine has a 3D program (`three.md`, "Where the object comes from");
 - adapt a CC0 model or scan from a free library to the concept;
-- or build it procedurally to the same detail, as below.
+- or build it in code to the same detail, as below.
 
-**A thing you want to touch.** Objects drawn in code fail in one way: right shape, plastic surface. Open a photograph of the
-real one first and work from it:
+**A thing you want to touch.** Objects made by a script, in code or in a 3D program, fail in one way: right shape, plastic surface.
+Open a photograph of the real one first and work from it:
 
 1. Name five details in the photograph that nobody would invent (the rolled lip, the seam, the screw, the worn corner, the
    maker's plate) and build at least three.
