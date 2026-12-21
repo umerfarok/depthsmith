@@ -314,18 +314,31 @@ for (const f of [...code, ...styles]) {
   for (const m of t.matchAll(/(?<![\w-])(?:[\w-]+:)*(duration|ease|animate)-([\w.-]+|\[[^\]\s]+\])(?![\w-])/g)) bump(motion, `${m[1]}-${m[2]}`);
 }
 
-// Plain CSS: colours by the property that paints them, for products styled without utilities.
+// Plain CSS: colours, type and shape by property, for products styled without utilities.
 const cssKinds = { surface: new Map(), text: new Map(), line: new Map(), other: new Map() };
-const fontDecl = new Map();
+const fontDecl = new Map(), cssSizes = new Map(), cssWeights = new Map(), cssRadii = new Map(), cssShadows = new Map();
 const faces = new Set();
+const family = (list) => list.split(',')[0].trim().replace(/["']/g, '');
 for (const d of decls) {
   if (d.name.startsWith('--') || /^[$@]/.test(d.name)) continue;
   if (d.name === 'font-family') {
-    const first = d.value.split(',')[0].trim().replace(/["']/g, '');
+    const first = family(resolveVars(d.value));
     if (/@font-face/.test(d.scope)) faces.add(first);
     else if (!first.startsWith('var(')) bump(fontDecl, first);
     continue;
   }
+  if (/@font-face/.test(d.scope)) continue;
+  // The shorthand: "600 14px/1.4 var(--font)".
+  const font = d.name === 'font' && resolveVars(d.value).match(/^(.*?)(?<![\w.-])((?:[\d.]+(?:px|rem|em|%|vw))|(?:clamp|calc|min|max)\((?:[^()]|\([^()]*\))*\))(?:\s*\/\s*\S+)?\s+(.+)$/);
+  if (font) {
+    bump(cssSizes, font[2]);
+    bump(cssWeights, font[1].match(/\b(\d{3}|bold)\b/)?.[1] ?? '400');
+    bump(fontDecl, family(font[3]));
+  }
+  if (d.name === 'font-size') bump(cssSizes, resolveVars(d.value));
+  if (d.name === 'font-weight') bump(cssWeights, resolveVars(d.value));
+  if (/^border(-[a-z]+)*-radius$/.test(d.name)) bump(cssRadii, resolveVars(d.value));
+  if (d.name === 'box-shadow' && d.value !== 'none') bump(cssShadows, resolveVars(d.value));
   const kind = /^background/.test(d.name) ? 'surface' : d.name === 'color' ? 'text'
     : /^(border|outline)/.test(d.name) ? 'line' : /shadow|fill|stroke|accent|caret|decoration/.test(d.name) ? 'other' : null;
   if (!kind) continue;
@@ -450,6 +463,15 @@ for (const [scope, map] of scoped) {
   printScope(`${scope} (${where})`, colourVars(map), map);
 }
 if (!base.size && !scoped.size) out('None found.');
+// Radii, fonts, shadows, spacing: what a kit needs beside the colours.
+const coloured = new Set(colourVars(base).map(([k]) => k));
+const others = [...base].filter(([k, v]) => /^(--|\$|@)/.test(k) && !coloured.has(k) && !/^--(?:color|tw)-/.test(k))
+  .sort((a, b) => (varUse.get(b[0]) ?? 0) - (varUse.get(a[0]) ?? 0) || a[0].localeCompare(b[0]));
+if (others.length) {
+  out('Other base variables');
+  for (const [k, v] of others.slice(0, TOP * 3)) out(`  ${cell(k, 30)}${cell(`used ${varUse.get(k) ?? 0}`, 10)}${v.length > 60 ? v.slice(0, 57) + '...' : v}`);
+  if (others.length > TOP * 3) out(`  (${others.length - TOP * 3} more)`);
+}
 out();
 
 out('## Colours in use (count, name, hex)');
@@ -470,13 +492,18 @@ const familyVars = [...new Map([...defaults, ...base]).entries()].filter(([k]) =
 const projectFamilies = familyVars.filter(([k]) => base.has(k));
 if (projectFamilies.length) out(`Families set by the project: ${projectFamilies.map(([k, v]) => `${k}: ${v.split(',').slice(0, 2).join(',')}`).join('; ')}`);
 if (faces.size) out(`@font-face: ${[...faces].join(', ')}`);
-if (fontDecl.size) out(`font-family in CSS: ${ranked(fontDecl).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+const counted = (map, n) => ranked(map, n).map(([k, c]) => `${k} (${c})`).join(', ');
+if (fontDecl.size) out(`Families in CSS: ${counted(fontDecl)}`);
+if (cssSizes.size) out(`Sizes in CSS: ${counted(cssSizes, 12)}`);
+if (cssWeights.size) out(`Weights in CSS: ${counted(cssWeights)}`);
 if (families.size) out(`Family utilities: ${ranked(families).map(([k, n]) => `${k} ${n}`).join(', ')}`);
 if (sizes.size) out(`Sizes: ${ranked(sizes, 12).map(([k, n]) => `text-${k}${k.startsWith('[') ? '' : ` (${lookup(`--text-${k}`) ?? '?'})`} ${n}`).join(', ')}`);
 if (weights.size) out(`Weights: ${ranked(weights).map(([k, n]) => `font-${k} ${n}`).join(', ')}`);
 out();
 
 out('## Shape');
+if (cssRadii.size) out(`Radius in CSS: ${counted(cssRadii)}`);
+for (const [k, n] of ranked(cssShadows, 5)) out(`Shadow in CSS ${n}: ${k}`);
 const radiusValue = (k) => (k === 'none' ? '0' : k === 'full' ? '9999px' : k.startsWith('[') ? '' : lookup(k ? `--radius-${k}` : '--radius') ?? '?');
 if (radii.size) out(`Radius: ${ranked(radii).map(([k, n]) => `rounded${k ? '-' + k : ''} (${radiusValue(k)}) ${n}`).join(', ')}`);
 for (const [k, n] of ranked(shadows, 5)) out(`Shadow: shadow${k ? '-' + k : ''} ${n}: ${k.startsWith('[') ? k : lookup(k ? `--shadow-${k}` : '--shadow') ?? '?'}`);
@@ -497,8 +524,8 @@ if (flag('json')) {
     variables: { base: Object.fromEntries(base), scoped: Object.fromEntries([...scoped].map(([s, m]) => [s, Object.fromEntries(m)])) },
     colours: Object.fromEntries(Object.entries(kinds).map(([k, m]) => [k, ranked(m, 1e6).map(([key, n]) => ({ key, n, hex: colourInfo.get(key)?.hex ?? null }))])),
     css: Object.fromEntries(Object.entries(cssKinds).map(([k, m]) => [k, obj(m)])), literals: obj(literals), unresolved: obj(unresolved),
-    type: { sizes: obj(sizes), weights: obj(weights), families: obj(families), fontDecl: obj(fontDecl), faces: [...faces] },
-    shape: { radii: obj(radii), shadows: obj(shadows) }, motion: obj(motion),
+    type: { sizes: obj(sizes), weights: obj(weights), families: obj(families), fontDecl: obj(fontDecl), cssSizes: obj(cssSizes), cssWeights: obj(cssWeights), faces: [...faces] },
+    shape: { radii: obj(radii), shadows: obj(shadows), cssRadii: obj(cssRadii), cssShadows: obj(cssShadows) }, motion: obj(motion),
     icons: Object.fromEntries([...icons].map(([l, e]) => [l, { files: e.files, names: obj(e.names) }])),
   }, null, 2));
 }

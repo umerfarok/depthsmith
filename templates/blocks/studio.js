@@ -16,7 +16,7 @@
 // panels:  replaces the four with your own: [{ at: [x, y, z], size: [w, h], color, power }]. Each faces the object.
 //          A flat polished face (a blade, a screen, a tray) mirrors one spot of the room and is black or white by chance:
 //          mirrorPanel() says where that spot is.
-// blur:    softness of the edges of the reflections, 0 (hard strips, for chrome and glass) to about 0.08.
+// blur:    softness of the edges of the reflections, 0 (hard strips, for chrome and glass) to about 0.04, the most the filter can do.
 import * as THREE from 'three';
 
 // One generator for each renderer: a new one compiles its shaders again, and a page makes several rooms and remakes them with

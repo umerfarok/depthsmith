@@ -8,7 +8,8 @@
 <meta name="description" content="Logs, traces and metrics in one store for 13 months at a tenth of the cost. Search 30 days in under 2 seconds and follow a request to its root cause.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;700;800&display=swap"></noscript>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
@@ -38,7 +39,7 @@
   .action:hover { background: var(--action-deep); }
 
   /* The continuity device: page depth is time depth. */
-  .gauge { position: fixed; z-index: 4; left: 26px; top: 104px; bottom: 44px; width: 64px; pointer-events: none; color: #8d857a; }
+  .gauge { position: fixed; z-index: 4; left: 26px; top: 104px; bottom: 44px; width: 64px; pointer-events: none; color: #6b645a; }
   .gauge::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 9px;
                    background: linear-gradient(currentColor, currentColor) 0 0 / 1px 100% no-repeat,
                                repeating-linear-gradient(currentColor 0 1px, transparent 1px 22px) 0 0 / 9px 100%; opacity: .8; }
@@ -49,7 +50,7 @@
   .gauge-mark span { font: 500 11px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--light); background: var(--action); padding: 4px 6px; border-radius: 2px; white-space: nowrap; }
 
   .world { position: relative; }
-  .stage { position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; z-index: 0; pointer-events: none; }
+  .stage { position: sticky; top: 0; height: 100vh; z-index: 0; pointer-events: none; }
   .labels { position: absolute; inset: 0; overflow: hidden; }
   .tag { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 10px; white-space: nowrap; opacity: 0;
          font: 500 12px/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); will-change: transform, opacity; }
@@ -58,7 +59,7 @@
   .tag .short { display: none; }
 
   section { position: relative; z-index: 1; padding: 0 var(--pad); }
-  .opening { min-height: 100vh; display: grid; align-content: center; padding-top: 96px; padding-bottom: 6vh; }
+  .opening { margin-top: -100vh; min-height: 100vh; display: grid; align-content: center; padding-top: 96px; padding-bottom: 6vh; }
   .copy { max-width: 36vw; }
   .kicker { color: var(--muted); margin-bottom: 22px; }
   h1 { font: 800 clamp(40px, 4.7vw, 78px)/.98 var(--display); letter-spacing: -.04em; }
@@ -336,7 +337,7 @@ function place(el, x, y, opacity, phone) {
 const setText = (el, long, short) => { if (el.dataset.t !== long) { el.dataset.t = long; el.children[0].textContent = long; el.children[1].textContent = short; el._w = 0; } };
 
 // The gauge: page depth read as time depth, today at the top, 13 months at the final action.
-const gauge = document.querySelector('.gauge'), mark = gauge.querySelector('.gauge-mark'), markText = mark.querySelector('span');
+const gauge = document.querySelector('.gauge'), ends = gauge.querySelectorAll('.gauge-end'), mark = gauge.querySelector('.gauge-mark'), ending = document.querySelector('.ending'), markText = mark.querySelector('span');
 const depth = (P) => { const d = Math.pow(395, P); return d < 1.5 ? 'today' : d < 60 ? `${Math.round(d)} d` : `${Math.min(13, Math.round(d / 30.4))} mo`; };
 
 await stage.warm();
@@ -419,6 +420,11 @@ engine.onFrame(({ page, time, reduced }) => {
 
   const run = gauge.clientHeight;
   mark.style.transform = `translateY(${(page * run).toFixed(1)}px)`;
+  const rock = ending.getBoundingClientRect().top;
+  ends.forEach((el, i) => {
+    el.style.visibility = Math.abs(page - i) * run < 26 ? 'hidden' : 'visible'; // the mark says it there
+    el.style.color = rock < 104 + i * run ? 'var(--muted-dark)' : '';
+  });
   if (markText.textContent !== depth(page)) markText.textContent = depth(page);
   stage.render();
 });

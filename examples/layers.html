@@ -55,7 +55,7 @@ const night = stage.layer({ section: $('night'), environment: false });
 night.scene.background = new THREE.Color('#14181f');
 night.camera.position.set(0, 0.6, 7);
 night.camera.lookAt(0, 0, 0);
-night.scene.environment = studioEnvironment(stage.renderer, { ambient: '#14181f', blur: 0.08, panels: [mirrorPanel(night.camera, normal, undefined, { spread: 9, shift: [3.5, 0], power: 1.6 })] });
+night.scene.environment = studioEnvironment(stage.renderer, { ambient: '#14181f', blur: 0.04, panels: [mirrorPanel(night.camera, normal, undefined, { spread: 9, shift: [3.5, 0], power: 1.6 })] });
 const tray = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.08, 2.2), new THREE.MeshStandardMaterial({ color: '#d5dbe3', metalness: 1, roughness: 0.12 }));
 tray.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
 tray.position.y = -0.7;

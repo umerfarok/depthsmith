@@ -79,7 +79,9 @@ Vignettes (software screens, and any artefact built in HTML):
   and the currency it prices in. Only the product's own demo copy keeps its own data, word for word.
   Make the data look lived in: rows that differ (amounts, times, names from the market the product serves,
   `example.com` addresses), counts that agree (a badge reading 128 sits over a list with a page footer, not
-  over eight rows that simply end), totals that add up, and times that follow the story's clock.
+  over eight rows that simply end), totals that add up, and times that follow the story's clock. Inside a product frame,
+  names, times and amounts are example data, and one line on the page says so. Outside it, a number is a claim, and comes from
+  the brief.
 - **Alive.** One state change each, driven by scroll (`motion.md`). It moves the way the product moves: its
   own transitions (the durations and easings in `product.md` or the component's source), its pressed state,
   spinner and toast, its dialog opening over its scrim. Under reduced motion, it shows the end state. Where

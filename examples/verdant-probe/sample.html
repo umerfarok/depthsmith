@@ -9,7 +9,8 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap"></noscript>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
@@ -45,7 +46,8 @@
   .dawn { position: fixed; inset: 0; z-index: -1; opacity: 0; pointer-events: none;
           background: linear-gradient(to top, #f1c597 0%, #f4dcc2 34%, rgba(219,230,234,0) 74%); }
   .world { position: relative; }
-  .stage { position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; z-index: 0; pointer-events: none;
+  .stage + * { margin-top: -100vh; } /* over the stage. A negative margin on the stage itself would keep it stuck a screen too long */
+  .stage { position: sticky; top: 0; height: 100vh; z-index: 0; pointer-events: none;
            background: radial-gradient(30% 46% at 27% 54%, rgba(255,255,255,.5), rgba(219,230,234,0) 72%); }
   .col { margin-left: 57%; width: min(36%, 620px); }
   section { position: relative; z-index: 1; }
@@ -67,7 +69,7 @@
   .reading { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 10px; opacity: 0;
              font: 500 13px/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; will-change: transform, opacity; }
   .reading::before { content: ''; width: var(--lead, 40px); height: 1px; background: rgba(31,26,20,.5); }
-  .reading b { font-weight: 700; color: var(--water); }
+  .reading b { font-weight: 700; color: color-mix(in srgb, var(--water) 68%, #000); } /* the water's hue, dark enough to read on the sky */
   .ending { min-height: 100vh; display: grid; align-content: center; padding: 64px 0; }
   .ending h2 { font-size: clamp(38px, 4.9vw, 80px); line-height: 1; margin: 16px 0 18px; }
   .ending p { color: var(--muted); max-width: 40ch; margin-bottom: 28px; }

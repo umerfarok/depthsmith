@@ -296,7 +296,7 @@ section p.said { max-width: 34ch; }
   .back { height: 180vh; height: 180svh; }
   .back .words { right: var(--edge); top: 86px; width: auto; }
   .back h2 { font-size: 15.4vw; }
-  .back .pin::before { background: linear-gradient(180deg, color-mix(in srgb, var(--ground) 78%, transparent), color-mix(in srgb, var(--ground) 46%, transparent) 42%, transparent 58%); }
+  .back .pin::before { background: linear-gradient(180deg, color-mix(in srgb, var(--ground) 80%, transparent), color-mix(in srgb, var(--ground) 66%, transparent) 40%, transparent 60%); }
   .prices { padding: 88px var(--edge) 80px; }
   .prices h2 { font-size: 14.4vw; line-height: .9; }
   .prices h2 span { display: block; }

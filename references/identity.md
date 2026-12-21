@@ -61,14 +61,15 @@ others, replace it with a better seed.
 
 A loud colour (a clear yellow, a lime, a hot pink) rarely reads on both grounds. The script keeps it as it is, gives it an
 edge on the paper and a second shade on the dark, and says so. To choose the two yourself, put `action` and `action-dark`
-in the seed with `"fixed": ["action"]`: a deep green on the paper and a lime at night are one brand with two buttons.
+in the seed with `"fixed": ["action"]`: a deep green on the paper and a lime at night are one brand with two buttons. The palette
+that is the brand as it stands is a seed too: every colour the brand has, each named in `fixed`.
 
 ## 4. Type voices
 
 Two or three pairs, each on the real headline: a display face with a point of view and a text face that reads small.
 Name each for how it speaks, and give the reason from the product. The faces are free to use (Google Fonts, Fontshare)
 unless the brand owns one, cover the languages of the market, and are not the ones in your last two projects
-(`~/.depthsmith/history.md`). A house typeface stays, and this row goes.
+(`concept.md`, "First, read the history"). A house typeface stays, and this row goes.
 
 ## 5. The mark, in three dimensions
 

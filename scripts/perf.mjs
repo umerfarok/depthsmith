@@ -88,7 +88,14 @@ const watch = () => {
 // One pass down the page at 1800 px a second, or faster where the page is longer than twelve seconds of that.
 const scrollPass = `(async () => {
   const d = window.__perf, max = document.documentElement.scrollHeight - innerHeight;
-  const speed = Math.max(1.8, max / 12000), times = [], draws = [], triangles = [];
+  const speed = Math.max(1.8, max / 12000), times = [], draws = [], triangles = [], places = [];
+  const parts = [...document.querySelectorAll('section, header, footer, main > *')].filter((e) => e.offsetHeight > 0)
+    .map((e) => ({ name: e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.classList[0] ? '.' + e.classList[0] : ''), top: e.getBoundingClientRect().top + scrollY, height: e.offsetHeight }));
+  // The part of the page in the middle of the screen, and how far through it the frame was.
+  const place = (at) => {
+    const middle = at + innerHeight / 2, part = parts.filter((e) => e.top <= middle && e.top + e.height > middle).sort((a, b) => a.height - b.height)[0];
+    return part ? part.name + ':' + Math.max(0, Math.min(1, (at - part.top) / Math.max(1, part.height - innerHeight))).toFixed(2) : Math.round(at / max * 100) + '% down the page';
+  };
   scrollTo({ top: 0, behavior: 'instant' });
   await new Promise((r) => setTimeout(r, 400));
   let start = 0, last = 0;
@@ -101,6 +108,7 @@ const scrollPass = `(async () => {
       last = t;
       const y = (t - start) * speed;
       scrollTo({ top: y, behavior: 'instant' });
+      places.push(y);
       if (y < max) requestAnimationFrame(frame); else done();
     };
     requestAnimationFrame(frame);
@@ -108,7 +116,7 @@ const scrollPass = `(async () => {
   const sorted = [...times].sort((a, b) => a - b);
   const q = (p) => sorted.length ? +sorted[Math.floor(p * (sorted.length - 1))].toFixed(1) : 0;
   const worst = times.indexOf(sorted.at(-1));
-  return { frames: times.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), worst: q(1), worstAt: Math.round((worst / Math.max(1, times.length)) * 100),
+  return { frames: times.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), worst: q(1), worstAt: place(places[worst] ?? 0), heaviestAt: place(places[Math.max(0, draws.indexOf(Math.max(...draws)) - 1)] ?? 0),
     contexts: d.contexts, pixels: [...document.querySelectorAll('canvas')].reduce((sum, c) => sum + c.width * c.height, 0), draws: Math.max(0, ...draws), triangles: Math.round(Math.max(0, ...triangles)), textures: d.textures, buffers: d.buffers };
 })()`;
 
@@ -189,9 +197,9 @@ try {
       load.shift >= SCENE.shift && `layout shift ${load.shift.toFixed(3)} (0 is the target)`,
       total > b.kb && `${total} KB to load (${b.kb} at most): ${largest.slice(0, 3).join(', ')}`,
       !software && second.p95 > b.p95 && `scrolling: one frame in 20 takes ${second.p95} ms or more (${b.p95} at most)`,
-      !software && second.p99 > b.p99 && `scrolling: one frame in 100 takes ${second.p99} ms or more (${b.p99} at most)`,
-      !software && first.worst > b.stall && `the first scroll stalls for ${first.worst} ms, ${first.worstAt}% down the page: something there is compiled, decoded or uploaded on arrival`,
-      second.draws > SCENE.draws && `${second.draws} draw calls in one frame (${SCENE.draws} at most): merge or instance`,
+      !software && second.p99 > b.p99 && `scrolling: one frame in 100 takes ${second.p99} ms or more (${b.p99} at most); the longest, ${second.worst} ms, is at ${second.worstAt}`,
+      !software && first.worst > b.stall && `the first scroll stalls for ${first.worst} ms at ${first.worstAt}: something there is compiled, decoded or uploaded on arrival`,
+      second.draws > SCENE.draws && `${second.draws} draw calls in one frame (${SCENE.draws} at most), at ${second.heaviestAt}: merge or instance`,
       second.triangles > SCENE.triangles && `${second.triangles} triangles in one frame (${SCENE.triangles} at most), shadow passes included`,
       third.textures > second.textures && `${third.textures - second.textures} WebGL texture(s) more on every pass down the page: something is made again and never disposed`,
       third.buffers > second.buffers && `${third.buffers - second.buffers} WebGL buffer(s) more on every pass down the page: something is made again and never disposed`,

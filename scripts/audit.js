@@ -20,6 +20,7 @@
 
   const imagesNoAlt = [...document.images].filter((i) => !i.hasAttribute('alt')).map((i) => i.currentSrc || i.src);
   const oversized = [...document.images].filter((i) => i.complete && i.naturalWidth > 0 && visible(i))
+    .filter((i) => !/\.svg([?#]|$)|^data:image\/svg/.test(i.currentSrc || i.src)) // a vector costs the same at any size
     // Its laid out width, not its box on screen, which a rotation narrows. Twice the width is right for a 2x screen.
     .filter((i) => i.offsetWidth > 0 && i.naturalWidth > i.offsetWidth * Math.max(2, devicePixelRatio) * 1.25)
     .map((i) => `${i.currentSrc.startsWith('data:') ? 'inline image' : i.currentSrc || i.src} ${i.naturalWidth}px shown at ${i.offsetWidth}px`);
@@ -29,7 +30,9 @@
     .filter((el) => el.tagName === 'CANVAS' || el.getBoundingClientRect().width > 120)
     .map((el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}`);
 
-  const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(visible).map((h) => +h.tagName[1]);
+  const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')]
+    // A heading whose lines are placed absolutely has no height of its own.
+    .filter((h) => [h, ...h.querySelectorAll('*')].some(visible)).map((h) => +h.tagName[1]);
   const skips = headings.filter((n, i) => i > 0 && n > headings[i - 1] + 1).length;
 
   const meta = (sel, attr = 'content') => document.querySelector(sel)?.getAttribute(attr) ?? null;

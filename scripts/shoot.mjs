@@ -5,7 +5,7 @@
 // Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5] [--out dir]
 //                       [--wait 2500] [--settle 700] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet]
 //                       [--clip selector] [--styles selector]... [--no-3d] [--software]
-//                       [--wheel px] [--clean] [--eval code]
+//                       [--wheel px] [--clean] [--eval code] [--legible]
 //   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
 //                     bottom at the viewport bottom for 1 (the engine's default chapter).
@@ -43,9 +43,13 @@
 //                     colour, background, border, radius, font, padding, height and shadow, colours in hex. Repeat
 //                     it for several selectors. Run it on the product's live screen and on the kit, and compare
 //                     (references/verify.md, "Product parity").
+//   --legible         measures the contrast of every line of words at every stop against what is really behind it: a scene, a
+//                     photograph, a gradient. contrast.mjs knows the palette's pairs; this knows the page. A line under
+//                     WCAG AA (4.5, or 3 when large) is a problem. Words a script is fading in or out are left out
 //   --software        draws on the processor instead of the GPU: slower, and the same on every machine
 //   CHROME_PATH picks a browser.
-// Console errors, uncaught exceptions and failed requests are printed at the end; any of them exits with 3. So does a run
+// Console errors, uncaught exceptions, failed requests and, on a local page, console warnings (a shader's faults arrive as
+// one) are printed at the end; any of them exits with 3. So does a run
 // of three stops or more that all show the same picture: the page was still on its loader, so raise --wait.
 // Web fonts are waited for (up to 10 s); one that never loads is a problem too, since the shots show its fallback.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -57,7 +61,7 @@ import { compose } from './sheet.mjs';
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const url = args.find((a) => /^(https?|file):/.test(a));
-if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]... [--no-3d]'); process.exit(1); }
+if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]... [--no-3d] [--legible]'); process.exit(1); }
 const widths = flag('widths', '1440,375').split(',').map(Number);
 // A stop is a page fraction ("0.5") or progress through a chapter ("#how:0.5").
 const stops = flag('at', '0').split(',').map((token) => {
@@ -83,6 +87,7 @@ const sheet = args.includes('--sheet');
 const wheel = Number(flag('wheel', 0));
 const clean = args.includes('--clean');
 const evalCode = flag('eval');
+const legible = args.includes('--legible');
 if (wheel && stops.some((s) => s.id)) { console.error('--wheel turns the wheel by page fractions; give --at numbers, not #id stops.'); process.exit(1); }
 const clipSelector = flag('clip');
 const styleSelectors = args.flatMap((a, i) => (a === '--styles' ? [args[i + 1]] : []));
@@ -120,17 +125,18 @@ const foreign = (from) => {
 };
 const report = (kind, text) => problems.push(`[w${currentWidth}] ${kind}: ${String(text).split('\n')[0].slice(0, 300)}`);
 on('Runtime.consoleAPICalled', ({ type, args: a, stackTrace }) => {
-  if ((type === 'error' || type === 'assert') && !foreign(stackTrace?.callFrames[0]?.url)) report('console.error', a.map((x) => x.value ?? x.description ?? '').join(' '));
+  // On your own page a warning counts too: three.js reports a shader's faults as warnings.
+  if ((type === 'error' || type === 'assert' || (localPage && type === 'warning')) && !foreign(stackTrace?.callFrames[0]?.url)) report(type === 'warning' ? 'console.warn' : 'console.error', a.map((x) => x.value ?? x.description ?? '').join(' '));
 });
 on('Runtime.exceptionThrown', ({ exceptionDetails: d }) => foreign(d.url ?? d.stackTrace?.callFrames[0]?.url) || report('exception', d.exception?.description || d.text));
 // A missing favicon is the audit's business, not every quick test page's.
 on('Log.entryAdded', ({ entry }) => { if (entry.level === 'error' && !/\/favicon\.ico$/.test(entry.url ?? '') && !foreign(entry.url)) report(entry.source, `${entry.text}${entry.url ? ' ' + entry.url : ''}`); });
-// The page decodes the screenshot itself, so no image library is needed: draw the box onto a canvas and take
-// the median of each channel.
+// The page decodes the screenshot itself, so no image library is needed. From bytes, never through an <img>: a page's
+// content policy may forbid data: images.
+const decoded = (png) => `createImageBitmap(new Blob([Uint8Array.from(atob('${png}'), (c) => c.charCodeAt(0))], { type: 'image/png' }))`;
+// Draw the box onto a canvas and take the median of each channel.
 const medianOf = (png, [x, y, bw, bh]) => `(async () => {
-  const img = new Image();
-  img.src = 'data:image/png;base64,${png}';
-  await img.decode();
+  const img = await ${decoded(png)};
   const c = document.createElement('canvas');
   c.width = ${bw}; c.height = ${bh};
   const g = c.getContext('2d');
@@ -144,9 +150,7 @@ const medianOf = (png, [x, y, bw, bh]) => `(async () => {
 // The contact sheet is drawn by the browser too: each shot is scaled down to a JPEG as it is taken, and the
 // sheet is composed on a blank page at the end.
 const shrink = (png, scale) => `(async () => {
-  const img = new Image();
-  img.src = 'data:image/png;base64,${png}';
-  await img.decode();
+  const img = await ${decoded(png)};
   const c = document.createElement('canvas');
   c.width = Math.round(img.width * ${scale}); c.height = Math.round(img.height * ${scale});
   const g = c.getContext('2d');
@@ -155,11 +159,75 @@ const shrink = (png, scale) => `(async () => {
   return c.toDataURL('image/jpeg', 0.82);
 })()`;
 const sheetCells = [];
+
+// --legible: the contrast of every line of words against what is really behind it, a scene included. The page is shot
+// twice more, with its words painted loud and with them clear: where the two differ, the words can be seen, and the clear
+// one shows what they stand on. A letter is read against what touches it, so only the pixels beside the letters count, and
+// each line is judged by its worst stretch, about as wide as it is tall. A scroll script fades words through the style
+// attribute: words part of the way through such a fade are left out.
+const wordsOn = `(() => {
+  const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  const rgba = (c) => { g.clearRect(0, 0, 1, 1); g.fillStyle = c; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; };
+  const seen = new Map();
+  const opacity = (e) => { if (!e) return 1; if (!seen.has(e)) seen.set(e, getComputedStyle(e).opacity * opacity(e.parentElement)); return seen.get(e); };
+  const fading = (e) => !!e && ((e.style?.opacity !== '' && e.style.opacity > 0 && e.style.opacity < 1) || fading(e.parentElement));
+  const owners = [], lines = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    const e = n.parentElement;
+    if (!n.data.trim() || e.closest('script, style, noscript, template, :disabled, [aria-disabled="true"]')) continue;
+    const s = getComputedStyle(e), size = parseFloat(s.fontSize);
+    if (s.visibility !== 'visible' || !opacity(e) || fading(e)) continue;
+    const [r, gr, b, a] = rgba(e instanceof SVGElement ? s.fill : s.webkitTextFillColor);
+    if (!a) continue;
+    if (!owners.includes(e)) owners.push(e);
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    for (const box of range.getClientRects()) {
+      const x = Math.max(0, box.left), y = Math.max(0, box.top), w = Math.min(innerWidth, box.right) - x, h = Math.min(innerHeight, box.bottom) - y;
+      if (w > 4 && h > 4) lines.push({ of: owners.indexOf(e), text: n.data.trim().replace(/\\s+/g, ' ').slice(0, 40), x, y, w, h, ink: [r, gr, b], alpha: a / 255 * opacity(e), needs: size >= 24 || (size >= 18.66 && s.fontWeight >= 700) ? 3 : 4.5 });
+    }
+  }
+  return lines;
+})()`;
+const paintWords = (fill) => `(() => {
+  const s = document.getElementById('depthsmith-words') ?? document.head.appendChild(Object.assign(document.createElement('style'), { id: 'depthsmith-words' }));
+  s.textContent = '*, *::before, *::after { -webkit-text-fill-color: ${fill} !important; text-decoration-color: ${fill} !important; transition: none !important } svg text, svg tspan { fill: ${fill} !important }';
+  return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))));
+})()`;
+const judgeWords = (loud, clear, lines) => `(async () => {
+  const pixels = async (img) => { const g = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); return g; };
+  const [loud, clear] = [await pixels(await ${decoded(loud)}), await pixels(await ${decoded(clear)})];
+  const light = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const luminance = (r, g, b) => 0.2126 * light(r) + 0.7152 * light(g) + 0.0722 * light(b);
+  const lines = ${JSON.stringify(lines)}, low = [];
+  for (const l of lines) {
+    const step = Math.max(24, l.h);
+    // Words of another element crossing this line (a heading passing under the header) are not this line's letters.
+    const others = lines.filter((o) => o.of !== l.of && o.x < l.x + l.w && o.x + o.w > l.x && o.y < l.y + l.h && o.y + o.h > l.y);
+    let worst = Infinity;
+    for (let x = l.x; x < l.x + l.w - 4; x += step) {
+      const box = [Math.round(x), Math.round(l.y), Math.max(1, Math.round(Math.min(step, l.x + l.w - x))), Math.max(1, Math.round(l.h))];
+      const on = loud.getImageData(...box).data, off = clear.getImageData(...box).data, ratios = [];
+      const wide = box[2], letter = Array.from({ length: off.length / 4 }, (_, k) => [0, 1, 2].reduce((d, c) => d + Math.abs(on[k * 4 + c] - off[k * 4 + c]), 0) > 60);
+      const beside = (k) => [1, 2, 3].some((d) => (k % wide >= d && letter[k - d]) || (k % wide + d < wide && letter[k + d]) || letter[k - d * wide] || letter[k + d * wide]);
+      for (let i = 0; i < off.length; i += 4) {
+        if (letter[i / 4] || !beside(i / 4)) continue;
+        const px = box[0] + (i / 4) % wide, py = box[1] + Math.floor(i / 4 / wide);
+        if (others.some((o) => px >= o.x - 3 && px < o.x + o.w + 3 && py >= o.y - 3 && py < o.y + o.h + 3)) continue;
+        const under = luminance(off[i], off[i + 1], off[i + 2]);
+        const word = luminance(...l.ink.map((v, c) => v * l.alpha + off[i + c] * (1 - l.alpha)));
+        ratios.push((Math.max(under, word) + 0.05) / (Math.min(under, word) + 0.05));
+      }
+      if (ratios.length < 12) continue; // no letter here, or something covers it
+      worst = Math.min(worst, ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.15)]);
+    }
+    if (worst < l.needs) low.push('"' + l.text + '" ' + worst.toFixed(1) + ' (needs ' + l.needs + ')');
+  }
+  return low;
+})()`;
 // A shot as 32 by 20 grey levels, to tell whether two stops show the same picture.
 const thumb = (png) => `(async () => {
-  const img = new Image();
-  img.src = 'data:image/png;base64,${png}';
-  await img.decode();
+  const img = await ${decoded(png)};
   const c = document.createElement('canvas');
   c.width = 32; c.height = 20;
   const g = c.getContext('2d');
@@ -322,6 +390,16 @@ try {
       const clip = clipSelector ? await evaluate(clipBox(clipSelector)) : null;
       if (clipSelector && !clip) { console.log(`--clip ${clipSelector} is off screen at w${w} ${stop.label}; skipped`); continue; }
       const { data } = await send('Page.captureScreenshot', clip ? { format: 'png', clip } : { format: 'png' });
+      if (legible) {
+        const lines = await evaluate(wordsOn);
+        const shots = [];
+        for (const fill of ['#f0f', 'transparent']) {
+          await evaluate(paintWords(fill));
+          shots.push((await send('Page.captureScreenshot', { format: 'png' })).data);
+        }
+        await evaluate(`document.getElementById('depthsmith-words').remove()`);
+        for (const line of await evaluate(judgeWords(...shots, lines))) report('contrast', `${stop.label}: ${line}`);
+      }
       const file = join(out, `w${w}-${stop.label}${clip ? '-clip' : ''}${variant}.png`);
       writeFileSync(file, Buffer.from(data, 'base64'));
       console.log(file);
@@ -352,6 +430,6 @@ if (problems.length) {
   for (const p of problems) console.error(`  ${p}`);
   process.exitCode = 3;
 } else {
-  console.log('\nNo console errors, exceptions or failed requests.');
+  console.log(`\nNo console errors, exceptions or failed requests${legible ? ', and every line of words is legible' : ''}.`);
 }
 if (thirdParty) console.log(`${thirdParty} error(s) from other companies' scripts on this page, not counted.`);

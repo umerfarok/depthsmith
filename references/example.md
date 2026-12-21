@@ -41,8 +41,9 @@ receives play that part (`craft.md`, section 2).
 
 ## 4. Hold the first screen to the bar
 
-Copy the chosen study to `.depthsmith/example.html`; the blocks are already in `.depthsmith/blocks/`. Under
-its first screen, the scaffold is grey on purpose: an engine, a stage, one chapter and empty sections. Its
+Copy the chosen study to `.depthsmith/example.html`; the blocks are already in `.depthsmith/blocks/`. Read the table of
+caps in `critique.md` now: it is what the page will be judged by. A study grown from the scaffold is grey under its first
+screen on purpose: an engine, a stage, one chapter and empty sections. Its
 pinned stage with beats is one way to tell a story, there to show the engine's contract. Replace it with the
 concept's composition: a horizontal track, a camera journey, stacked cards, a stage that changes in place, or
 no pin at all.
@@ -60,7 +61,7 @@ going on. This is a checkpoint inside the one example, never something to show a
 
 ## 5. Build the whole page
 
-Replace every part marked CONCEPT:
+The page has all of these; in a study grown from the scaffold, they are the parts marked CONCEPT:
 
 - the palette, from `palette.css` alone (`palette.md`), and the type, with sized fallback fonts (`seo.md`);
 - the world, the hero object and the story's chapters (`three.md`, `motion.md`), each chapter showing one
@@ -80,7 +81,8 @@ Append the history line (`concept.md`) as soon as the page is built, and update 
 ## 6. Check and review
 
 1. Run every check in `verify.md`.
-2. Do the detail pass and the removal pass (`craft.md`, section 7).
+2. Do the detail pass and the removal pass (`craft.md`, section 7), then run `perf.mjs` and `shoot.mjs --legible` again: a late
+   detail is what breaks a frame rate or a line of words, and no still shows it.
 3. Run the critic loop (`critique.md`) until the page scores 9 or more.
 
 ## 7. Present it

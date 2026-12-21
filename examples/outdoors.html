@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>depthsmith outdoors demo</title>
+<meta name="description" content="The depthsmith outdoors block: a sun whose shadow is fitted, a thousand copies in one draw call, and one weather on every material.">
+<!-- A test bench for sun(), copies() and weather(), not a design. Serve the repo root. -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #cfd8dc; color: #14201f; font: 16px/1.5 system-ui, sans-serif; }
+  .stage { position: fixed; inset: 0; }
+  section { height: 150vh; padding: 5vw 7vw; position: relative; }
+  h1, h2 { font-size: clamp(28px, 4vw, 56px); letter-spacing: -0.03em; line-height: 1; max-width: 12ch; }
+  p { max-width: 34ch; margin-top: 12px; }
+  h1, h2, p { background: #cfd8dc; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<section><h1>Copies in one call</h1><p>Two thousand posts, each turned, scaled and toned a little.</p></section>
+<section><h2>Mist that lies low</h2><p>The weather is one function on every material.</p></section>
+<section><h2>Water that rises</h2><p>Whatever is under it takes its colour.</p></section>
+<script type="module">
+import * as THREE from 'three';
+import { createEngine, range, lerp } from '../templates/blocks/engine.js';
+import { createStage } from '../templates/blocks/stage.js';
+import { noiseTexture } from '../templates/blocks/world.js';
+import { copies, sun, weather } from '../templates/blocks/outdoors.js';
+
+const engine = createEngine();
+const stage = createStage(document.getElementById('stage'), { far: 400, keyLight: 0, shadows: true, environmentIntensity: 0.5 });
+const { scene, camera } = stage;
+const sky = '#cfd8dc';
+scene.background = new THREE.Color(sky);
+
+const uniforms = { uSky: { value: new THREE.Color(sky) }, uMist: { value: 0 }, uLevel: { value: -3 }, uWater: { value: new THREE.Color('#2f6f73') } };
+const air = weather({
+  uniforms,
+  body: `
+    vec3 seen = color;
+    if (position.y < uLevel) seen = mix(color * uWater * 1.6, uWater, 1.0 - exp(-(uLevel - position.y) * 1.4));
+    float low = uMist * 0.85 * (1.0 - smoothstep(0.0, 2.6, position.y)) * smoothstep(6.0, 30.0, away);
+    return mix(seen, uSky, max(low, smoothstep(40.0, 150.0, away)));`,
+});
+
+const hill = (x, z) => Math.sin(x * 0.07) * 1.1 + Math.cos(z * 0.05 + x * 0.03) * 1.3 - 1;
+const ground = new THREE.PlaneGeometry(300, 220, 150, 110).rotateX(-Math.PI / 2).translate(0, 0, -80);
+for (let i = 0, p = ground.attributes.position; i < p.count; i++) p.setY(i, hill(p.getX(i), p.getZ(i)));
+ground.computeVertexNormals();
+const land = new THREE.Mesh(ground, air(new THREE.MeshStandardMaterial({ color: '#8f9a6b', roughness: 1, bumpMap: noiseTexture({ repeat: 60 }), bumpScale: 2 })));
+land.receiveShadow = true;
+scene.add(land);
+
+let s = 5;
+const rand = () => (s = (s * 16807) % 2147483647) / 2147483647;
+const places = Array.from({ length: 2000 }, () => {
+  const x = (rand() - 0.5) * 130, z = 2 - rand() * 130;
+  return { x, y: hill(x, z), z, turn: rand() * 6, tilt: (rand() - 0.5) * 0.16, scale: [1, 0.7 + rand() * 0.8, 1], color: new THREE.Color().setHSL(0.07, 0.3, 0.45 + rand() * 0.25) };
+});
+const wood = air(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 }));
+const post = (sides, open) => new THREE.CylinderGeometry(0.12, 0.16, 2.4, sides, 1, open).translate(0, 1.2, 0);
+scene.add(copies(post(9, false), wood, places.filter((p) => p.z > -30)));
+scene.add(copies(post(4, true), wood, places.filter((p) => p.z <= -30), { cast: false })); // too far to see its sides, or its shadow
+
+const light = sun(scene, { from: [5, 3, 4], target: [0, 0, -8], box: [34, 7, 26], color: '#fff1d6', intensity: 3.4 });
+await stage.warm();
+engine.onFrame(({ page }) => {
+  camera.position.set(lerp(-3, 5, page), lerp(3.4, 4.6, page), 11);
+  camera.lookAt(0, 0.6, -10);
+  light.aim({ from: [lerp(6, -5, page), lerp(2.2, 5, page), 4] });
+  uniforms.uMist.value = range(page, 0.15, 0.5) * (1 - range(page, 0.6, 0.8));
+  uniforms.uLevel.value = lerp(-3, 0.5, range(page, 0.6, 1));
+  stage.render();
+});
+</script>
+</body>
+</html>

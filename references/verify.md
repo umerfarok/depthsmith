@@ -10,20 +10,23 @@ Lighthouse scores. Never estimate them. If something was not checked, say so.
 ## Shoot
 
 ```bash
-node <skill>/scripts/serve.mjs .depthsmith --port 4477
+node <skill>/scripts/serve.mjs .depthsmith --port 4477   # the project's root instead, when the example uses the project's own files
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --at 0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1 --audit --content --sheet --out .depthsmith/after
-node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1280 --height 720 --at '#chapter:0.05,#chapter:0.3,#chapter:0.5,#chapter:0.7,#chapter:0.95' --sheet
-node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 375 --height 667 --at '0,#chapter:0.5' --sheet
+node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1280 --height 720 --at '#chapter:0.05,#chapter:0.3,#chapter:0.5,#chapter:0.7,#chapter:0.95' --sheet --legible
+node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 375 --height 667 --at '0,#chapter:0.5' --sheet --legible
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --reduced-motion --at 0,0.5,1 --sheet
 node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .depthsmith/after/content-w1440.json
 ```
 
 - `#chapter:0.5` is halfway through the pinned section with id `chapter`.
+- Shoot the joins too, not only the chapters: plain fractions between two of them (`--at 0.22,0.24,0.26`). That is where a
+  camera flies through a wall and words cross the wrong ground.
 - Pick each section's stop with its heading in view. A heading cut by the top edge of a shot reads as a
   layout fault to a reviewer.
 - Look at the sheets; open a full shot only to inspect a problem. A sheet is `sheet.jpg`, with `-rm` for reduced motion and
   `-no3d` without WebGL. `sheet.mjs` puts pictures from different pages on one.
-- `shoot.mjs` lists console errors, exceptions and failed requests, and exits with 3 if there are any.
+- `shoot.mjs` lists console errors and warnings, exceptions and failed requests, and exits with 3 if there are any. A shader's
+  faults arrive as warnings.
 - If a page eases its progress toward the scroll position, raise `--settle` until two runs of the same
   stop give the same picture.
 - With a browser tool, walk the same stops there instead.
@@ -83,6 +86,8 @@ node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/kit.html --widths 1440,375 
   only the crop and the story's data differ.
 - Compare the `--styles` lines value by value. A different font, size, weight, radius, padding, height or colour
   is a bug in the kit: fix it in `kit.css`, where every vignette takes it from.
+- Only a part of the source (a stylesheet, one component)? Match what it states, and mark each value you had to infer in
+  `kit.css`, so the user can correct it.
 - A screen behind a sign-in: use the user's own signed-in browser if your browser tool runs in it, or the
   screenshots the user gave (`research.md`). Never sign in with credentials yourself.
 - At 375, compare each frame with the product's own phone layout.
@@ -129,10 +134,10 @@ phone even when the frame times here look fine. Where the browser has no GPU the
 nothing.
 
 **Contrast.** Run `scripts/contrast.mjs --css .depthsmith/palette.css` for the palette roles, and sample the rendered objects
-(`palette.md`). For text over the canvas, shoot the same stop with the words hidden
-(`--eval 'document.querySelector("#chapter h2").style.visibility = "hidden"'`) and sample the box they stood in: the
-darkest part of it against dark words, the lightest part against light ones. A darker set behind muted text often needs the
-text in ink.
+(`palette.md`). For words over the canvas or a photograph, `shoot.mjs --legible` measures every line at every stop against
+what is really behind it, and names the ones under 4.5 (3 when large). Give it the joins as well as the chapters. The cure,
+in this order: move the object or the words, put the text in ink, darken or lighten that part of the scene. A plate behind
+the words is the last one.
 
 ## SEO
 

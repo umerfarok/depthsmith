@@ -166,7 +166,7 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 | `scripts/palettes.mjs` | Turns your brand colour, and colours from your product's world, into complete palettes that pass every contrast rule |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, how far apart the action and object colours are, and whether the page's colours are your product's own or clearly different |
 | `scripts/check-skill.mjs` | For work on the skill itself: checks its frontmatter, the files it names and its syntax |
-| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`), a whole page (`burr/`), and first-screen studies, with their concepts, for fictional products. They show the mechanics; the level of finish comes from the bar each run sets (`references/craft.md`) |
+| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`), a whole page (`burr/`), and first-screen studies, with their concepts, for fictional products. They show the mechanics; the level of finish comes from the bar each run sets (`references/craft.md`) |
 
 ## Requirements
 

@@ -129,7 +129,7 @@ export function buildKnife(theme, { L, nu: full, edgeY, spineY } = CHEF, { fine 
   const grain = woodGrain();
   const wood = new THREE.MeshPhysicalMaterial({ roughness: 0.42, map: grain, bumpMap: grain, bumpScale: 0.4, clearcoat: 0.55, clearcoatRoughness: 0.28 });
   tint(theme, wood, 'ground', 'paper', 0.2);
-  const scales = new THREE.Mesh(mergeGeometries([front.toNonIndexed(), back.toNonIndexed()].map((g) => { g.clearGroups(); return g; })), wood);
+  const scales = new THREE.Mesh(mergeGeometries([front, back].map((g) => { g.clearGroups(); return g; })), wood);
   const tang = new THREE.Mesh(new THREE.ExtrudeGeometry(outline(0.003), { depth: 0.024, bevelEnabled: false, curveSegments: fine ? 18 : 10 }).translate(0, 0, -0.012), steel);
   const rivet = new THREE.CylinderGeometry(0.036, 0.036, 0.256, fine ? 32 : 14).rotateX(Math.PI / 2);
   const rivets = new THREE.Mesh(mergeGeometries([[-0.36, 0.3], [-0.68, 0.32], [-1.0, 0.31]].map(([x, y]) => rivet.clone().translate(x, y, 0))), edgeSteel);

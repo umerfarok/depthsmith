@@ -226,7 +226,8 @@ Show the three concepts as rendered first screens before building any of them:
    `.depthsmith/study-a.html` (then `b`, `c`) and build its first screen only, for real: the hero's words,
    written for its bet (`copy.md`); the object in its world under its light; the composition, in the chosen palette
    (`palette.css`) and type, at 1440 and at 375. Every colour in the scene is bound to its role with `theme.js`, never
-   typed as a hex, so the board can show the study in any palette. Leave out the other sections, the signatures and the vignettes. A study is a
+   typed as a hex, so the board can show the study in any palette. Matter that is no role (timber, sand, steel, stone) is a
+   mix of two of them, made with `theme.js`: it stays in the family, and follows the palette. Leave out the other sections, the signatures and the vignettes. A study is a
    direction, not a page: about 250 lines, made from the blocks. The three do not depend on each other: build them at
    the same time if you have subagents, each given `brief.md`, `brand.md` and its own concept.
 2. Shoot each one (`shoot.mjs <study> --widths 1440,375 --sheet`) and fix what reads wrong. Copy

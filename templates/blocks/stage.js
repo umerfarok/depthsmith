@@ -21,6 +21,10 @@ const texturesOf = (o) => {
 // createStage(container, options)
 //   adaptive: when frames run long for about a second, step the pixel ratio down by 0.25, never below minDpr
 //     and never back up. A phone that cannot hold its frames at 2x usually can at 1.5x.
+//   far: how far the camera sees. A room needs 100, a harbour or a valley 500 or more; the near plane follows, so depth stays
+//     fine enough that distant surfaces do not flicker into each other.
+//   shadows: turns shadow maps on, and lets the stage's key light cast one. A set with its own sun or lamps takes
+//     keyLight: 0 and casts from those.
 //   toneMapping: Neutral keeps a brand colour the colour it is. ACES and AgX give a filmic roll-off and pull saturated
 //     colours toward grey: choose them for a photographic scene, never for a brand mark.
 //   environment: true for a plain bright room, a function (renderer) => texture for a designed one (studio.js, or an
@@ -41,6 +45,7 @@ const texturesOf = (o) => {
 export function createStage(container, {
   fov = 32,
   distance = 6,
+  far = 100,
   maxDpr = 2,
   minDpr = 1,
   adaptive = true,
@@ -69,7 +74,7 @@ export function createStage(container, {
   container.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(fov, 1, far / 1000, far);
   camera.position.set(0, 0, distance);
 
   const room = () => {
@@ -101,7 +106,6 @@ export function createStage(container, {
     }
     scene.add(key);
   }
-  if (shadows && !key) throw new Error('createStage: shadows need the key light');
 
   const size = { width: 1, height: 1 };
   const fit = (view) => {

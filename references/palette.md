@@ -19,7 +19,7 @@ The variable is the CSS custom property in the example and the flag `scripts/con
 | Light text | `--light` | Text on the dark ground | 7:1 or more on `--ground` |
 | Muted | `--muted` | Secondary text on light | 4.5:1 or more on `--paper` |
 | Muted dark | `--muted-dark` | Secondary text on dark | 4.5:1 or more on `--ground` |
-| Action | `--action` | Buttons, links, the active state of a signature interaction, highlights | One colour, visible on its ground, used by nothing else: not the ink, not a label or a plate. A button in the ink colour reads as one more label |
+| Action | `--action` | Whatever can be pressed, and the state it is in: buttons, links, a control that is on | One colour, visible on its ground, used by nothing that cannot be pressed: not the ink, not a label or a plate. A button in the ink colour reads as one more label |
 | Action label | `--action-ink` | Text on an action-coloured button | 4.5:1 or more on `--action` |
 | Object | `--object` | The 3D objects' main colour, icons, UI accents | If objects meet dark letters, light enough for 7:1 against them; held apart from the action colour (60 degrees of hue, or 30 and a clear difference in lightness) |
 

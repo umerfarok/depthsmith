@@ -115,6 +115,9 @@ people's sites need three switches:
 - A sheet that shows a loader, or a `stuck` problem, is not a shot of the site: run it again with a longer `--wait` (12000
   is enough for the heaviest).
 
+A site that answers with a robot check is left alone: take the next one, or ask the user for a screenshot. Never try to
+pass the check.
+
 Widen the set until it holds at least six
 sites of three different characters: the identity board's reference routes come from it (`identity.md`).
 
@@ -137,7 +140,7 @@ Fill `templates/brief.md` as `.depthsmith/brief.md`. The concept step leans on t
 The search terms (five to ten phrases a customer would type) feed the headings and metadata (`seo.md`).
 
 Then start `.depthsmith/state.md` from `templates/state.md`, with every decision and rule the user has given so
-far (SKILL.md, "Spend tokens on the page").
+far (SKILL.md, "Spend time and tokens on the page, not the process").
 
 ## 6. Check before moving on
 

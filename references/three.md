@@ -132,6 +132,25 @@ A built place (a hall, a shop, a workshop) on a light page ground:
   (`roundedBox`, radius about 0.035) so their edges take highlights.
 - **Haze** sets in at the depth of the set's back wall from the chapter cameras, not only at the horizon.
 
+## A place outdoors (`outdoors.js`)
+
+A harbour, a field, a street, a slope. `examples/outdoors.html` is its test bench. Start the stage with `keyLight: 0`,
+`shadows: true` and `far` at 300 to 500.
+
+- **One sun.** `sun(scene, { from, target, box })` lights the place, and fits its shadow to the part near the camera. Move
+  it with `aim()` when the hour or the camera changes. A low sun gives long shadows and shape; a high one flattens.
+- **A crowd in one call.** `copies(geometry, material, places)` draws hundreds of posts, trees or houses at once. Turn,
+  scale and tone each a little. The far ones take a simpler geometry and cast nothing.
+- **One weather on every material.** `weather({ uniforms, body })` returns a function that wraps each material: mist in a
+  valley, water that tints what is under it, snow on what faces up. Wrap them all, or one thing stands in different air. The
+  far end of the place dissolves into the colour of the sky, which is the page's ground.
+- **Water** is three things: a level in the weather (what is under it takes its colour, more with depth), a surface that
+  reflects the sky at a flat angle and shows the bottom at a steep one, and a broken line of light where it meets things.
+- **Move a horizon with the lens, not the camera.** Tilting the camera to make room for words bends every upright. Shift
+  the picture with `camera.setViewOffset()` instead (below): masts, walls and trunks stay upright.
+- Freeze the shadows while nothing moves: `renderer.shadowMap.autoUpdate = false`, and `needsUpdate = true` on the frames
+  that change.
+
 ## Models and real assets
 
 - Load a GLB with `GLTFLoader`, compressed with Draco or meshopt, at about 500 KB or less each. Its textures
