@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createStage } from '../../templates/blocks/stage.js';
 import { createPost } from '../../templates/blocks/post.js';
+import { openStudio } from '../../templates/blocks/studio.js';
 import { range, slices } from '../../templates/blocks/engine.js';
 import { createHero } from './hero.js';
 import { createStep, createBench, createTest } from './scenes.js';
@@ -13,6 +14,7 @@ export async function createScene({ container, theme, words, lane, sections }) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // Built in short steps, so the page answers a tap while the scene is made.
   const breathe = slices();
+  await openStudio(renderer);
   const hero = await createHero({ renderer, theme, words, lane, breathe });
   const step = await createStep({ renderer, theme, breathe });
   const bench = await createBench({ renderer, theme, breathe });

@@ -5,7 +5,7 @@ import { range, lerp, ease } from '../../templates/blocks/engine.js';
 import { studioEnvironment } from '../../templates/blocks/studio.js';
 import { noiseTexture } from '../../templates/blocks/world.js';
 import { mergeStatic } from '../../templates/blocks/shapes.js';
-import { buildKnife, buildSheet, buildStone, buildStrop, buildBox, buildDoorstep, printSheet, paperBump, box as roundBox, tint, hexMix, STONES } from './props.js';
+import { buildKnife, buildSheet, buildStone, buildStrop, buildBox, buildDoorstep, printSheet, paperMaterial, box as roundBox, tint, hexMix, STONES } from './props.js';
 import { CODE } from './data.js';
 
 const spot = (color, power, angle, at, to, map = 2048) => {
@@ -165,6 +165,7 @@ export async function createTest({ renderer, theme, breathe }) {
   };
   const TEXT = 'Every knife is ground on three water stones, 400, 1000 and 6000 grit, then stropped on leather. Then it is tried on a sheet of newspaper, one like this, held up by its top edge. It has to go through with no push. We take a photo of that cut and send it to you with your knives. Most kitchen knives are blunt at about 25 degrees a side. We set them back to 15.';
   let sheet = null, scraps = [];
+  const news = paperMaterial(0.5);
   const mat = { wall: new THREE.MeshStandardMaterial({ roughness: 0.96, bumpMap: noiseTexture({ size: 1024, scale: 60, contrast: 0.6, seed: 61 }), bumpScale: 1.4 }), wire: new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.7 }), clip: new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.7 }) };
   tint(theme, mat.wall, 'object', 'light', 0.05); tint(theme, mat.wire, 'ground', 'object', 0.25); tint(theme, mat.clip, 'ground', 'paper', 0.08);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(34, 18), mat.wall); wall.position.z = -2.3; wall.receiveShadow = true; scene.add(wall);
@@ -188,9 +189,10 @@ export async function createTest({ renderer, theme, breathe }) {
   await breathe();
   theme.onChange(() => {
     const paper = theme.get('paper');
-    for (const s of [sheet, ...scraps]) if (s) { turn.remove(s.group); s.halves.forEach((h) => h.mesh.geometry.dispose()); s.material.map.dispose(); s.material.dispose(); }
+    for (const s of [sheet, ...scraps]) if (s) { turn.remove(s.group); s.halves.forEach((h) => h.mesh.geometry.dispose()); }
     const texture = printSheet(1500, Math.round((1500 * W) / H), { paper, ink: theme.get('ink'), print: (g, w, h) => columns(g, h, w, TEXT) });
-    const make = () => { const s = buildSheet({ width: H, height: W, texture, bump: paperBump(), nx: 64, ny: 20 }); s.group.rotation.z = -Math.PI / 2; s.material.envMapIntensity = 0.5; turn.add(s.group); return s; };
+    news.map?.dispose(); news.map = texture;
+    const make = () => { const s = buildSheet({ width: H, height: W, material: news, nx: 64, ny: 20 }); s.group.rotation.z = -Math.PI / 2; turn.add(s.group); return s; };
     sheet = make();
     // last week's tests, still on the line, each with its cut
     scraps = [[4.1, 0.6]].map(([x, tip]) => { const s = make(); s.group.position.x = x; s.cut({ tip, spread: 0.55, curl: 1.1 }); return s; });

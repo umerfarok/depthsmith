@@ -5,7 +5,7 @@
 // Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5] [--out dir]
 //                       [--wait 2500] [--settle 700] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet]
 //                       [--clip selector] [--styles selector]... [--no-3d] [--software]
-//                       [--wheel px] [--clean] [--eval code] [--legible]
+//                       [--wheel px] [--clean] [--eval code] [--legible] [--walk]
 //   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
 //                     bottom at the viewport bottom for 1 (the engine's default chapter).
@@ -46,6 +46,9 @@
 //   --legible         measures the contrast of every line of words at every stop against what is really behind it: a scene, a
 //                     photograph, a gradient. contrast.mjs knows the palette's pairs; this knows the page. A line under
 //                     WCAG AA (4.5, or 3 when large) is a problem. Words a script is fading in or out are left out
+//   --walk            goes down the whole page a fifth of a screen at a time and writes walk-w<width>.jpg: its rhythm on one
+//                     picture, 40 frames at most. A stretch of half a screen or more with nothing on it, or of a screen and
+//                     a half where nothing changes, is a problem. With no --at, nothing else is shot
 //   --software        draws on the processor instead of the GPU: slower, and the same on every machine
 //   CHROME_PATH picks a browser.
 // Console errors, uncaught exceptions, failed requests and, on a local page, console warnings (a shader's faults arrive as
@@ -64,7 +67,7 @@ const url = args.find((a) => /^(https?|file):/.test(a));
 if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]... [--no-3d] [--legible]'); process.exit(1); }
 const widths = flag('widths', '1440,375').split(',').map(Number);
 // A stop is a page fraction ("0.5") or progress through a chapter ("#how:0.5").
-const stops = flag('at', '0').split(',').map((token) => {
+const stops = (flag('at') ?? (args.includes('--walk') ? '' : '0')).split(',').filter(Boolean).map((token) => {
   const chapter = token.match(/^#([\w-]+):([\d.]+)$/);
   if (chapter) return { label: `${chapter[1]}-${String(Math.round(chapter[2] * 100)).padStart(3, '0')}`, id: chapter[1], p: Number(chapter[2]) };
   const p = Number(token);
@@ -88,6 +91,7 @@ const wheel = Number(flag('wheel', 0));
 const clean = args.includes('--clean');
 const evalCode = flag('eval');
 const legible = args.includes('--legible');
+const walk = args.includes('--walk');
 if (wheel && stops.some((s) => s.id)) { console.error('--wheel turns the wheel by page fractions; give --at numbers, not #id stops.'); process.exit(1); }
 const clipSelector = flag('clip');
 const styleSelectors = args.flatMap((a, i) => (a === '--styles' ? [args[i + 1]] : []));
@@ -171,10 +175,14 @@ const wordsOn = `(() => {
   const seen = new Map();
   const opacity = (e) => { if (!e) return 1; if (!seen.has(e)) seen.set(e, getComputedStyle(e).opacity * opacity(e.parentElement)); return seen.get(e); };
   const fading = (e) => !!e && ((e.style?.opacity !== '' && e.style.opacity > 0 && e.style.opacity < 1) || fading(e.parentElement));
-  // A bar that stays on the screen covers the words scrolling under it: a line counts only where nothing opaque is over it.
+  // A line counts only where nothing opaque is over it. A bar that stays on the screen counts as opaque if it paints anything,
+  // a fade included: the words under it are on their way out.
+  const paints = (e, part) => { const s = getComputedStyle(e, part); return (!part || s.content !== 'none') && (s.backgroundImage !== 'none' || rgba(s.backgroundColor)[3] > 127 || s.backdropFilter !== 'none'); };
+  const bar = (e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position) && e.offsetHeight < innerHeight / 4 && [null, '::before', '::after'].some((part) => paints(e, part));
   const covered = (e, x, y) => {
     for (const over of document.elementsFromPoint(x, y)) {
       if (over.contains(e) || e.contains(over)) return false;
+      if (bar(over)) return true;
       if (rgba(getComputedStyle(over).backgroundColor)[3] > 127) return true;
     }
     return false;
@@ -248,6 +256,36 @@ const thumb = (png) => `(async () => {
   return Array.from({ length: 640 }, (_, i) => Math.round((d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3));
 })()`;
 const same = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length < 1.5;
+
+// --walk: the page in steps of a fifth of a screen. A frame is empty when no two neighbouring parts of it differ (a plain
+// ground, a gradient, a vignette), below the 80px a header takes; it stands still when no part of it changed.
+const strips = [];
+const nothingOn = (t) => t.every((v, i) => i < 64 || ((i % 32 === 31 || Math.abs(v - t[i + 1]) < 6) && (i + 32 >= t.length || Math.abs(v - t[i + 32]) < 6)));
+const unchanged = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 6);
+const walkDown = async (w, h) => {
+  await evaluate(typeReady);
+  const screens = await evaluate('document.documentElement.scrollHeight / innerHeight') - 1;
+  const steps = Math.max(1, Math.ceil(screens * 5)), every = Math.ceil(steps / 39), cells = [], frames = [];
+  for (let i = 0; i <= steps; i++) {
+    const y = await evaluate(`(async () => { scrollTo({ top: ${i / steps} * (document.documentElement.scrollHeight - innerHeight), behavior: 'instant' }); await new Promise((r) => setTimeout(r, 120)); return scrollY; })()`);
+    const { data } = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80, clip: { x: 0, y, width: w, height: h, scale: (w < 768 ? 110 : 226) / w } });
+    const at = `p${(i / steps).toFixed(3)}`;
+    frames.push({ at, t: await evaluate(thumb(data)), section: await evaluate(`[...document.querySelectorAll('section[id], main > [id]')].find((e) => { const b = e.getBoundingClientRect(); return b.top <= innerHeight / 2 && b.bottom > innerHeight / 2; })?.id ?? ''`) });
+    if (i % every === 0 || i === steps) cells.push({ w, name: at, src: `data:image/jpeg;base64,${data}` });
+  }
+  const stretches = (test, least, what) => {
+    for (let from = 0; from < frames.length;) {
+      let to = from;
+      while (to < frames.length && test(frames[to], frames[from])) to++;
+      const long = (to - from - 1) * screens / steps;
+      if (long >= least) report('pace', `${what} for ${long.toFixed(1)} screens, from ${frames[from].at} to ${frames[to - 1].at}${frames[from].section ? ` in #${frames[from].section}` : ''}`);
+      from = Math.max(to, from + 1);
+    }
+  };
+  stretches((f) => nothingOn(f.t), 0.5, 'nothing is on the screen');
+  stretches((f, first) => !nothingOn(first.t) && unchanged(f.t, first.t), 1.5, 'scrolling changes nothing');
+  strips.push({ w, cells });
+};
 
 // The visible part of the first matching element that is on screen, in page coordinates for the screenshot clip.
 const clipBox = (selector) => `(() => {
@@ -386,6 +424,7 @@ try {
     if (!wheel && stops.some((s) => s.p > 0) && await evaluate('document.documentElement.scrollHeight - innerHeight < 2')) {
       report('stuck', 'the document does not scroll: the page is still loading (raise --wait), or it scrolls by its own script (--wheel 12000)');
     }
+    if (walk) await walkDown(w, h);
     const seen = [];
     const lateType = new Set();
     for (const stop of stops) {
@@ -426,8 +465,13 @@ try {
       report('stuck', `all ${seen.length} shots show the same picture. The page is still loading (raise --wait), or it scrolls by its own script (--wheel 12000)`);
     }
   }
+  if (sheet || walk) await open('about:blank');
+  for (const strip of strips) {
+    const file = join(out, `walk-w${strip.w}${variant}.jpg`);
+    writeFileSync(file, Buffer.from((await evaluate(compose(strip.cells, url))).split(',')[1], 'base64'));
+    console.log(file);
+  }
   if (sheet) {
-    await open('about:blank');
     const title = `${url}${reducedMotion ? ' (reduced motion)' : ''}${no3d ? ' (no WebGL)' : ''}`;
     const jpeg = await evaluate(compose(sheetCells, title));
     const file = join(out, `sheet${variant}.jpg`);

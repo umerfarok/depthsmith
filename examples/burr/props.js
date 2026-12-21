@@ -109,9 +109,9 @@ export function buildKnife(theme, { L, nu: full, edgeY, spineY } = CHEF, { fine 
   heel.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(10).fill(0), 2));
   heel.setIndex([0, 1, 4, 1, 2, 4, 2, 3, 4]); heel.computeVertexNormals();
   const lines = grindLines();
-  const steel = new THREE.MeshPhysicalMaterial({ metalness: 1, roughness: 0.42, roughnessMap: lines, bumpMap: lines, bumpScale: 0.25, side: THREE.DoubleSide, envMapIntensity: 1.15 });
+  const steel = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.42, roughnessMap: lines, bumpMap: lines, bumpScale: 0.25, side: THREE.DoubleSide, envMapIntensity: 1.15 });
   tint(theme, steel, 'object', 'light', 0.55);
-  const edgeSteel = new THREE.MeshPhysicalMaterial({ metalness: 1, roughness: 0.16, side: THREE.DoubleSide, envMapIntensity: 1.5 });
+  const edgeSteel = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.16, side: THREE.DoubleSide, envMapIntensity: 1.5 });
   tint(theme, edgeSteel, 'object', 'light', 0.9);
   const blade = new THREE.Mesh(mergeGeometries([face, flip(face), spine, heel]), steel);
   const edge = new THREE.Mesh(mergeGeometries([bevel, flip(bevel)]), edgeSteel);
@@ -142,9 +142,10 @@ export function buildKnife(theme, { L, nu: full, edgeY, spineY } = CHEF, { fine 
 
 // ---------- a sheet of newsprint that a tip can cut along a horizontal line ----------
 // draw(g, w, h) prints it. cut(tip, spread, drop): tip is the cut's end in x; spread opens it; drop lets the halves go.
-export function buildSheet({ width, height, cutY = 0, texture, bump, nx = 80, ny = 22, roughness = 0.94 }) {
+// The material is the caller's, and outlives the sheet: a page that lays out again prints a new texture, not a new shader.
+export const paperMaterial = (envMapIntensity) => new THREE.MeshStandardMaterial({ bumpMap: paperBump(), bumpScale: 1.1, roughness: 0.94, side: THREE.DoubleSide, envMapIntensity });
+export function buildSheet({ width, height, cutY = 0, material, nx = 80, ny = 22 }) {
   const group = new THREE.Group();
-  const material = new THREE.MeshStandardMaterial({ map: texture, bumpMap: bump, bumpScale: 1.1, roughness, side: THREE.DoubleSide });
   const halves = [1, -1].map((sign) => {
     const D = sign > 0 ? height / 2 - cutY : cutY + height / 2;
     const pos = [], uv = [], rest = [], idx = [];
@@ -274,7 +275,7 @@ export function buildStone(theme, rubber, { grit, a, b, t, grain, wet = 0.6 }) {
 export function buildStrop(theme) {
   const group = new THREE.Group();
   const grain = woodGrain().clone(); grain.repeat.set(0.45, 1.6);
-  const wood = new THREE.MeshPhysicalMaterial({ roughness: 0.6, map: grain, bumpMap: grain, bumpScale: 0.4 });
+  const wood = new THREE.MeshStandardMaterial({ roughness: 0.6, map: grain, bumpMap: grain, bumpScale: 0.4 });
   tint(theme, wood, 'ground', 'paper', 0.42);
   const pebble = noiseTexture({ size: 512, scale: 7, contrast: 0.9, seed: 77 }); pebble.repeat.set(1.7, 1.7);
   const leather = new THREE.MeshPhysicalMaterial({ roughness: 0.62, bumpMap: pebble, bumpScale: 0.6, sheen: 0.5, sheenRoughness: 0.5 });
@@ -357,7 +358,7 @@ export function buildDoorstep(theme) {
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), brick); wall.position.set(0, 7, -2.6);
   const paint = new THREE.MeshPhysicalMaterial({ roughness: 0.34, clearcoat: 0.8, clearcoatRoughness: 0.2 }); tint(theme, paint, 'object', 'ground', 0.22);
   const frame = new THREE.MeshStandardMaterial({ roughness: 0.55 }); tint(theme, frame, 'light', 'object', 0.3);
-  const steel = new THREE.MeshPhysicalMaterial({ metalness: 1, roughness: 0.3 }); tint(theme, steel, 'light', 'object', 0.3);
+  const steel = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.3 }); tint(theme, steel, 'light', 'object', 0.3);
   const slab = noiseTexture({ size: 512, scale: 44, contrast: 0.6, seed: 51 }); slab.repeat.set(0.35, 0.35);
   const stone = new THREE.MeshPhysicalMaterial({ roughness: 0.62, bumpMap: slab, bumpScale: 0.55, clearcoat: 0.45, clearcoatRoughness: 0.35 }); tint(theme, stone, 'object', 'ground', 0.4);
   const add = (w, h, d, x, y, z, m, r = 0.05) => { const k = new THREE.Mesh(box(w, h, d, r, 1), m); k.position.set(x, y, z); k.castShadow = k.receiveShadow = true; group.add(k); return k; };

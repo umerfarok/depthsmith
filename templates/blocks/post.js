@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { compileInto } from './studio.js';
 
 // A hash without sin(), which loses precision at screen-sized coordinates and shows as a pattern.
 const hash = `float hash(vec2 p) {
@@ -57,6 +58,7 @@ function overlaid(stage, grain, vignette) {
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   quad.frustumCulled = false;
   const over = new THREE.Scene().add(quad), still = new THREE.Camera();
+  stage.onWarm(() => renderer.compileAsync(over, still));
   return {
     frame(seed) {
       stage.draw();
@@ -96,7 +98,7 @@ function composed(stage, grain, vignette, { strength = 0.5, radius = 0.4, thresh
   composer.addPass(new OutputPass());
 
   let w = 0, h = 0, dpr = 0;
-  return {
+  const pass = {
     frame(seed) {
       // The stage can lower its pixel ratio while the size stays (stage.js, adaptive).
       if (size.width !== w || size.height !== h || renderer.getPixelRatio() !== dpr) {
@@ -105,8 +107,18 @@ function composed(stage, grain, vignette, { strength = 0.5, radius = 0.4, thresh
         composer.setSize(w, h);
       }
       finish.uniforms.seed.value = seed;
+      stage.light();
       composer.render();
     },
     dispose() { bloomPass.dispose(); composer.dispose(); target.dispose(); },
   };
+  // Once with every pass, into one pixel.
+  stage.onWarm(async () => {
+    await compileInto(renderer, scene, camera);
+    renderer.setScissor(0, 0, 1, 1);
+    renderer.setScissorTest(true);
+    pass.frame(0);
+    renderer.setScissorTest(false);
+  });
+  return pass;
 }

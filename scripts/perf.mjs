@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // depthsmith performance check: what the page costs a visitor, measured on a throttled phone profile and on a desktop.
-// Needs Node 22+ and Chrome, Edge or Chromium. Installs nothing. About 40 seconds a profile.
+// Needs Node 22+ and Chrome, Edge or Chromium. Installs nothing. About 50 seconds a profile.
 //
 // Usage: node perf.mjs <url> [--profiles phone,desktop] [--out .depthsmith/perf] [--no-controls]
 //
 //   phone    375 by 812 at 2x, the processor slowed 4 times, a slow 4G line (1.6 Mbit/s, 150 ms)
 //   desktop  1440 by 900 at 1x, full speed, a 10 Mbit/s line
 //
-// For each profile, with an empty cache:
+// Each profile is a first visit to this page in a browser that has seen other pages. The cache is empty, and every shader is
+// changed by one random constant, or the graphics driver would hand back what it compiled the last time and hide what a new
+// visitor waits for. The page is scrolled through once before that, unmeasured: a blank browser profile has never painted a
+// gradient or a fade, and would count its own first ones as the page's.
 //   load      first and largest paint, time the main thread was blocked (every task's part over 50 ms), layout shift,
 //             bytes by kind, the largest files, and when the scene first shows on the page
 //   scroll    the page scrolled top to bottom twice at a brisk pace: frame times of the second pass, the worst frame of the
@@ -15,13 +18,16 @@
 //   controls  every button, tab, switch, slider and summary is clicked, and the slowest answer reported. On a local host
 //             only, since a click on somebody's live site does something. Links and form submits are never clicked
 //   rest      after ten seconds without input, whether the scene still redraws: a phone in a pocket pays for that
+//   shaders   how many the scene compiles, any compiled twice, and any the first scroll still had to compile
 //   memory    WebGL textures and buffers still growing on a third pass, taken when the second one grew: a section that loads
 //             late grows once, a leak every time
 // The processor is slowed, the graphics chip is not: hold draw calls, triangles and canvas pixels to the budget as well as
-// the frame times. The budgets below are explained in references/verify.md.
+// the frame times. The budgets below are explained in references/verify.md. A busy computer makes every time too long and no
+// count wrong, so the script measures how busy it is and says so.
 //
 // Prints one line per measure, problems first, and writes perf.json. Exits 3 if a budget is missed.
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { launch, sleep } from './chrome.mjs';
 
@@ -45,7 +51,7 @@ for (const n of names) if (!PROFILES[n]) { console.error(`--profiles: "${n}" is 
 
 // Runs in the page before its own scripts: watches the browser's own timings, and counts what WebGL is asked to do.
 const watch = () => {
-  const d = window.__perf = { fcp: 0, lcp: 0, lcpOf: '', shift: 0, tasks: [], answers: [], draws: 0, triangles: 0, contexts: 0, textures: 0, buffers: 0, gpu: '', sceneAt: 0 };
+  const d = window.__perf = { fcp: 0, lcp: 0, lcpOf: '', shift: 0, tasks: [], answers: [], draws: 0, triangles: 0, contexts: 0, shaders: 0, again: 0, textures: 0, buffers: 0, gpu: '', sceneAt: 0 };
   const see = (type, fn, extra) => new PerformanceObserver((l) => l.getEntries().forEach(fn)).observe({ type, buffered: true, ...extra });
   see('paint', (e) => { if (e.name === 'first-contentful-paint') d.fcp = e.startTime; });
   see('largest-contentful-paint', (e) => { d.lcp = e.startTime; d.lcpOf = e.element ? `${e.element.tagName.toLowerCase()} "${(e.element.innerText || e.element.currentSrc || '').trim().slice(0, 40)}"` : ''; });
@@ -53,6 +59,25 @@ const watch = () => {
   see('longtask', (e) => d.tasks.push([e.startTime, e.duration]));
   see('event', (e) => { if (e.interactionId) d.answers.push(e.duration); }, { durationThreshold: 16 });
   const gl = WebGL2RenderingContext.prototype;
+  const { shaderSource, attachShader, linkProgram } = gl;
+  const texts = new WeakMap(), halves = new WeakMap(), made = new WeakMap();
+  gl.shaderSource = function (shader, text) {
+    texts.set(shader, text);
+    const never = `depthsmithNew > ${(1e9 + Math.random() * 1e9).toFixed(0)}.0`;
+    return shaderSource.call(this, shader, text.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, (main) => `uniform highp float depthsmithNew;\n${main} if (${never}) return;`));
+  };
+  gl.attachShader = function (program, shader) {
+    halves.set(program, (halves.get(program) ?? '') + texts.get(shader));
+    return attachShader.call(this, program, shader);
+  };
+  gl.linkProgram = function (program) {
+    if (!made.has(this)) made.set(this, new Set());
+    const known = made.get(this), text = halves.get(program);
+    d.shaders++;
+    if (known.has(text)) d.again++;
+    known.add(text);
+    return linkProgram.call(this, program);
+  };
   // The scene shows with the first draw into the canvas itself: not one into a texture, and not stage.warm()'s single pixel.
   const seen = (c) => {
     if (c.getParameter(c.FRAMEBUFFER_BINDING) || (c.isEnabled(c.SCISSOR_TEST) && c.getParameter(c.SCISSOR_BOX)[2] < 2)) return;
@@ -117,7 +142,12 @@ const scrollPass = `(async () => {
   const q = (p) => sorted.length ? +sorted[Math.floor(p * (sorted.length - 1))].toFixed(1) : 0;
   const worst = times.indexOf(sorted.at(-1));
   return { frames: times.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), worst: q(1), worstAt: place(places[worst] ?? 0), heaviestAt: place(places[Math.max(0, draws.indexOf(Math.max(...draws)) - 1)] ?? 0),
-    contexts: d.contexts, pixels: [...document.querySelectorAll('canvas')].reduce((sum, c) => sum + c.width * c.height, 0), draws: Math.max(0, ...draws), triangles: Math.round(Math.max(0, ...triangles)), textures: d.textures, buffers: d.buffers };
+    contexts: d.contexts, shaders: d.shaders, again: d.again, pixels: [...document.querySelectorAll('canvas')].reduce((sum, c) => sum + c.width * c.height, 0), draws: Math.max(0, ...draws), triangles: Math.round(Math.max(0, ...triangles)), textures: d.textures, buffers: d.buffers };
+})()`;
+
+// The unmeasured visit: once down the page, a twelfth of a screen a frame.
+const quickPass = `(async () => {
+  for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 12) { scrollTo({ top: y, behavior: 'instant' }); await new Promise(requestAnimationFrame); }
 })()`;
 
 const controls = `(() => {
@@ -126,6 +156,15 @@ const controls = `(() => {
   return window.__controls.map((e) => (e.getAttribute('aria-label') || e.innerText || e.labels?.[0]?.innerText || e.type || e.tagName).trim().slice(0, 30));
 })()`;
 
+// How busy the computer is with other work, 0 to 1, over a second in which this script has no browser open.
+const otherWork = async () => {
+  const total = () => cpus().map((c) => c.times).reduce(([idle, all], t) => [idle + t.idle, all + t.user + t.nice + t.sys + t.idle + t.irq], [0, 0]);
+  const [idle, all] = total();
+  await sleep(1000);
+  const [idleNow, allNow] = total();
+  return 1 - (idleNow - idle) / (allNow - all);
+};
+const before = await otherWork();
 const browser = await launch();
 const { send, on, evaluate } = browser;
 const results = {};
@@ -139,10 +178,19 @@ try {
   on('Network.responseReceived', ({ requestId, type, response }) => files.set(requestId, { type, url: response.url, bytes: 0 }));
   on('Network.loadingFinished', ({ requestId, encodedDataLength }) => { if (files.has(requestId)) files.get(requestId).bytes = encodedDataLength; });
 
+  // A scene builds after its modules arrive. Scrolling before it shows would measure the build.
+  const sceneShown = async () => { for (let i = 0; i < 16 && await evaluate('window.__perf.contexts > 0 && !window.__perf.sceneAt'); i++) await sleep(500); };
   for (const name of names) {
     const p = PROFILES[name];
-    files = new Map();
     await send('Emulation.setDeviceMetricsOverride', { width: p.width, height: p.height, deviceScaleFactor: p.dpr, mobile: p.mobile });
+    await send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await browser.open(url, 30000);
+    await sleep(1500);
+    await sceneShown();
+    await evaluate(quickPass);
+    await send('Storage.clearDataForOrigin', { origin: new URL(url).origin, storageTypes: 'all' }); // an intro shown once shows again
+    files = new Map();
     await send('Emulation.setCPUThrottlingRate', { rate: p.cpu });
     await send('Network.emulateNetworkConditions', { offline: false, latency: p.latency, downloadThroughput: (p.mbit * 1e6) / 8, uploadThroughput: (p.mbit * 1e6) / 16 });
     await browser.open(url, 60000);
@@ -153,9 +201,8 @@ try {
       quiet = now === last ? quiet + 1 : 0;
       last = now;
     }
-    // A scene builds after its modules arrive. Scrolling before it shows would measure the build.
-    for (let i = 0; i < 16 && await evaluate('window.__perf.contexts > 0 && !window.__perf.sceneAt'); i++) await sleep(500);
-    const load = await evaluate(`(() => { const d = window.__perf; return { fcp: d.fcp, lcp: d.lcp, lcpOf: d.lcpOf, shift: d.shift, gpu: d.gpu, sceneAt: d.sceneAt,
+    await sceneShown();
+    const load = await evaluate(`(() => { const d = window.__perf; return { fcp: d.fcp, lcp: d.lcp, lcpOf: d.lcpOf, shift: d.shift, gpu: d.gpu, shaders: d.shaders, sceneAt: d.sceneAt,
       blocked: d.tasks.reduce((sum, [, ms]) => sum + Math.max(0, ms - 50), 0), longest: Math.max(0, ...d.tasks.map((t) => t[1])),
     }; })()`);
     const kinds = {};
@@ -198,7 +245,8 @@ try {
       total > b.kb && `${total} KB to load (${b.kb} at most): ${largest.slice(0, 3).join(', ')}`,
       !software && second.p95 > b.p95 && `scrolling: one frame in 20 takes ${second.p95} ms or more (${b.p95} at most)`,
       !software && second.p99 > b.p99 && `scrolling: one frame in 100 takes ${second.p99} ms or more (${b.p99} at most); the longest, ${second.worst} ms, is at ${second.worstAt}`,
-      !software && first.worst > b.stall && `the first scroll stalls for ${first.worst} ms at ${first.worstAt}: something there is compiled, decoded or uploaded on arrival`,
+      !software && first.worst > b.stall && `the first scroll stalls for ${first.worst} ms at ${first.worstAt}: ${first.shaders > load.shaders ? `${first.shaders - load.shaders} shader(s) were still compiled on the way down` : 'no shader is behind it, so a texture is uploaded there or the browser paints something large for the first time'}`,
+      third.again > 0 && `${third.again} of ${third.shaders} shaders compiled twice: the last material that used one was thrown away and made again`,
       second.draws > SCENE.draws && `${second.draws} draw calls in one frame (${SCENE.draws} at most), at ${second.heaviestAt}: merge or instance`,
       second.triangles > SCENE.triangles && `${second.triangles} triangles in one frame (${SCENE.triangles} at most), shadow passes included`,
       third.textures > second.textures && `${third.textures - second.textures} WebGL texture(s) more on every pass down the page: something is made again and never disposed`,
@@ -213,7 +261,7 @@ try {
     for (const x of problems) console.log(`  - ${x}`);
     console.log(`  load      first paint ${Math.round(load.fcp)} ms, largest ${Math.round(load.lcp)} ms, blocked ${Math.round(load.blocked)} ms, shift ${load.shift.toFixed(3)}, ${total} KB (${Object.entries(kinds).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${k.toLowerCase()} ${kb(v)}`).join(', ')})`);
     console.log(`  scroll    p50 ${second.p50}, p95 ${second.p95}, p99 ${second.p99}, worst ${second.worst} ms; first pass worst ${first.worst} ms`);
-    console.log(`  scene     ${third.contexts} context(s), ${second.draws} draw calls, ${second.triangles} triangles, ${(third.pixels / 1e6).toFixed(1)} M canvas pixels${load.sceneAt ? `, on the page after ${Math.round(load.sceneAt)} ms` : ''}`);
+    console.log(`  scene     ${third.contexts} context(s), ${second.draws} draw calls, ${second.triangles} triangles, ${third.shaders} shaders, ${(third.pixels / 1e6).toFixed(1)} M canvas pixels${load.sceneAt ? `, on the page after ${Math.round(load.sceneAt)} ms` : ''}`);
     if (answers) console.log(`  controls  ${answers.length ? `${answers.length} clicked, slowest ${answers[0].ms} ms ("${answers[0].label}")` : 'none found'}`);
     console.log(`  rest      ${resting} draw calls a second after ten seconds still`);
   }
@@ -221,6 +269,8 @@ try {
   await browser.close();
 }
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, 'perf.json'), JSON.stringify({ url, ...results }, null, 2));
+const busy = Math.round(Math.max(before, await otherWork()) * 100);
+if (busy > 30) console.log(`\nThe computer was ${busy}% busy with other work. The times above are longer than a visitor's; bytes, shift, draw calls, triangles, shaders and leaks hold. Measure again when it is quiet.`);
+writeFileSync(join(out, 'perf.json'), JSON.stringify({ url, busy, ...results }, null, 2));
 console.log(`\n${join(out, 'perf.json')}`);
 process.exitCode = failed ? 3 : 0;

@@ -320,9 +320,15 @@ The page sells the thing itself, so the thing must look like itself:
   text, and stalls the page: keep such references in your own object.
 - Draw each texture once. Four knives share one drawing of steel, and noise at 512px looks like noise at 1024px in a
   quarter of the time.
-- Build every object the page will show before the first frame, hidden until its chapter, then
-  `await stage.warm()` behind the poster. It compiles every material and uploads every texture, so no
-  chapter stalls the first time it appears and no control waits on a shader to answer (INP, `verify.md`).
+- Build every object the page will show before the first frame, hidden until its chapter, pose the first frame, then
+  `await stage.warm()` behind the poster, and draw only after it. It compiles the scene as it stands: a colour, a light or
+  a texture first set in the frame loop is another shader, and the page stops for it. Warmed, no chapter stalls the first
+  time it appears and no control waits on a shader to answer (INP, `verify.md`).
+- Every mix of features (a map, a bump, a clearcoat, both sides, fog) is a shader of its own, once for each set of lights,
+  and a first visit compiles them all. `MeshStandardMaterial` unless the surface has a clearcoat, a sheen or transmission;
+  the same lights in every scene where that costs nothing. `perf.mjs` prints the count: 35 is a rich page.
+- A shader lives as long as a material that uses it. Keep a material and change its texture or colour; one thrown away and
+  made again compiles again. A page that makes its own rooms awaits `openStudio()` first (`studio.js`).
 - Fade a light by its intensity, never by `visible` or by adding it late: the number of lights is part of
   every material's shader, so a change recompiles them all mid-scroll.
 - The stage lowers its pixel ratio by steps when frames run long for about a second, and never raises it

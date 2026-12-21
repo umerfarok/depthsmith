@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { range, lerp, ease, clamp } from '../../templates/blocks/engine.js';
 import { studioEnvironment } from '../../templates/blocks/studio.js';
-import { buildKnife, buildSheet, printSheet, paperBump } from './props.js';
+import { buildKnife, buildSheet, printSheet, paperMaterial } from './props.js';
 
 const DIST = 6, FOV = 32;
 const MARGIN = 1.3;                        // the sheet runs off every edge of the screen
@@ -56,6 +56,7 @@ export async function createHero({ renderer, theme, words, lane, breathe }) {
   const knife = buildKnife(theme, undefined, { fine: true });
   await breathe();
   const holder = new THREE.Group(); holder.add(knife); scene.add(holder);
+  const paper = paperMaterial(0.55);
   let sheet = null, view = { w: 1, h: 1, k: 1, phone: false }, laneY = 0, size = 1;
 
   // Print again whenever the words move: a resize, the web font, a new palette.
@@ -66,9 +67,9 @@ export async function createHero({ renderer, theme, words, lane, breathe }) {
     laneY = (h / 2 - (r.top - host.top + r.height / 2)) * view.k;
     const W = w * MARGIN, H = h * MARGIN, scale = Math.min(2560 / Math.max(W, H), 2);
     const texture = printSheet(Math.round(W * scale), Math.round(H * scale), { paper: theme.get('paper'), ink: theme.get('ink'), print: (g) => printWords(g, words, scale, (W - w) / 2, (H - h) / 2) });
-    if (sheet) { scene.remove(sheet.group); sheet.material.map.dispose(); sheet.halves.forEach((x) => x.mesh.geometry.dispose()); sheet.material.dispose(); }
-    sheet = buildSheet({ width: W * view.k, height: H * view.k, cutY: laneY, texture, bump: paperBump() });
-    sheet.material.envMapIntensity = 0.55;
+    if (sheet) { scene.remove(sheet.group); sheet.halves.forEach((x) => x.mesh.geometry.dispose()); }
+    paper.map?.dispose(); paper.map = texture;
+    sheet = buildSheet({ width: W * view.k, height: H * view.k, cutY: laneY, material: paper });
     scene.add(sheet.group);
     // the knife fills the measure on a desktop and runs off the edge on a phone
     size = view.phone ? (w * 1.36 * view.k) / 3.4 : Math.min((w * 0.8 * view.k) / 3.4, (r.height * 0.725 * view.k) / 0.47);

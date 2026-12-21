@@ -24,9 +24,9 @@ visitor then runs the test, lays knives on the price, and cuts out the booking s
 
 ![Burr sample: a pink newspaper page cut open by a knife, a doorstep at night, a sharpening bench and the paper test](docs/burr.jpg)
 
-Its scenes are code, not photographs. With the performance check's findings fixed, the words show in under half a second and the
-scene in under 2 on a desktop, at 71 draw calls and 96,000 triangles in the heaviest frame. On a slowed phone the scene
-shows in about 5, and loading still blocks the page for longer than the budget allows.
+Its scenes are code, not photographs. The heaviest frame is 71 draw calls and 96,000 triangles. On a first visit the words show in a
+quarter of a second on a desktop and never wait for the scene, which follows some four seconds in, once its 35 shaders are
+compiled: later than the skill's own budget of three.
 
 ## Three more products, three more looks
 
@@ -157,7 +157,7 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
 | `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, the audit report, the content inventory, rendered-colour sampling, element clips and computed styles for checking product screens against the real ones, and a run without WebGL. It also shoots other people's sites with their pop-ups hidden, and those that scroll by their own script |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet, to compare them in one look |
-| `scripts/perf.mjs` | A performance check on a throttled phone and a desktop: load, blocked time, when the scene shows, scroll frames, draw calls, how fast controls answer, redraws at rest and memory leaks, each against a budget |
+| `scripts/perf.mjs` | A performance check on a throttled phone and a desktop: load, blocked time, when the scene shows, scroll frames, draw calls, shaders, how fast controls answer, redraws at rest and memory leaks, each against a budget, on a true first visit |
 | `scripts/tokens.mjs` | Your product's theme read from its source: the colours its screens use, ranked, theme variables for every theme, type, radii, shadows, motion, icons and UI primitives |
 | `scripts/outline.mjs` | A map of a long page or module by line, so the agent reads only the part it changes |
 | `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |

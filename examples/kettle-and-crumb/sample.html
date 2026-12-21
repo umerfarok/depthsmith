@@ -361,6 +361,7 @@ function pose({ out, p, time, reduced }) {
   stage.camera.position.set(target.x, target.y - ny * dist * tanH, target.z + dist);
 }
 
+pose({ out: 0, p: 0, time: 0, reduced: engine.reduced }); // warm() compiles the scene as it stands: colours and lights set
 await stage.warm();
 engine.onFrame(({ time, reduced }) => {
   const p = chapter();

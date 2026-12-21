@@ -19,13 +19,38 @@
 // blur:    softness of the edges of the reflections, 0 (hard strips, for chrome and glass) to about 0.04, the most the filter can do.
 import * as THREE from 'three';
 
-// One generator for each renderer: a new one compiles its shaders again, and a page makes several rooms and remakes them with
-// the palette.
-const generators = new WeakMap();
-const generatorOf = (renderer) => {
-  if (!generators.has(renderer)) generators.set(renderer, new THREE.PMREMGenerator(renderer));
-  return generators.get(renderer);
+// One studio for each renderer. A shader lives as long as a material that uses it, so a room built and thrown away each time
+// would compile again for every scene and every palette.
+const studios = new WeakMap();
+const studioOf = (renderer) => {
+  if (!studios.has(renderer)) {
+    const room = new THREE.Scene();
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide }));
+    room.add(shell);
+    studios.set(renderer, { generator: new THREE.PMREMGenerator(renderer), room, shell, boxes: [], sheet: new THREE.PlaneGeometry(1, 1) });
+  }
+  return studios.get(renderer);
 };
+
+// Compiles a scene beside the page, for drawing into a texture: there a material is another shader than on the canvas.
+export async function compileInto(renderer, scene, camera = new THREE.Camera()) {
+  const target = new THREE.WebGLRenderTarget(1, 1);
+  renderer.setRenderTarget(target);
+  const ready = renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(null);
+  await ready;
+  target.dispose();
+}
+
+// A room's shaders, compiled beside the page. The first studioEnvironment() otherwise waits for them, and on a first visit the
+// page stands still for 100 ms longer. stage.warm() does this for its own rooms; await it where the page makes them itself.
+export async function openStudio(renderer) {
+  const { room } = studioOf(renderer);
+  const box = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  room.add(box);
+  await compileInto(renderer, room);
+  room.remove(box);
+}
 
 export function studioEnvironment(renderer, {
   ambient = '#ffffff',
@@ -43,23 +68,23 @@ export function studioEnvironment(renderer, {
     { at: [1.5, 2.5, 9], size: [14, 9], color: key, power: front },
   ],
 } = {}) {
-  const room = new THREE.Scene();
-  const own = [];
-  const lit = (geometry, color, strength, side) => {
-    const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(strength), side });
-    own.push(geometry, material);
-    const mesh = new THREE.Mesh(geometry, material);
-    room.add(mesh);
-    return mesh;
-  };
-  lit(new THREE.SphereGeometry(20, 32, 16), ambient, ambientPower, THREE.BackSide);
-  for (const p of panels) {
-    const mesh = lit(new THREE.PlaneGeometry(...p.size), p.color ?? '#ffffff', (p.power ?? 5) * power, THREE.DoubleSide);
-    mesh.position.set(...p.at);
-    mesh.lookAt(0, 0, 0);
+  const { generator, room, shell, boxes, sheet } = studioOf(renderer);
+  shell.material.color.set(ambient).multiplyScalar(ambientPower);
+  while (boxes.length < panels.length) {
+    const box = new THREE.Mesh(sheet, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    boxes.push(box);
+    room.add(box);
   }
-  const target = generatorOf(renderer).fromScene(room, blur);
-  for (const o of own) o.dispose();
+  boxes.forEach((box, i) => {
+    const p = panels[i];
+    box.visible = !!p;
+    if (!p) return;
+    box.material.color.set(p.color ?? '#ffffff').multiplyScalar((p.power ?? 5) * power);
+    box.scale.set(...p.size, 1);
+    box.position.set(...p.at);
+    box.lookAt(0, 0, 0);
+  });
+  const target = generator.fromScene(room, blur);
   // The texture belongs to a render target, which holds the memory: disposing the one frees the other.
   target.texture.addEventListener('dispose', () => target.dispose());
   return target.texture;

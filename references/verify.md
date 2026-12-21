@@ -113,7 +113,7 @@ reports:
 node <skill>/scripts/perf.mjs <url> --out .depthsmith/perf
 ```
 
-It loads the page on a throttled phone and on a desktop, scrolls it twice, clicks its controls, leaves it alone for ten
+It loads the page as a first visit, with nothing cached and no shader compiled before, on a throttled phone and on a desktop, scrolls it twice, clicks its controls, leaves it alone for ten
 seconds, and prints what misses the budget:
 
 | Measure | Phone | Desktop | When it fails |
@@ -125,13 +125,15 @@ seconds, and prints what misses the budget:
 | One frame in 20, one in 100 | 20 ms, 34 ms | 18 ms, 20 ms | Fewer draw calls, a smaller canvas, no layout reads in the loop (`motion.md`, Budget) |
 | Worst frame of the first scroll | 150 ms | 80 ms | Something is compiled or uploaded on arrival: `stage.warm()`. Where the scene is warm, it is the browser painting a full-screen gradient, blur or fade for the first time: use fewer |
 | Draw calls, triangles in a frame | 100, 100k | 100, 100k | Merge, instance, lower the segments; shadow passes count |
+| Shaders compiled twice | 0 | 0 | A material was thrown away and made again: keep it, change its texture (`three.md`, Budget) |
 | Slowest answer of a control | 200 ms | 200 ms | A shader or a texture made on first use |
 | Draw calls a second at rest | 0 | 0 | The loop never stops, or something keeps waking it (`engine.js`, `rest`) |
 | Textures and buffers on a third scroll | none more | none more | Something is made again on every pass and never disposed |
 
-The phone profile slows the processor, not the graphics chip: a scene over the draw or triangle budget is slow on a real
-phone even when the frame times here look fine. Where the browser has no GPU the script says so, and its frame times mean
-nothing.
+When the script says the computer was busy with other work, its times are too long and its counts hold: judge the counts, and
+measure the times again when it is quiet. The phone profile slows the processor, not the graphics chip: a scene over the draw
+or triangle budget is slow on a real phone even when the frame times here look fine. Where the browser has no GPU the script
+says so, and its frame times mean nothing.
 
 **Contrast.** Run `scripts/contrast.mjs --css .depthsmith/palette.css` for the palette roles, and sample the rendered objects
 (`palette.md`). For words over the canvas or a photograph, `shoot.mjs --legible` measures every line at every stop against

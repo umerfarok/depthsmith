@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { slices } from './engine.js';
+import { compileInto, openStudio } from './studio.js';
 
 // False on a machine without WebGL 2 (a locked-down browser, an old phone, a disabled GPU). Check it before
 // createStage: such a page shows its stills and every word, and its controls still work (references/port.md).
@@ -78,21 +79,25 @@ export function createStage(container, {
   const camera = new THREE.PerspectiveCamera(fov, 1, far / 1000, far);
   camera.position.set(0, 0, distance);
 
+  const plain = environment === true ? new RoomEnvironment() : null;
   const room = () => {
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const target = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    const target = pmrem.fromScene(plain, 0.04);
     pmrem.dispose();
     target.texture.addEventListener('dispose', () => target.dispose());
     return target.texture;
   };
-  const layers = [{ scene, camera, section: null, pose: null, environment }];
-  const light = (layer) => {
-    const { environment: made } = layer;
-    if (typeof made === 'function') layer.scene.environment = made(renderer);
-    else if (made) layer.scene.environment = layer === layers[0] ? room() : scene.environment;
+  // The stage's own light is `true` for every layer, so the ones that share it hold one texture.
+  const layers = [{ scene, camera, section: null, pose: null, environment: !!environment }];
+  let shared = null;
+  const relight = ({ scene: own, environment: made }) => {
+    if (made === true && environment) own.environment = shared ??= plain ? room() : environment(renderer);
+    else if (made && made !== true) own.environment = made(renderer);
   };
-  light(layers[0]);
-  const restored = () => { layers.forEach(light); draw(); };
+  // Made when the first frame needs it, or by warm(), which compiles its shaders beside the page. A scene the page has given
+  // a light of its own by then keeps it.
+  const light = () => { for (const layer of layers) if (!layer.scene.environment) relight(layer); };
+  const restored = () => { shared = null; layers.forEach(relight); draw(); };
   canvas.addEventListener('webglcontextrestored', restored);
   scene.environmentIntensity = environmentIntensity;
   let key = null;
@@ -108,6 +113,7 @@ export function createStage(container, {
     scene.add(key);
   }
 
+  const extras = [];
   const size = { width: 1, height: 1 };
   const fit = (view) => {
     if (!view.isPerspectiveCamera) return; // an orthographic camera is framed by the page
@@ -126,6 +132,7 @@ export function createStage(container, {
   // Draws every layer, back to front. `whole` ignores the sections and the poses: a still shows its scene over the full
   // picture, as its maker posed it.
   const draw = ({ whole = false } = {}) => {
+    light();
     if (layers.length === 1 && layers[0].scene === scene && !layers[0].section) { renderer.render(scene, camera); return; }
     const autoClear = renderer.autoClear;
     const box = canvas.getBoundingClientRect();
@@ -203,7 +210,6 @@ export function createStage(container, {
     layer({ scene: own = new THREE.Scene(), camera: view = new THREE.PerspectiveCamera(fov, 1, 0.1, 100), section = null, pose = null, environment: made = true } = {}) {
       const layer = { scene: own, camera: view, section, pose, environment: made };
       layers.push(layer);
-      light(layer);
       fit(view);
       return layer;
     },
@@ -217,6 +223,7 @@ export function createStage(container, {
       scene.add(floor);
       return floor;
     },
+    light,
     get visible() { return visible; },
     pace,
     render() {
@@ -224,11 +231,20 @@ export function createStage(container, {
       pace();
       draw();
     },
+    // What draws over the stage (post.js) adds its own shaders to the warm-up: a function that returns a promise.
+    onWarm(fn) { extras.push(fn); },
     async warm() {
       const breathe = slices();
-      for (const { scene: own, camera: view } of new Map(layers.map((layer) => [layer.scene, layer])).values()) {
-        await renderer.compileAsync(own, view);
-        await breathe();
+      if (layers.some((layer) => layer.environment && !layer.scene.environment)) await Promise.all([openStudio(renderer), plain && compileInto(renderer, plain)]);
+      light();
+      await breathe();
+      const places = [...new Map(layers.map((layer) => [layer.scene, layer])).values()];
+      // The browser compiles them side by side, so the scenes wait for the slowest shader and not for the sum.
+      const compiling = [];
+      for (const { scene: own, camera: view } of places) { compiling.push(renderer.compileAsync(own, view)); await breathe(); }
+      for (const add of extras) { compiling.push(add()); await breathe(); }
+      await Promise.all(compiling);
+      for (const { scene: own, camera: view } of places) {
         const textures = new Set();
         own.traverse((o) => texturesOf(o).forEach((t) => textures.add(t)));
         for (const t of textures) { renderer.initTexture(t); await breathe(); }
