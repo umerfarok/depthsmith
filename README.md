@@ -8,7 +8,7 @@ beside it. Most redesigns also lose things: the old page's plans, numbers, quest
 behind a beautiful hero. depthsmith starts from your product instead. It researches what your product really
 does and who buys it, records everything your current page says, and settles the brand with you: it keeps the
 colours, logo and type you have, and offers finished palettes, reference sites and type voices for what you do not.
-Then it invents three concepts that differ in kind, shows you the first screen of each, builds the one you choose as a
+Then it invents three concepts that differ in kind, shows you the opening of each, scroll and all, builds the one you choose as a
 complete, polished example page that keeps every claim, number and link, and ports it into your own stack as a fast,
 search-friendly page.
 

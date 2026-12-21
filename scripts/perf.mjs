@@ -65,7 +65,7 @@ const watch = () => {
   see('longtask', (e) => d.tasks.push([e.startTime, e.duration]));
   see('event', (e) => { if (e.interactionId) d.answers.push(e.duration); }, { durationThreshold: 16 });
   const gl = WebGL2RenderingContext.prototype;
-  const { shaderSource, attachShader, linkProgram } = gl;
+  const { shaderSource, attachShader, linkProgram, deleteProgram } = gl;
   const texts = new WeakMap(), halves = new WeakMap(), made = new WeakMap();
   gl.shaderSource = function (shader, text) {
     texts.set(shader, text);
@@ -77,12 +77,18 @@ const watch = () => {
     return attachShader.call(this, program, shader);
   };
   gl.linkProgram = function (program) {
-    if (!made.has(this)) made.set(this, new Set());
-    const known = made.get(this), text = halves.get(program);
+    if (!made.has(this)) made.set(this, new Map());
+    const alive = made.get(this), text = halves.get(program);
     d.shaders++;
-    if (known.has(text)) d.again++;
-    known.add(text);
+    // Compiled twice is one that was there, was let go, and is asked for again. Two of a kind side by side serve different lamps.
+    if (alive.get(text) === 0) d.again++;
+    alive.set(text, (alive.get(text) ?? 0) + 1);
     return linkProgram.call(this, program);
+  };
+  gl.deleteProgram = function (program) {
+    const alive = made.get(this), text = halves.get(program);
+    if (alive?.has(text)) alive.set(text, alive.get(text) - 1);
+    return deleteProgram.call(this, program);
   };
   // The scene shows with the first draw into the canvas itself: not one into a texture, and not stage.warm()'s single pixel.
   const seen = (c) => {

@@ -217,8 +217,10 @@ export function createStage(container, {
   io.observe(container);
 
   // three.js draws shadows with materials it makes for itself, in the middle of the first frame. Their twins, made here, bring
-  // the same shaders in beside the page. Gives what to dispose of once that frame is drawn. An object that bends in its vertex
+  // the same shaders in beside the page. They stay as long as the stage: a shader goes with the last material that uses it, and a
+  // lamp that is off in that frame asks for its own later. An object that bends in its vertex
   // shader brings its own (customDepthMaterial), which three.js dresses in the same way.
+  const twinsMade = [];
   const compileShadows = (own, view) => {
     const lamps = new Set(), twins = new Map(), casters = new THREE.Group();
     own.traverse((o) => { if (o.isLight && o.castShadow) lamps.add(o.isPointLight ? THREE.MeshDistanceMaterial : THREE.MeshDepthMaterial); });
@@ -245,7 +247,7 @@ export function createStage(container, {
     own.fog = null; // a shadow is drawn without it
     compileInto(renderer, casters, view, own);
     own.fog = fog;
-    return [...twins.values()].flatMap((kinds) => [...kinds.values()]);
+    for (const kinds of twins.values()) twinsMade.push(...kinds.values());
   };
 
   // three.js still asks after a shader it is compiling, so a stage that is gone waits for the ones it started and starts no more.
@@ -256,11 +258,11 @@ export function createStage(container, {
     for (const layer of layers) { if (gone) return false; lit(layer); await breathe(); }
     const places = [...new Map(layers.map((layer) => [layer.scene, layer])).values()];
     // The browser compiles them side by side, so the scenes wait for the slowest shader and not for the sum.
-    const compiling = [], twins = [];
+    const compiling = [];
     for (const { scene: own, camera: view } of places) {
       if (gone) break;
       renderer.compile(own, view);
-      if (renderer.shadowMap.enabled) twins.push(...compileShadows(own, view));
+      if (renderer.shadowMap.enabled) compileShadows(own, view);
       await breathe();
     }
     for (const { compile } of extras) { if (gone) break; compiling.push(compile()); await breathe(); }
@@ -286,7 +288,6 @@ export function createStage(container, {
       for (const [o, shown, culled] of changed) { o.visible = shown; o.frustumCulled = culled; }
       await breathe();
     }
-    twins.forEach((m) => m.dispose());
     // The page is ahead of the graphics chip by now. A scene shown before the chip has caught up stalls at the first scroll.
     const gl = renderer.getContext(), sent = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
@@ -305,6 +306,7 @@ export function createStage(container, {
       own.environment?.dispose();
     }
     for (const extra of extras) extra.dispose();
+    twinsMade.forEach((m) => m.dispose());
     renderer.dispose();
     renderer.forceContextLoss();
   };
