@@ -67,6 +67,11 @@
   .type-sample { border-radius: 8px; background: #fafaf8; padding: 20px; }
   .type-sample strong { display: block; line-height: 1.02; font-size: clamp(30px, 3.2vw, 48px); text-wrap: balance; }
   .type-sample span { display: block; margin-top: 10px; font-size: 16px; }
+  .mark-sample { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; border-radius: 8px; background: #fafaf8; padding: 12px 20px; }
+  .mark-sample img { width: 100%; height: 170px; object-fit: contain; grid-column: 1 / -1; }
+  .mark-sample .lockup { display: flex; align-items: center; gap: 12px; }
+  .mark-sample .lockup b { font: var(--t-display); font-size: 30px; letter-spacing: var(--t-tracking); line-height: 1; }
+  .mark-sample svg { display: block; fill: #16161a; }
   .reply { position: fixed; left: 0; right: 0; bottom: 0; background: #16161a; color: #fff; padding: 12px clamp(16px, 3vw, 48px); display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
   .reply output { font-size: 17px; font-weight: 600; margin-right: auto; }
   .reply button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #fff; color: #16161a; font: inherit; font-weight: 600; cursor: pointer; }
@@ -77,7 +82,13 @@
 <p class="lede">Pick one in each row that has a choice, or keep the recommended ones. Everything after this, all three directions and the
   whole page, is built in the identity chosen here.</p>
 
-<section aria-labelledby="found-title">
+<section aria-labelledby="understood-title" id="understood-section">
+  <h2 id="understood-title">What I understood</h2>
+  <p class="note">If a line is wrong, say so first: everything below rests on it.</p>
+  <dl class="found" id="understood"></dl>
+</section>
+
+<section aria-labelledby="found-title" id="found-section">
   <h2 id="found-title">What the brand already has</h2>
   <p class="note">Read from the project. Anything marked fixed stays exactly as it is.</p>
   <dl class="found" id="found"></dl>
@@ -101,6 +112,12 @@
   <div class="grid types" id="types" role="radiogroup" aria-labelledby="types-title"></div>
 </section>
 
+<section aria-labelledby="marks-title" id="marks-section">
+  <h2 id="marks-title">4. The mark</h2>
+  <p class="note">In 3D, beside the name in the chosen type, and at the size of a browser tab. A drawing of ours is a proposal, not checked against registered trade marks.</p>
+  <div class="grid types" id="marks" role="radiogroup" aria-labelledby="marks-title"></div>
+</section>
+
 <section aria-labelledby="facts-title" id="facts-section">
   <h2 id="facts-title">Only you know these</h2>
   <p class="note">Each has a default, used if you say nothing.</p>
@@ -119,14 +136,17 @@ import { extrudeSvg } from './blocks/shapes.js';
 // a house typeface, a reference the user named) is a list of one: it is shown as settled, and nobody is asked.
 const IDENTITY = {
   product: 'the product',
+  understood: [['Product', 'what it is, in one line'], ['Buyer', 'who, and what they worry about'], ['The one action', 'what the page must get']],
   // The hero's real words (references/copy.md), so each option is judged on them.
   headline: 'The headline from the brief',
   sub: 'One sentence that says what it is and for whom.',
   action: 'Primary action',
   found: [['Logo', 'path, and whether it is fixed'], ['Colours', 'what the product uses now'], ['Type', 'the faces in use']],
-  // The brand's own logo as SVG markup or path data, or the symbol proposed for it (references/identity.md, "The mark").
-  mark: 'M0 0H100V100H0Z',
-  markOptions: { depth: 26, bevel: 5 },
+  // The brand's own logo, a list of one, or the one or two symbols proposed where there is none (references/identity.md, "The
+  // mark"). svg: markup or path data of filled outlines. options: extrudeSvg's. The palettes are rendered with the one picked.
+  marks: [
+    { id: 1, name: 'Mark name', why: 'The one idea it draws.', svg: 'M0 0H100V100H0Z', options: { depth: 26, bevel: 5 }, recommended: true },
+  ],
   routes: [
     { id: 'A', name: 'Route name', why: 'Why this buyer would believe a page like this.', takes: 'Type scale, pace, depth: what is taken.',
       sites: [{ name: 'Site one', image: 'bar/one/w1440-p000.png' }, { name: 'Site two', image: 'bar/two/w1440-p000.png' }], recommended: true },
@@ -143,12 +163,12 @@ const IDENTITY = {
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const picked = {};
-const reply = () => { $('reply').textContent = ['route', 'palette', 'type'].filter((k) => k in picked).map((k) => `${k} ${picked[k]}`).join(', ') || 'go'; };
+const reply = () => { $('reply').textContent = ['route', 'palette', 'type', 'mark'].filter((k) => k in picked).map((k) => `${k} ${picked[k]}`).join(', ') || 'go'; };
 
 $('product').textContent = IDENTITY.product;
-for (const [list, id] of [[IDENTITY.found, 'found'], [IDENTITY.facts, 'facts']]) {
-  if (!list.length) $(`${id}-section`)?.remove();
-  for (const [k, v] of list) $(id)?.append(el('dt', '', k), el('dd', '', v));
+for (const id of ['understood', 'found', 'facts']) {
+  if (!IDENTITY[id].length) $(`${id}-section`).remove();
+  for (const [k, v] of IDENTITY[id]) $(id)?.append(el('dt', '', k), el('dd', '', v));
 }
 
 // One option card. The radio inside carries the choice, so keyboards and screen readers get it for free. An option with
@@ -210,6 +230,7 @@ for (const r of IDENTITY.routes) {
 }
 
 // The mark in every palette: one stage renders them all to stills, each under light in that palette's temperature.
+if (!IDENTITY.marks.length) throw new Error('IDENTITY.marks needs at least one mark, so the palettes can be shown on it');
 {
   const response = await fetch(IDENTITY.palettes);
   if (!response.ok) throw new Error(`${IDENTITY.palettes}: ${response.status}. Run scripts/palettes.mjs first.`);
@@ -220,7 +241,9 @@ for (const r of IDENTITY.routes) {
   const stage = createStage(booth, { environment: false, distance: 5.4, maxDpr: 2, adaptive: false });
   const face = new THREE.MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2 });
   const rim = new THREE.MeshPhysicalMaterial({ roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const mark = new THREE.Mesh(extrudeSvg(IDENTITY.mark, { size: 2.3, ...IDENTITY.markOptions }), [face, rim]);
+  const shapes = new Map(IDENTITY.marks.map((m) => [m.id, extrudeSvg(m.svg, { size: 2.3, ...m.options })]));
+  const chosen = IDENTITY.marks.find((m) => m.recommended) ?? IDENTITY.marks[0];
+  const mark = new THREE.Mesh(shapes.get(chosen.id), [face, rim]);
   mark.rotation.set(0.2, -0.5, 0);
   stage.scene.add(mark);
   const render = (roles, ground) => {
@@ -232,6 +255,8 @@ for (const r of IDENTITY.routes) {
     stage.renderer.render(stage.scene, stage.camera);
     return stage.canvas.toDataURL('image/webp', 0.92);
   };
+  const pictures = []; // redrawn when another mark is picked
+  const redraw = () => pictures.forEach(([img, roles, ground]) => { img.src = render(roles, ground); });
   for (const p of palettes) {
     if (p.failing.length) throw new Error(`Palette ${p.id} fails its contrast check: ${p.failing.join('; ')}`);
     const card = option('palette', { id: p.id, name: p.name, recommended: p.id === IDENTITY.recommendedPalette }, palettes.length === 1);
@@ -242,17 +267,40 @@ for (const r of IDENTITY.routes) {
       const band = el('span', `band ${cls}`);
       const words = el('span');
       words.append(el('strong', '', IDENTITY.headline), el('em', '', IDENTITY.sub), el('span', 'cta', IDENTITY.action));
-      const img = el('img'); img.alt = ''; img.src = render(p.roles, ground);
+      const img = el('img'); img.alt = ''; pictures.push([img, p.roles, ground]);
       band.append(words, img);
       mini.append(band);
     }
     const swatches = el('span', 'swatches');
-    for (const role of ['paper', 'ground', 'action', 'object']) { const s = el('span'); const i = el('s'); i.style.background = p.roles[role]; s.append(i, `${role} ${p.roles[role]}`); swatches.append(s); }
+    for (const role of ['paper', 'ink', 'ground', 'action', 'action-dark', 'object', 'object-dark'].filter((r) => p.roles[r])) { const s = el('span'); const i = el('s'); i.style.background = p.roles[role]; s.append(i, `${role} ${p.roles[role]}`); swatches.append(s); }
     card.append(mini, el('p', '', `${p.from[0]?.toUpperCase() ?? ''}${p.from.slice(1)}.`), swatches);
     $('palettes').append(card);
   }
-  stage.dispose();
-  booth.remove();
+  const shown = palettes.find((p) => p.id === IDENTITY.recommendedPalette) ?? palettes[0];
+  for (const m of IDENTITY.marks) {
+    const show = () => { mark.geometry = shapes.get(m.id); };
+    show();
+    const card = option('mark', { ...m, recommended: m === chosen }, IDENTITY.marks.length === 1, () => { show(); redraw(); });
+    const sample = el('span', 'mark-sample');
+    const img = el('img'); img.alt = ''; show(); img.src = render(shown.roles, 'paper');
+    // The flat drawing, for the name and the tab: path data gets a box of its own size.
+    const flat = (px) => {
+      const holder = el('span');
+      holder.innerHTML = m.svg.trim().startsWith('<') ? m.svg : `<svg><path d="${m.svg}"/></svg>`;
+      const svg = holder.querySelector('svg');
+      svg.setAttribute('aria-hidden', 'true');
+      if (!svg.hasAttribute('viewBox')) { document.body.append(svg); const b = svg.getBBox(); svg.setAttribute('viewBox', `${b.x} ${b.y} ${b.width} ${b.height}`); }
+      svg.setAttribute('width', px); svg.setAttribute('height', px);
+      return svg;
+    };
+    const lockup = el('span', 'lockup');
+    lockup.append(flat(34), el('b', '', IDENTITY.product));
+    sample.append(img, lockup, flat(16));
+    card.append(sample, el('p', '', m.why));
+    $('marks').append(card);
+  }
+  mark.geometry = shapes.get(chosen.id);
+  redraw();
 }
 
 reply();

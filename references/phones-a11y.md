@@ -48,6 +48,9 @@ With `prefers-reduced-motion: reduce`, the content and the story stay identical;
 - No idle motion, entrances, parallax or camera travel.
 - Drawn lines are drawn whole.
 - If a scene's point is motion, stills replace it at every width.
+- A control that drives the scene keeps its job without it. Where it chooses between states, it swaps their stills; where
+  it scrubs through one movement, it goes, and the two ends of the movement stand side by side. Never a slider that
+  changes nothing.
 - Nothing is pinned. The stage holds the opening frame behind the opening's words, exactly as the first
   frame of the motion version, and scrolls away with them (`position: absolute` in place of `sticky`). A
   stage moved below the hero leaves the hero's object side empty.

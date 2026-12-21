@@ -17,7 +17,7 @@ Give the reviewer only:
   - every chapter at 1280 by 720;
   - the hero, one chapter, one dense section and the close at 375;
 - the bar's sheets from `.depthsmith/bar/` at the same positions, labelled with their sites;
-- the content diff summary against the old page, and the old page's first screen;
+- the content diff summary against the old page or the facts list, and the old page's first screen if there was one;
 - this file;
 - the decisions the user made, from `state.md`.
 
@@ -28,7 +28,7 @@ Do not give it your reasoning or your own assessment.
 ## The blind test, first
 
 Before scoring, the reviewer gets pairs of screens without labels, in shuffled order. Each pair has a
-screen of ours and the bar's screen at the same position. Make three pairs: the first screen, one chapter
+screen of ours and the bar's screen at the same position (`sheet.mjs <ours> <theirs> --crop-top 90 --names A,B`). Make three pairs: the first screen, one chapter
 and one dense section. Crop the navigation off both screens, and change the order every round.
 
 Put the pairs first in the reviewer's prompt, above the brief, and have it answer them before it reads
@@ -68,7 +68,7 @@ Report:
 
 | If | The overall is at most |
 | --- | --- |
-| Anything from the old page is lost without the user's agreement | 5 |
+| Anything from the old page, or from the facts list where there was none, is lost without the user's agreement | 5 |
 | Any section is only a heading, text and bordered cards | 6 |
 | The product is never shown | 6 |
 | The scene covers a word or makes one unreadable, at any tested size | 6 |
@@ -98,6 +98,13 @@ This is the only loop; other files point here.
 **On the port (step 6):** there is no new loop. Run the parity check: put the port's sheets beside the
 example's at the same stops. Any difference that is not a constraint of the stack is a bug; fix it. Send a
 fresh review only if the port changed something the user approved.
+
+**When no second reviewer can be started,** review it yourself, and say in the report that the score is your own:
+
+1. Do something else first, then open only the sheets, never the code.
+2. Walk the caps table before you score, and write down for each cap the shot that clears it. A cap with no shot applies.
+3. Run the blind test as pairs, and write what the other page does better in each before you compare them.
+4. Take one point off your overall score. A builder's own 8 is a reviewer's 7.
 
 ## Rules the reviewer may not override
 

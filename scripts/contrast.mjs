@@ -2,8 +2,10 @@
 // depthsmith palette check: WCAG contrast for each role pair, and how far apart the action and object colours are.
 // Roles are the ones in references/palette.md. Give the pairs the page uses: --ink with --paper for light
 // sections, --light with --ground for dark ones, or both. Pairs with a missing role are skipped.
-// Usage: node contrast.mjs --ink <hex> --paper <hex> [--ground <hex>] [--light <hex>] [--muted <hex>]
+// Usage: node contrast.mjs --css .depthsmith/palette.css [--product <hex>]...      every role the chosen palette has
+//        node contrast.mjs --ink <hex> --paper <hex> [--ground <hex>] [--light <hex>] [--muted <hex>]
 //          [--muted-dark <hex>] [--action <hex>] [--action-ink <hex>] [--object <hex>] [--product <hex>]... [--json]
+// --css reads the roles from the :root of a CSS file; a role given as a flag as well wins, to try a change.
 // --action-ink is the button label colour the page uses. Without it the best of ink, ground and light is shown.
 // "object vs ink" and "object vs paper" are advisory, printed as "check" without failing the run: the first
 // matters only where an object touches dark letters, the second only if no shadow or rim draws the edge.
@@ -19,14 +21,17 @@
 // (its primary, from .depthsmith/product.md). Every chromatic page colour must be the same as it (deltaE under 2)
 // or clearly different (12 or more): one step away in the same family, or the neighbouring family, measures 4 to
 // 10 and reads as a mistake beside the product's own buttons (references/palette.md).
+import { readFileSync } from 'node:fs';
 import { NEUTRAL, LABEL_NEED, PAIRS, apart, chroma, deltaE, hexToRgb, ratio } from './color.mjs';
 
 const args = process.argv.slice(2);
 const get = (k) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
+const css = get('css') ? readFileSync(get('css'), 'utf8') : '';
+const fromCss = (role) => css.match(new RegExp(`--${role}:\\s*(#[0-9a-fA-F]{3,8})\\b`))?.[1];
 const roles = Object.fromEntries(['ink', 'paper', 'ground', 'light', 'muted', 'muted-dark', 'action', 'action-ink', 'object',
-  'action-dark', 'action-ink-dark', 'object-dark', 'action-border'].map((k) => [k, get(k)]).filter(([, v]) => v));
+  'action-dark', 'action-ink-dark', 'object-dark', 'action-border'].map((k) => [k, get(k) ?? fromCss(k)]).filter(([, v]) => v));
 if (!(roles.ink && roles.paper) && !(roles.light && roles.ground)) {
-  console.error('Need a text and ground pair: --ink and --paper (light sections) or --light and --ground (dark). Optional: --ground --light --muted --muted-dark --action --action-ink --object --product --json');
+  console.error('Need --css <palette.css>, or a text and ground pair: --ink and --paper (light sections) or --light and --ground (dark). Optional: --muted --muted-dark --action --action-ink --action-dark --action-ink-dark --action-border --object --object-dark --product --json');
   process.exit(1);
 }
 

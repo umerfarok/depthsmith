@@ -1,7 +1,7 @@
 // depthsmith in-page audit. Paste into the browser console, or run through your browser tool's
 // "evaluate JavaScript" call. The last expression is a Promise of the report: tools that await results show
 // the report; in a console, expand the resolved Promise. scripts/shoot.mjs --audit runs it for you.
-// It also defines window.depthsmithFps(): run it in a focused window to measure scroll frame timing.
+// Speed is scripts/perf.mjs.
 (async () => {
   const vw = innerWidth;
   const visible = (el) => {
@@ -20,8 +20,9 @@
 
   const imagesNoAlt = [...document.images].filter((i) => !i.hasAttribute('alt')).map((i) => i.currentSrc || i.src);
   const oversized = [...document.images].filter((i) => i.complete && i.naturalWidth > 0 && visible(i))
-    .filter((i) => i.naturalWidth > i.getBoundingClientRect().width * devicePixelRatio * 2)
-    .map((i) => `${i.currentSrc || i.src} ${i.naturalWidth}px shown at ${Math.round(i.getBoundingClientRect().width)}px`);
+    // Its laid out width, not its box on screen, which a rotation narrows. Twice the width is right for a 2x screen.
+    .filter((i) => i.offsetWidth > 0 && i.naturalWidth > i.offsetWidth * Math.max(2, devicePixelRatio) * 1.25)
+    .map((i) => `${i.currentSrc.startsWith('data:') ? 'inline image' : i.currentSrc || i.src} ${i.naturalWidth}px shown at ${i.offsetWidth}px`);
 
   const decorativeExposed = [...document.querySelectorAll('canvas, svg')]
     .filter((el) => !el.closest('[aria-hidden="true"]') && !el.getAttribute('role') && !el.querySelector?.('title'))
@@ -56,31 +57,9 @@
   // What moved: a score alone does not say where to look. The largest shifts first, with the elements that moved.
   const shifted = counted && counted.filter((e) => e.value >= 0.005).sort((x, y) => y.value - x.value).slice(0, 5)
     .map((e) => ({ value: +e.value.toFixed(3), ms: Math.round(e.startTime),
-      moved: e.sources.filter((s) => s.node?.nodeType === 1).map((s) => label(s.node)).slice(0, 3) }));
+      moved: [...new Set(e.sources.map((s) => (s.node?.nodeType === 1 ? s.node : s.node?.parentElement)).filter(Boolean).map(label))].slice(0, 3) }));
   const l = paints?.at(-1);
   const lcp = paints && (l ? { ms: Math.round(l.startTime), element: l.element ? label(l.element) : null } : 'none yet');
-
-  window.depthsmithFps = async ({ step = 12 } = {}) => {
-    if (!document.hasFocus()) console.warn('depthsmith: window not focused, frame times will be throttled');
-    const max = document.documentElement.scrollHeight - innerHeight;
-    const times = [];
-    let y = 0;
-    let last = performance.now();
-    scrollTo(0, 0);
-    await new Promise((done) => {
-      const frame = (t) => {
-        times.push(t - last);
-        last = t;
-        y += step;
-        scrollTo(0, y);
-        if (y < max) requestAnimationFrame(frame); else done();
-      };
-      requestAnimationFrame(frame);
-    });
-    const s = times.slice(3).sort((a, b) => a - b);
-    const q = (p) => +s[Math.floor(p * (s.length - 1))].toFixed(1);
-    return { frames: s.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), worst: +s.at(-1).toFixed(1), focused: document.hasFocus() };
-  };
 
   const ogImage = meta('meta[property="og:image"]');
   const twitterCard = meta('meta[name="twitter:card"]');
@@ -99,6 +78,7 @@
     twitterCard !== 'summary_large_image' && `twitter:card is ${twitterCard ? `"${twitterCard}"` : 'missing'}; use summary_large_image`,
     !canonical && 'no canonical link',
     !document.documentElement.lang && 'no lang on <html>',
+    !document.querySelector('link[rel~="icon"]') && 'no favicon (link rel="icon")',
     !jsonld.length && 'no JSON-LD',
     jsonld.includes('INVALID JSON') && 'a JSON-LD block does not parse',
   ].filter(Boolean);
@@ -140,6 +120,5 @@
     cls: cls === null ? null : +cls.toFixed(3),
     shifts: shifted ?? null,
     lcp,
-    note: 'Run await depthsmithFps() in a focused window for frame timing.',
   };
 })();

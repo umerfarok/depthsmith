@@ -2,6 +2,9 @@
 // depthsmith content diff: what the old page said that the new page does not. Zero dependencies.
 // Usage: node content-diff.mjs <old.json> <new.json> [--ignore dropped.txt] [--json]
 //   The inventories come from `shoot.mjs <url> --content` (or scripts/content.js pasted in a browser).
+//        node content-diff.mjs <facts.txt> <new.json>      when there is no old page
+//   A .txt or .md list holds the facts from the product's documents or the user's words, one on a line: every figure in it
+//   must be on the page (a small one may be spelled out), and a fact none of whose wording is there is listed to check.
 //   --ignore  a text file, one line per item the user agreed to drop; any old item containing that line
 //             (case ignored) is not reported. Write the user's decision next to it in .depthsmith/content.md.
 //
@@ -16,7 +19,14 @@ if (files.length !== 2) {
   console.error('Usage: node content-diff.mjs <old.json> <new.json> [--ignore dropped.txt] [--json]');
   process.exit(1);
 }
-const [before, after] = files.map((f) => JSON.parse(readFileSync(f, 'utf8')));
+const after = JSON.parse(readFileSync(files[1], 'utf8'));
+const facts = /\.(txt|md)$/i.test(files[0])
+  ? readFileSync(files[0], 'utf8').split('\n').map((l) => l.replace(/^[\s*-]+/, '').trim()).filter((l) => l && !l.startsWith('#'))
+  : null;
+const figures = (s) => s.match(/\d+(?:[.,:]\d+)*/g) ?? [];
+const before = facts
+  ? { url: files[0], words: facts.join(' ').split(/\s+/).length, headings: [], links: [], blocks: facts, numbers: [...new Set(facts.flatMap(figures))] }
+  : JSON.parse(readFileSync(files[0], 'utf8'));
 const ignoreFile = args.includes('--ignore') ? args[args.indexOf('--ignore') + 1] : null;
 const ignored = ignoreFile
   ? readFileSync(ignoreFile, 'utf8').split('\n').map((l) => l.trim().toLowerCase()).filter(Boolean)
@@ -49,12 +59,16 @@ function covered(text) {
 }
 
 const normNumber = (n) => n.toLowerCase().replace(/\s+/g, '').replace(/^(rs\.?|pkr)/, 'rs');
-const afterNumbers = new Set(after.numbers.map(normNumber));
+const SPELLED = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
+const afterText = [after.title, after.description, ...after.blocks, ...after.headings.map((h) => h.text), ...after.numbers].join(' ');
+const afterNumbers = new Set(facts
+  ? [...figures(afterText), ...SPELLED.flatMap((w, i) => (new RegExp(`\\b${w}\\b`, 'i').test(afterText) ? [String(i)] : []))]
+  : after.numbers.map(normNumber));
 // A link survives if the new page links to the same address, whatever its words. Links to the site itself compare
 // by path: the site is the old page's host and the new page's host (a local build of the redesign links to the
 // live domain), with or without www.
 const bare = (host) => host.replace(/^www\./, '');
-const ownHosts = new Set([before.url, after.url].map((u) => bare(new URL(u).host)));
+const ownHosts = new Set((facts ? [after.url] : [before.url, after.url]).map((u) => bare(new URL(u).host)));
 const normHref = (h) => {
   try {
     const u = new URL(h);
@@ -100,10 +114,10 @@ show('Missing numbers (FAIL: a fact the visitor acts on)', missing.numbers);
 show('Missing links (FAIL: a page the visitor can no longer reach)', missing.links, (l) => `${l.text || '(no text)'} ==> ${l.href}`);
 show('Headings with no match (check: rephrased, moved or lost?)', missing.headings);
 show('Text with no match (check: rephrased, moved or lost?)', missing.text, (t) => (t.length > 140 ? t.slice(0, 137) + '...' : t));
-if (before.words > after.words * 1.25) {
+if (!facts && before.words > after.words * 1.25) {
   console.log(`\nThe new page has ${after.words} words against ${before.words}: a redesign keeps the depth of the old page.`);
 }
 console.log(failed
-  ? '\nSomething the old page said is missing. Carry it over, or list it in --ignore after the user agrees to drop it.'
-  : '\nEverything the old page said is on the new page.');
+  ? `\nSomething ${facts ? 'in the list' : 'the old page said'} is missing. Carry it over, or list it in --ignore after the user agrees to drop it.`
+  : `\nEverything ${facts ? 'in the list' : 'the old page said'} is on the new page.`);
 process.exit(failed ? 2 : 0);

@@ -19,6 +19,10 @@ Build these in from the start.
 - **Cumulative Layout Shift** 0: reserve every canvas and still's size in CSS.
 - **Interaction to Next Paint:** keep the main thread free; one animation loop; no layout thrashing.
 - Fonts: at most two families, `font-display: swap`, preload the display face.
+- **Host the fonts with the page.** A font service is another host to find, connect to and wait for: measured from one
+  country, its stylesheet took 1.6 s and its files 2.7 s more, and the first paint waited for the stylesheet. While the
+  example still links one, load it without blocking, with the sized fallback below in place:
+  `<link rel="preload" as="style" href="..." onload="this.onload=null;this.rel='stylesheet'">`, and a `<noscript>` copy.
 - **Sized fallbacks, so the swap does not move the page.** A late web font rewraps every line; one phone
   measured a layout shift of 0.146 from that alone. Declare a local fallback sized to the web font and list
   it second:

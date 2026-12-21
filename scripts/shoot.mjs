@@ -5,6 +5,7 @@
 // Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5] [--out dir]
 //                       [--wait 2500] [--settle 700] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet]
 //                       [--clip selector] [--styles selector]... [--no-3d] [--software]
+//                       [--wheel px] [--clean] [--eval code]
 //   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
 //                     bottom at the viewport bottom for 1 (the engine's default chapter).
@@ -19,6 +20,12 @@
 //   --content         scrolls the whole page once (so lazy sections render), runs scripts/content.js and writes
 //                     content-w<width>.json to --out: the page's inventory for content-diff.mjs
 //   --reduced-motion  emulates prefers-reduced-motion: reduce (file names end in -rm)
+//   --wheel px        for a page that scrolls by its own script (many award sites): turns the mouse wheel instead, px in all
+//                     for a stop of 1. 12000 suits most. Stops are page fractions only
+//   --clean           hides cookie banners, newsletter pop-ups and dialogs on somebody else's page before each shot. It
+//                     only hides them: nothing is clicked, so nothing is agreed to
+//   --eval code       runs an expression in the page at each width, before the shots, and prints what it returns: a
+//                     control to test, a state to read. A promise is waited for
 //   --no-3d           starts the browser without WebGL, as a locked-down machine or an old phone has it (file names
 //                     end in -no3d): every word must still show, the stills hold the object's places, nothing throws
 //   --sample x,y,w,h  prints the median colour of that box in every screenshot, for measuring a rendered object
@@ -45,6 +52,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch, sleep } from './chrome.mjs';
+import { compose } from './sheet.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
@@ -72,6 +80,10 @@ const no3d = args.includes('--no-3d');
 const software = args.includes('--software');
 const variant = `${reducedMotion ? '-rm' : ''}${no3d ? '-no3d' : ''}`;
 const sheet = args.includes('--sheet');
+const wheel = Number(flag('wheel', 0));
+const clean = args.includes('--clean');
+const evalCode = flag('eval');
+if (wheel && stops.some((s) => s.id)) { console.error('--wheel turns the wheel by page fractions; give --at numbers, not #id stops.'); process.exit(1); }
 const clipSelector = flag('clip');
 const styleSelectors = args.flatMap((a, i) => (a === '--styles' ? [args[i + 1]] : []));
 if (clipSelector && flag('sample')) { console.error('--sample measures the viewport; leave --clip out when sampling.'); process.exit(1); }
@@ -90,17 +102,29 @@ const pixelBox = (box, w, h) => {
 };
 const sampleBoxes = sampleBox ? Object.fromEntries(widths.map((w) => [w, pixelBox(sampleBox, w, heightFor(w))])) : null;
 
-const { send, on, once, evaluate, close } = await launch({ software, no3d });
+const { send, on, open, evaluate, close } = await launch({ software, no3d });
 
 // Everything the page complains about, tagged with the width it happened at.
 const problems = [];
 let currentWidth = null;
+// On somebody else's page, their trackers' errors are not the page's: they are counted, and do not fail the run.
+const host = new URL(url).hostname.replace(/^www\./, '');
+const localPage = /^(localhost|127\.0\.0\.1|\[::1\]|)$|\.localhost$/.test(host);
+let thirdParty = 0;
+const foreign = (from) => {
+  if (localPage || !/^https?:/.test(from ?? '')) return false;
+  const h = new URL(from).hostname.replace(/^www\./, '');
+  if (h === host || h.endsWith(`.${host}`)) return false;
+  thirdParty++;
+  return true;
+};
 const report = (kind, text) => problems.push(`[w${currentWidth}] ${kind}: ${String(text).split('\n')[0].slice(0, 300)}`);
-on('Runtime.consoleAPICalled', ({ type, args: a }) => {
-  if (type === 'error' || type === 'assert') report('console.error', a.map((x) => x.value ?? x.description ?? '').join(' '));
+on('Runtime.consoleAPICalled', ({ type, args: a, stackTrace }) => {
+  if ((type === 'error' || type === 'assert') && !foreign(stackTrace?.callFrames[0]?.url)) report('console.error', a.map((x) => x.value ?? x.description ?? '').join(' '));
 });
-on('Runtime.exceptionThrown', ({ exceptionDetails: d }) => report('exception', d.exception?.description || d.text));
-on('Log.entryAdded', ({ entry }) => { if (entry.level === 'error') report(entry.source, `${entry.text}${entry.url ? ' ' + entry.url : ''}`); });
+on('Runtime.exceptionThrown', ({ exceptionDetails: d }) => foreign(d.url ?? d.stackTrace?.callFrames[0]?.url) || report('exception', d.exception?.description || d.text));
+// A missing favicon is the audit's business, not every quick test page's.
+on('Log.entryAdded', ({ entry }) => { if (entry.level === 'error' && !/\/favicon\.ico$/.test(entry.url ?? '') && !foreign(entry.url)) report(entry.source, `${entry.text}${entry.url ? ' ' + entry.url : ''}`); });
 // The page decodes the screenshot itself, so no image library is needed: draw the box onto a canvas and take
 // the median of each channel.
 const medianOf = (png, [x, y, bw, bh]) => `(async () => {
@@ -129,31 +153,6 @@ const shrink = (png, scale) => `(async () => {
   g.imageSmoothingQuality = 'high';
   g.drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.82);
-})()`;
-const compose = (cells, title) => `(async () => {
-  const cells = ${JSON.stringify(cells)};
-  const imgs = await Promise.all(cells.map(async (c) => { const i = new Image(); i.src = c.src; await i.decode(); return i; }));
-  const limit = 1920, pad = 10, label = 18;
-  let x = pad, y = pad + 26, rowH = 0, right = 0, lastW = null;
-  const at = imgs.map((im, k) => {
-    if ((lastW !== null && cells[k].w !== lastW) || x + im.width + pad > limit) { x = pad; y += rowH + label + pad; rowH = 0; }
-    const p = [x, y];
-    x += im.width + pad; right = Math.max(right, x); rowH = Math.max(rowH, im.height); lastW = cells[k].w;
-    return p;
-  });
-  const canvas = document.createElement('canvas');
-  canvas.width = right; canvas.height = y + rowH + label + pad;
-  const g = canvas.getContext('2d');
-  g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height);
-  g.fillStyle = '#111'; g.font = '600 15px system-ui, sans-serif'; g.fillText(${JSON.stringify(title)}, pad, 20);
-  g.font = '12px system-ui, sans-serif';
-  imgs.forEach((im, k) => {
-    const [px, py] = at[k];
-    g.fillStyle = '#555'; g.fillText(cells[k].name, px, py + 13);
-    g.drawImage(im, px, py + label);
-    g.strokeStyle = '#ccc'; g.strokeRect(px - 0.5, py + label - 0.5, im.width + 1, im.height + 1);
-  });
-  return canvas.toDataURL('image/jpeg', 0.85);
 })()`;
 const sheetCells = [];
 // A shot as 32 by 20 grey levels, to tell whether two stops show the same picture.
@@ -239,6 +238,30 @@ const typeReady = `(async () => {
   for (let i = 0; i < 100 && late().length; i++) await new Promise((r) => setTimeout(r, 100));
   return [...new Set([...late(), ...[...document.fonts].filter((f) => f.status === 'error').map((f) => f.family + ' ' + f.weight)])];
 })()`;
+const popups = `(() => {
+  const name = (e) => [e.id, e.className?.baseVal ?? e.className, e.getAttribute('aria-label'), e.getAttribute('title')].join(' ');
+  const vendor = /onetrust|cookiebot|usercentrics|didomi|truste|cookieyes|cky-|termly|klaviyo|iubenda|osano|privy-/i;
+  const popup = /cookie|consent|gdpr|newsletter|pop-?up|modal|subscribe|privacy/i;
+  let hidden = 0;
+  for (const e of document.querySelectorAll('body *')) {
+    const n = name(e);
+    const floats = () => /fixed|sticky/.test(getComputedStyle(e).position);
+    if (!(vendor.test(n) || (e.matches('dialog[open], [role="dialog"], [aria-modal="true"]')) || (popup.test(n) && floats())) || e.querySelector('main, h1')) continue;
+    e.style.setProperty('display', 'none', 'important');
+    hidden++;
+  }
+  if (hidden) for (const e of [document.documentElement, document.body]) e.style.setProperty('overflow', 'visible', 'important');
+  return hidden;
+})()`;
+let turned = 0;
+const turnWheel = async (to, w, h) => {
+  while (Math.abs(to - turned) > 1) {
+    const deltaY = Math.max(-120, Math.min(120, to - turned));
+    await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: w / 2, y: h / 2, deltaX: 0, deltaY });
+    turned += deltaY;
+    await sleep(16);
+  }
+};
 mkdirSync(out, { recursive: true });
 await send('Page.enable');
 await send('Runtime.enable');
@@ -251,9 +274,7 @@ try {
     currentWidth = w;
     const h = heightFor(w);
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 768 });
-    const loaded = once('Page.loadEventFired');
-    await send('Page.navigate', { url });
-    await loaded;
+    if (!await open(url)) console.log('The page never finished loading (20 s): shot as it stood then.');
     await sleep(wait);
     // Audit the fresh load, before any scrolling: LCP and layout shift describe what a visitor gets on arrival.
     if (audit) {
@@ -279,6 +300,12 @@ try {
       console.log(file);
     }
     if (styleSelectors.length) console.log(`styles w${w}:\n${await evaluate(stylesOf(styleSelectors))}`);
+    if (evalCode) console.log(`eval w${w}: ${JSON.stringify(await evaluate(evalCode))}`);
+    turned = 0;
+    if (clean) await evaluate(popups); // an open one often locks the scroll
+    if (!wheel && stops.some((s) => s.p > 0) && await evaluate('document.documentElement.scrollHeight - innerHeight < 2')) {
+      report('stuck', 'the document does not scroll: the page is still loading (raise --wait), or it scrolls by its own script (--wheel 12000)');
+    }
     const seen = [];
     const lateType = new Set();
     for (const stop of stops) {
@@ -287,7 +314,9 @@ try {
              if (!el) throw new Error('--at: no element with id "${stop.id}"');
              return el.getBoundingClientRect().top + scrollY + ${stop.p} * (el.offsetHeight - innerHeight); })()`
         : `${stop.p} * (document.documentElement.scrollHeight - innerHeight)`;
-      await evaluate(settleScroll(top));
+      if (wheel) await turnWheel(stop.p * wheel, w, h);
+      else await evaluate(settleScroll(top));
+      if (clean) await evaluate(popups);
       for (const name of await evaluate(typeReady)) lateType.add(name);
       await sleep(settle);
       const clip = clipSelector ? await evaluate(clipBox(clipSelector)) : null;
@@ -302,15 +331,13 @@ try {
       if (sheet) sheetCells.push({ w, name: `w${w} ${stop.label}`, src: await evaluate(shrink(data, scale)) });
     }
     if (lateType.size) report('type', `never loaded, so the shots show a fallback face: ${[...lateType].join(', ')}`);
-    // A page that never left its loader, or scrolls inside an element, gives the same picture at every stop.
+    // A page that never left its loader, or scrolls by its own script, gives the same picture at every stop.
     if (seen.length > 2 && seen.every((s) => same(s, seen[0]))) {
-      report('stuck', `all ${seen.length} shots show the same picture. The page is still loading (raise --wait), or it does not scroll the document`);
+      report('stuck', `all ${seen.length} shots show the same picture. The page is still loading (raise --wait), or it scrolls by its own script (--wheel 12000)`);
     }
   }
   if (sheet) {
-    const blank = once('Page.loadEventFired');
-    await send('Page.navigate', { url: 'about:blank' });
-    await blank;
+    await open('about:blank');
     const title = `${url}${reducedMotion ? ' (reduced motion)' : ''}${no3d ? ' (no WebGL)' : ''}`;
     const jpeg = await evaluate(compose(sheetCells, title));
     const file = join(out, `sheet${variant}.jpg`);
@@ -327,3 +354,4 @@ if (problems.length) {
 } else {
   console.log('\nNo console errors, exceptions or failed requests.');
 }
+if (thirdParty) console.log(`${thirdParty} error(s) from other companies' scripts on this page, not counted.`);

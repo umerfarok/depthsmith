@@ -26,7 +26,15 @@ const texturesOf = (o) => {
 //   environment: true for a plain bright room, a function (renderer) => texture for a designed one (studio.js, or an
 //     HDRI through PMREMGenerator), false for none.
 //   render(): draws a frame while the container is on screen. post.js calls pace() itself.
-//   warm(): compiles every material and uploads every texture and geometry, visible or not. Await it once the scene is
+//   layer({ scene, camera, section, pose, environment }): one more scene on the same canvas, drawn over the ones before it with a
+//     depth of its own. With a section (an element), it shows only inside that element's box, so scenes meet along the
+//     edges of the page's sections and scroll with them. The stage's own scene is layers[0], and takes a section too:
+//     stage.layers[0].section = element. environment: true shares the stage's light, a function makes its own, false is
+//     none. pose() runs just before the layer is drawn, and only while its section is on screen: put the scene and the camera
+//     where the scroll wants them there, and return false to leave the layer out of this frame. One scene may stand in two
+//     layers, posed differently in each. Where every place brings its own scene, drop the stage's with stage.layers.shift().
+//     Never start a second renderer for a second scene.
+//   warm(): compiles every material and uploads every texture and geometry of every layer, visible or not. Await it once the scene is
 //     built, behind the poster, so no chapter stalls the first time it shows and no control waits on a shader.
 //   A phone may take the graphics context away (a call, a long time in the background) and give it back empty. three.js
 //     uploads its own data again; the stage makes the environment light again, or every object would come back black.
@@ -71,11 +79,14 @@ export function createStage(container, {
     target.texture.addEventListener('dispose', () => target.dispose());
     return target.texture;
   };
-  const light = () => {
-    if (environment) scene.environment = typeof environment === 'function' ? environment(renderer) : room();
+  const layers = [{ scene, camera, section: null, pose: null, environment }];
+  const light = (layer) => {
+    const { environment: made } = layer;
+    if (typeof made === 'function') layer.scene.environment = made(renderer);
+    else if (made) layer.scene.environment = layer === layers[0] ? room() : scene.environment;
   };
-  light();
-  const restored = () => { light(); renderer.render(scene, camera); };
+  light(layers[0]);
+  const restored = () => { layers.forEach(light); draw(); };
   canvas.addEventListener('webglcontextrestored', restored);
   scene.environmentIntensity = environmentIntensity;
   let key = null;
@@ -93,12 +104,44 @@ export function createStage(container, {
   if (shadows && !key) throw new Error('createStage: shadows need the key light');
 
   const size = { width: 1, height: 1 };
-  const resize = () => {
-    size.width = Math.max(1, container.clientWidth);
-    size.height = Math.max(1, container.clientHeight);
+  const fit = (view) => {
+    if (!view.isPerspectiveCamera) return; // an orthographic camera is framed by the page
+    view.aspect = size.width / size.height;
+    view.updateProjectionMatrix();
+  };
+  // Every camera follows the canvas. stills.js calls it with the size of the picture.
+  const setSize = (width, height) => {
+    size.width = Math.max(1, width);
+    size.height = Math.max(1, height);
     renderer.setSize(size.width, size.height, false);
-    camera.aspect = size.width / size.height;
-    camera.updateProjectionMatrix();
+    layers.forEach((layer) => fit(layer.camera));
+  };
+  const resize = () => setSize(container.clientWidth, container.clientHeight);
+
+  // Draws every layer, back to front. `whole` ignores the sections and the poses: a still shows its scene over the full
+  // picture, as its maker posed it.
+  const draw = ({ whole = false } = {}) => {
+    if (layers.length === 1 && layers[0].scene === scene && !layers[0].section) { renderer.render(scene, camera); return; }
+    const autoClear = renderer.autoClear;
+    const box = canvas.getBoundingClientRect();
+    renderer.setClearAlpha(renderer.getClearAlpha()); // a layer with a background colour leaves it as the clear colour
+    renderer.clear();
+    renderer.autoClear = false;
+    for (const layer of layers) {
+      if (layer.section && !whole) {
+        const r = layer.section.getBoundingClientRect();
+        const top = Math.max(r.top, box.top), bottom = Math.min(r.bottom, box.bottom);
+        const left = Math.max(r.left, box.left), right = Math.min(r.right, box.right);
+        if (bottom - top < 0.5 || right - left < 0.5) continue;
+        renderer.setScissor(left - box.left, box.bottom - bottom, right - left, bottom - top); // measured from the bottom
+        renderer.setScissorTest(true);
+      }
+      if ((!whole && layer.pose?.() === false) || !layer.scene.visible) { renderer.setScissorTest(false); continue; }
+      renderer.clearDepth();
+      renderer.render(layer.scene, layer.camera);
+      renderer.setScissorTest(false);
+    }
+    renderer.autoClear = autoClear;
   };
   const ro = new ResizeObserver(resize);
   ro.observe(container);
@@ -149,6 +192,16 @@ export function createStage(container, {
     canvas,
     size,
     key,
+    layers,
+    setSize,
+    draw,
+    layer({ scene: own = new THREE.Scene(), camera: view = new THREE.PerspectiveCamera(fov, 1, 0.1, 100), section = null, pose = null, environment: made = true } = {}) {
+      const layer = { scene: own, camera: view, section, pose, environment: made };
+      layers.push(layer);
+      light(layer);
+      fit(view);
+      return layer;
+    },
     // A floor that shows only the shadows falling on it. Set castShadow on the meshes that should cast.
     shadowGround({ y = -1, size: extent = 12, opacity = 0.18 } = {}) {
       if (!shadows) throw new Error('shadowGround: create the stage with { shadows: true }');
@@ -164,37 +217,41 @@ export function createStage(container, {
     render() {
       if (!visible) return;
       pace();
-      renderer.render(scene, camera);
+      draw();
     },
     async warm() {
-      await renderer.compileAsync(scene, camera);
-      scene.traverse((o) => texturesOf(o).forEach((t) => renderer.initTexture(t)));
-      // One frame with everything in it, drawn into a single pixel: it uploads the geometry of the chapters still hidden or
-      // out of view, and compiles the shadow pass.
-      const changed = [];
-      scene.traverse((o) => {
-        if (o.isLight || (o.visible && !o.frustumCulled)) return;
-        changed.push([o, o.visible, o.frustumCulled]);
-        o.visible = true;
-        o.frustumCulled = false;
-      });
-      renderer.setScissor(0, 0, 1, 1);
-      renderer.setScissorTest(true);
-      renderer.render(scene, camera);
-      renderer.setScissorTest(false);
-      for (const [o, shown, culled] of changed) { o.visible = shown; o.frustumCulled = culled; }
+      for (const { scene: own, camera: view } of new Map(layers.map((layer) => [layer.scene, layer])).values()) {
+        await renderer.compileAsync(own, view);
+        own.traverse((o) => texturesOf(o).forEach((t) => renderer.initTexture(t)));
+        // One frame with everything in it, drawn into a single pixel: it uploads the geometry of the chapters still hidden
+        // or out of view, and compiles the shadow pass.
+        const changed = [];
+        own.traverse((o) => {
+          if (o.isLight || (o.visible && !o.frustumCulled)) return;
+          changed.push([o, o.visible, o.frustumCulled]);
+          o.visible = true;
+          o.frustumCulled = false;
+        });
+        renderer.setScissor(0, 0, 1, 1);
+        renderer.setScissorTest(true);
+        renderer.render(own, view);
+        renderer.setScissorTest(false);
+        for (const [o, shown, culled] of changed) { o.visible = shown; o.frustumCulled = culled; }
+      }
     },
     dispose() {
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', pause);
-      scene.traverse((o) => {
-        o.geometry?.dispose();
-        texturesOf(o).forEach((t) => t.dispose());
-        const m = o.material;
-        (Array.isArray(m) ? m : m ? [m] : []).forEach((mat) => mat.dispose());
-      });
-      scene.environment?.dispose();
+      for (const { scene: own } of layers) {
+        own.traverse((o) => {
+          o.geometry?.dispose();
+          texturesOf(o).forEach((t) => t.dispose());
+          const m = o.material;
+          (Array.isArray(m) ? m : m ? [m] : []).forEach((mat) => mat.dispose());
+        });
+        own.environment?.dispose();
+      }
       canvas.removeEventListener('webglcontextrestored', restored);
       renderer.dispose();
       renderer.forceContextLoss();

@@ -187,7 +187,8 @@ export function extrudeSvg(svg, options) {
   return geometry;
 }
 
-export function roundedBox({ width = 1.6, height = 1, depth = 0.5, radius = 0.18, segments = 6 } = {}) {
+// segments: 3 (600 triangles) is smooth at a small radius. A hero with a wide one takes 6 to 8, a small prop or one of many 1.
+export function roundedBox({ width = 1.6, height = 1, depth = 0.5, radius = 0.18, segments = 3 } = {}) {
   return new RoundedBoxGeometry(width, height, depth, segments, radius);
 }
 
@@ -204,4 +205,40 @@ export function lathe(profile, { segments = 96, size = 2, fit = true } = {}) {
   const pts = profile.map(([x, y]) => new THREE.Vector2(x, y));
   const geometry = new THREE.LatheGeometry(pts, segments);
   return fit ? normalize(geometry, size) : geometry;
+}
+
+// One draw call for each material in place of one for each part. A set built from forty boxes in four materials costs forty
+// calls, and forty more for every light that casts a shadow; merged, it costs four. The parts stop being separate objects,
+// so give `keep` whatever moves on its own (a lid, a wheel): it stays, and can be merged inside itself first.
+export function mergeStatic(group, { keep = [] } = {}) {
+  group.updateMatrixWorld(true);
+  const toGroup = group.matrixWorld.clone().invert();
+  const kinds = new Map();
+  const visit = (o) => {
+    if (keep.includes(o)) return;
+    o.children.forEach(visit);
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.visible || o.children.length) return;
+    const at = toGroup.clone().multiply(o.matrixWorld);
+    if (at.determinant() < 0) return; // mirrored: its faces would turn inside out
+    const key = [o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder].join();
+    if (!kinds.has(key)) kinds.set(key, []);
+    kinds.get(key).push([o, at]);
+  };
+  visit(group);
+  for (const parts of kinds.values()) {
+    if (parts.length < 2) continue;
+    const shared = Object.keys(parts[0][0].geometry.attributes).filter((name) => parts.every(([o]) => o.geometry.attributes[name]));
+    const geometry = mergeGeometries(parts.map(([o, at]) => {
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      for (const name of Object.keys(g.attributes)) if (!shared.includes(name)) g.deleteAttribute(name);
+      g.clearGroups();
+      return g.applyMatrix4(at);
+    }));
+    const [first] = parts[0];
+    const mesh = new THREE.Mesh(geometry, first.material);
+    Object.assign(mesh, { castShadow: first.castShadow, receiveShadow: first.receiveShadow, renderOrder: first.renderOrder });
+    for (const o of new Set(parts.map(([part]) => part))) { o.removeFromParent(); o.geometry.dispose(); }
+    group.add(mesh);
+  }
+  return group;
 }

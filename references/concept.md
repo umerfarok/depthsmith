@@ -27,7 +27,8 @@ repeat the ground, display face or action hue family of the last two entries. Wh
 already owned, always stands, whatever the history says.
 
 As soon as the example is built (`example.md`), append one line to both files, and create them if they
-are missing. A guard with no record guards nothing:
+are missing. Fill every field from the page as built: a line of "not recorded" guards nothing. A run that may write only
+inside the project appends to the first file and says so.
 
 ```
 <date> · <product> · <concept> · <composition> · <motif technique> · <ground> · <display face> · action <hex> · signatures: <each in a few words> · page-length device: <none, or what it was>
@@ -229,9 +230,9 @@ Show the three concepts as rendered first screens before building any of them:
    direction, not a page: about 250 lines, made from the blocks. The three do not depend on each other: build them at
    the same time if you have subagents, each given `brief.md`, `brand.md` and its own concept.
 2. Shoot each one (`shoot.mjs <study> --widths 1440,375 --sheet`) and fix what reads wrong. Copy
-   `templates/directions.html` to `.depthsmith/directions.html`, fill in its data, and shoot it once at 1440
-   with `--height 1500`: the three side by side are the thumbnail test in pixels. If two read alike, replace
-   one concept, not its colours.
+   `templates/directions.html` to `.depthsmith/directions.html`, fill in its data, and shoot it at 1440 with
+   `--at 0,0.5,1 --sheet`, so the bar and the recommendation below the studies are seen too. Then put the three first screens
+   on one picture (`sheet.mjs`): that is the thumbnail test. If two read alike, replace one concept, not its colours.
 3. Score the three (below) and recommend one in two sentences.
 4. Present `directions.html` with the recommendation, and ask one question: which direction to build. The user can
    switch all three to another palette there; if they settle on a different one, write it again

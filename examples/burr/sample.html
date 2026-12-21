@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Burr: doorstep knife sharpening in Leeds</title>
+<meta name="description" content="Leave your kitchen knives on your doorstep in Leeds before 8 pm. Sharpened by hand on water stones, back before 7 am. £6 a knife.">
+<meta name="theme-color" content="#f7b9bd">
+<meta property="og:title" content="Burr: doorstep knife sharpening in Leeds">
+<meta property="og:description" content="Knives out by eight, sharp by seven. £6 a knife, Tuesday and Thursday nights, LS postcodes.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="stills/social.webp">
+<meta name="twitter:card" content="summary_large_image">
+<!-- The canonical URL and an absolute og:image wait for the domain (state.md). -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%232b1022'%3E%3Cpath d='M0 14H31.8L50 82L68.2 14H100V100H0Z'/%3E%3Cpath d='M34.5 0H65.5L50 58Z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400..700&family=Roboto+Serif:opsz,wdth,wght@144,50,900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400..700&family=Roboto+Serif:opsz,wdth,wght@144,50,900&display=swap"></noscript>
+<link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="hero.css">
+<link rel="stylesheet" href="page.css">
+<script>
+  // Flat: no motion wanted. The page then pins nothing and shows a picture for every scene. page.js adds it where there is no WebGL.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('flat');
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
+<link rel="modulepreload" href="page.js">
+<link rel="modulepreload" href="scene.js">
+<link rel="modulepreload" href="scenes.js">
+<link rel="modulepreload" href="hero.js">
+<link rel="modulepreload" href="props.js">
+<link rel="modulepreload" href="../../templates/blocks/engine.js">
+<link rel="modulepreload" href="../../templates/blocks/theme.js">
+<link rel="modulepreload" href="../../templates/blocks/stage.js">
+<link rel="modulepreload" href="../../templates/blocks/post.js">
+<link rel="modulepreload" href="../../templates/blocks/studio.js">
+<link rel="modulepreload" href="../../templates/blocks/shapes.js">
+<link rel="modulepreload" href="../../templates/blocks/world.js">
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@graph": [
+  { "@type": "LocalBusiness", "name": "Burr", "description": "Doorstep knife sharpening in Leeds, by hand on water stones, overnight.", "telephone": "+447700900321", "areaServed": "LS postcodes, Leeds", "priceRange": "£6 to £22",
+    "makesOffer": [
+      { "@type": "Offer", "name": "One knife", "price": "6.00", "priceCurrency": "GBP" }, { "@type": "Offer", "name": "Up to five knives", "price": "22.00", "priceCurrency": "GBP" },
+      { "@type": "Offer", "name": "Bread knife", "price": "9.00", "priceCurrency": "GBP" }, { "@type": "Offer", "name": "Chip repair, extra", "price": "4.00", "priceCurrency": "GBP" } ] },
+  { "@type": "FAQPage", "mainEntity": [
+    { "@type": "Question", "name": "Is it safe to leave knives on my doorstep?", "acceptedAnswer": { "@type": "Answer", "text": "They are in a locked steel box. It opens with a 4-digit code that only you and Ines have, and each box is insured up to £500." } },
+    { "@type": "Question", "name": "What do you not sharpen?", "acceptedAnswer": { "@type": "Answer", "text": "No scissors and no ceramic blades. Bread knives are fine, at £9 each." } },
+    { "@type": "Question", "name": "Where do you collect?", "acceptedAnswer": { "@type": "Answer", "text": "LS postcodes only, on two nights a week: Tuesday and Thursday." } },
+    { "@type": "Question", "name": "How often do knives need it?", "acceptedAnswer": { "@type": "Answer", "text": "People come back every 4 to 6 months. We text you one reminder, at 5 months." } } ] } ] }
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<!-- Header -->
+<header class="site" data-over="paper">
+  <a class="brand" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M0 14H31.8L50 82L68.2 14H100V100H0Z"/><path d="M34.5 0H65.5L50 58Z"/></svg>Burr</a>
+  <nav aria-label="Main"><a href="#night">The night</a><a href="#test">The test</a><a href="#prices">Prices</a><a href="#questions">Questions</a></nav>
+  <a class="btn small" href="#book">Book a night</a>
+</header>
+<div class="stage" id="stage" aria-hidden="true"></div>
+
+<main id="main">
+<!-- 1. The front page: a sheet with a knife on it, which the scroll cuts -->
+<section class="hero zone" id="top" data-ground="paper">
+  <div class="front" id="front">
+    <p class="dateline"><span>Doorstep knife sharpening, Leeds</span><span>Tuesday and Thursday nights</span><span>£6 a knife</span></p>
+    <h1><span class="l1"><span>Knives out</span> <span>by eight.</span></span> <span class="lane" id="lane"><img src="stills/knife.webp" width="1500" height="260" alt=""></span><span class="l2"><span>Sharp by</span> <span>seven.</span></span></h1>
+    <div class="foot">
+      <p class="sub">Leave your kitchen knives in our steel box on your doorstep before 8 pm. We sharpen them by hand overnight, and they are back before 7 am.</p>
+      <ul class="facts"><li><b>Tested</b> on a sheet of newspaper, like this one</li><li><b>Locked</b> with a code only you and Ines have</li><li><b>Insured</b> up to £500 a box</li></ul>
+      <p class="acts"><a class="btn" href="#book" data-fill>Book a night</a> <a class="tel" href="sms:07700900321"><span data-rule>or text 07700 900321</span></a></p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. The night: the box, three stones, the strop -->
+<section class="night zone dark" id="night" data-ground="ground">
+  <div class="pin">
+    <div class="beat one" id="beat-box">
+      <img class="still" src="stills/box.webp" width="1440" height="900" alt="A steel box with a four digit lock on a doorstep at night" loading="lazy">
+      <div class="words"><p class="when">Before 8 pm</p><h2>The box goes out on your step.</h2>
+      <p>Your knives go in our steel box and the lid locks. The 4-digit code is yours and Ines's, and nobody else has it. Each box is insured up to £500.</p></div>
+    </div>
+    <div class="beat two" id="beat-stones">
+      <img class="still" src="stills/stones.webp" width="1440" height="900" alt="A knife on a wet 1000 grit stone under a bench lamp" loading="lazy">
+      <div class="words"><p class="when">Collected at night</p><h2>Three water stones, by hand.</h2>
+      <ol class="grits"><li><b>400</b> <span>coarse: it cuts the new edge</span></li><li><b>1000</b> <span>medium: it takes out the scratches</span></li><li><b>6000</b> <span>fine: it polishes what is left</span></li></ol></div>
+      <p class="grit" aria-hidden="true"><span>400</span><span>1000</span><span>6000</span></p>
+    </div>
+    <div class="beat three" id="beat-strop">
+      <img class="still" src="stills/strop.webp" width="1440" height="900" alt="The knife drawn along a leather strop" loading="lazy">
+      <div class="words"><p class="when">While you sleep</p><h2>Then leather.</h2><p>Every knife is stropped on leather after the last stone. Then it has one more thing to do before it goes home.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Signature: run the newspaper test at 25 and at 15 degrees -->
+<section class="test zone" id="test" data-ground="object">
+  <div class="pin">
+    <img class="still" src="stills/test.webp" width="1440" height="1000" alt="A knife halfway down a hanging sheet of pink newspaper, the cut open above it" loading="lazy">
+    <div class="words">
+      <h2>It has to cut newspaper with no push.</h2>
+      <p>Most kitchen knives are blunt at about 25 degrees a side. We set them back to 15. Try both.</p>
+      <div class="rig">
+        <fieldset class="angles"><legend>Edge, each side</legend>
+          <label><input type="radio" name="edge" value="25"><b>25°</b> <span>as it arrives</span></label>
+          <label><input type="radio" name="edge" value="15" checked><b>15°</b> <span>as it leaves</span></label>
+        </fieldset>
+        <label class="draw"><span>Draw the knife down</span><input type="range" id="draw" min="0" max="100" value="55" step="1"></label>
+        <output id="verdict" for="draw">It goes through. No push.</output>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. What the customer receives: one text conversation -->
+<section class="texts" id="texts" data-ground="paper">
+  <div class="thread-side">
+    <div class="phone" role="img" aria-label="An example text conversation with Burr: a booking for 4 knives on Tuesday night, a photo of the cut when the box is back, and one reminder five months later.">
+      <div class="bar" aria-hidden="true"><b>Burr</b><span>07700 900321</span></div>
+      <div class="msgs" aria-hidden="true"><div>
+        <p class="day" data-at="0">Monday</p>
+        <p class="me txt" data-at="0">Hello, can you do 4 knives on Tuesday night? I am in LS8.</p>
+        <p class="them txt" data-at="0">Tuesday it is. Box on your step before 8 pm. £22 for the four.</p>
+        <p class="day" data-at="1">Wednesday, 06:40</p>
+        <img class="pic" data-at="1" src="stills/cut.webp" width="720" height="620" alt="" loading="lazy">
+        <p class="them txt" data-at="1">All four went through with no push. The box is on your step.</p>
+        <p class="day" data-at="2">Five months later</p>
+        <p class="them txt" data-at="2">It has been 5 months since we did your knives. Would you like a night? Tuesday or Thursday.</p>
+      </div></div>
+    </div>
+    <p class="cap">An example order. The picture is a drawing of the test, not a customer's photo.</p>
+  </div>
+  <div class="stops">
+    <h2>You get a photo of the cut.</h2>
+    <article class="stop" data-stop="0"><h3>Text us, or send the slip</h3><p>Say how many knives, which night and where you are. That is the whole booking.</p><p><a class="link" href="sms:07700900321">Text 07700 900321</a></p></article>
+    <article class="stop" data-stop="1"><h3>Proof, before breakfast</h3><p>Each knife must cut a sheet of newspaper with no push before it goes back in the box. We send you a photo of that cut.</p></article>
+    <article class="stop" data-stop="2"><h3>One reminder, then quiet</h3><p>People come back every 4 to 6 months. We text you once, at 5 months, and leave it there.</p></article>
+  </div>
+</section>
+
+<!-- 5. Back by seven: the same step in the morning -->
+<section class="back zone dark" id="back" data-ground="ground">
+  <div class="pin">
+    <picture><source media="(max-width: 767px)" srcset="stills/morning-tall.webp" width="780" height="1560"><img class="still" src="stills/morning.webp" width="1440" height="900" alt="The box back on the step in morning light, its lid open on sharp knives" loading="lazy"></picture>
+    <div class="words"><h2>Back on your step before 7 am.</h2><p>Eleven hours from lid to lid, and you were asleep for most of them.</p></div>
+  </div>
+</section>
+
+<!-- 6. Signature: lay your knives on the rack and the price adds itself up -->
+<section class="prices" id="prices" data-ground="light">
+  <h2><span>£6 a knife.</span> <span>£22 for up to five.</span></h2>
+  <div class="rack" aria-hidden="true"><div class="rail"></div><div class="slots" id="slots"></div></div>
+  <div class="till">
+    <div class="counts">
+      <div class="count" data-key="knives"><p><b>Kitchen knives</b><span>£6 each, never more than £22 for five</span></p><div class="step"><button type="button" aria-label="One kitchen knife fewer">−</button><output aria-live="off">3</output><button type="button" aria-label="One more kitchen knife">+</button></div></div>
+      <div class="count" data-key="bread"><p><b>Bread knives</b><span>£9 each</span></p><div class="step"><button type="button" aria-label="One bread knife fewer">−</button><output aria-live="off">0</output><button type="button" aria-label="One more bread knife">+</button></div></div>
+      <div class="count" data-key="chips"><p><b>Chips to repair</b><span>£4 extra each</span></p><div class="step"><button type="button" aria-label="One chip fewer">−</button><output aria-live="off">0</output><button type="button" aria-label="One more chip">+</button></div></div>
+      <p class="no"><b>No scissors. No ceramic blades.</b> More than five knives? <a class="link" href="sms:07700900321">Text us</a> and we will price it.</p>
+    </div>
+    <div class="total"><p class="sum" id="sum" aria-live="polite">£18</p><p class="parts" id="parts">3 knives at £6</p><a class="btn" href="#book">Put these on the slip</a></div>
+  </div>
+</section>
+
+<!-- 7. Ines -->
+<section class="ines dark" id="ines" data-ground="ground">
+  <div class="plate" aria-hidden="true"><img src="stills/bench.webp" width="1920" height="1000" alt="" loading="lazy"></div>
+  <div class="words"><h2>One sharpener. Her name is Ines.</h2>
+  <p>She trained for eight years as a tool grinder. Every knife in every box goes across her three stones, by hand.</p>
+  <dl><div><dt>8 years</dt><dd>training as a tool grinder</dd></div><div><dt>2 nights</dt><dd>a week, Tuesday and Thursday</dd></div><div><dt>LS</dt><dd>postcodes, and nowhere else</dd></div></dl></div>
+</section>
+
+<!-- 8. Instead of: time without your knives, drawn to scale -->
+<section class="instead" id="instead" data-ground="paper">
+  <h2>What else you could do.</h2>
+  <div class="scale" id="scale">
+    <p class="axis"><b>Time without your knives</b><span>drawn to scale</span></p>
+    <div class="row us"><p>Burr</p><div class="track"><i style="--w:4.583%"></i><span>11 hours</span></div></div>
+    <div class="row"><p>Posting them away</p><div class="track"><i style="--w:50%"></i><i class="maybe" style="--w:50%"></i><span>5 to 10 days</span></div></div>
+  </div>
+  <div class="others">
+    <article><svg viewBox="0 0 320 150" role="img" aria-label="Two edges side by side. The stone takes a sliver of steel, the pull-through takes a wide band. A sketch, not a measurement."><g class="steel"><path d="M46 8H114L80 134Z"/><path d="M206 8H274L240 134Z"/></g><g class="lost"><path d="M80 134L75.700 118H84.300Z"/><path d="M240 134L222 67.300H258Z"/></g><g class="lab"><text x="80" y="149">stone</text><text x="240" y="149">pull-through</text></g></svg>
+      <h3>A pull-through sharpener</h3><p>It removes far more steel than the job needs. The light part is what you lose. A sketch, not a measurement.</p></article>
+    <article><div class="sets" aria-hidden="true"><img src="stills/knife-small.webp" width="750" height="130" alt="" loading="lazy"><img src="stills/knife-small.webp" width="750" height="130" alt="" loading="lazy"><img src="stills/knife-small.webp" width="750" height="130" alt="" loading="lazy"></div>
+      <h3>A supermarket set, every two years</h3><p>You buy knives again, and again, instead of keeping the ones you like.</p></article>
+  </div>
+</section>
+
+<!-- 9. Questions -->
+<section class="questions" id="questions" data-ground="paper">
+  <div class="ask"><h2>Before you leave them outside.</h2><img src="stills/lock.webp" width="1100" height="900" alt="The lock on the box: four number wheels under a steel lid" loading="lazy"></div>
+  <div class="qs">
+    <details open><summary>Is it safe to leave knives on my doorstep?</summary><p>They are in a locked steel box. It opens with a 4-digit code that only you and Ines have, and each box is insured up to £500.</p></details>
+    <details><summary>What do you not sharpen?</summary><p>No scissors and no ceramic blades. Bread knives are fine, at £9 each.</p></details>
+    <details><summary>One of mine has a chip in it.</summary><p>We can grind it out. It is £4 on top of the price of the knife.</p></details>
+    <details><summary>Where do you collect?</summary><p>LS postcodes only, on two nights a week: Tuesday and Thursday.</p></details>
+    <details><summary>How often do knives need it?</summary><p>People come back every 4 to 6 months. We text you one reminder, at 5 months.</p></details>
+    <details><summary>How sharp is sharp?</summary><p>15 degrees a side, from about 25 when they reach us. Three stones, 400, 1000 and 6000 grit, then leather. If it will not cut newspaper with no push, it is not finished.</p></details>
+  </div>
+</section>
+
+<!-- 10. Signature: the slip, cut out of the page -->
+<section class="book" id="book" data-ground="object">
+  <div class="lead"><h2>Fill it in. Cut it out.</h2><p>The slip becomes a text to 07700 900321, ready for you to send. Or write your own: name, address, number of knives, and the night.</p></div>
+  <div class="cutout"><div class="slip" id="slip">
+    <svg class="dash" aria-hidden="true"><path class="ghost"/><path class="cutline"/></svg><img class="blade" src="stills/knife-small.webp" width="750" height="130" alt="">
+    <form id="form" novalidate>
+      <p class="mast" aria-hidden="true"><b>Burr</b><span>Doorstep knife sharpening, Leeds</span></p>
+      <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required></div>
+      <div class="field"><label for="address">Address, with an LS postcode</label><input id="address" name="address" autocomplete="street-address" required aria-describedby="address-help"><p class="help" id="address-help">We only collect in LS postcodes.</p></div>
+      <div class="field pick"><label for="knives">Knives</label><select id="knives" name="knives"></select></div>
+      <fieldset class="field nights"><legend>Night</legend><label><input type="radio" name="night" value="Tuesday" checked><span>Tuesday</span></label><label><input type="radio" name="night" value="Thursday"><span>Thursday</span></label></fieldset>
+      <p class="extras" id="extras"></p>
+      <p class="due"><span>Total</span><b id="due">£18</b></p>
+      <button class="btn" type="submit">Cut out the slip</button>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+    <div class="done" id="done" hidden tabindex="-1"><p class="mast" aria-hidden="true"><b>Burr</b><span>Doorstep knife sharpening, Leeds</span></p><h3>Cut. Now send it.</h3><p class="said" id="said"></p><a class="btn" id="send" href="sms:07700900321">Open it as a text</a><button class="link" type="button" id="again">Change something</button></div>
+  </div><div class="hole"></div></div>
+</section>
+</main>
+
+<!-- 11. Footer -->
+<footer class="end dark" data-ground="ground">
+  <p class="word" aria-hidden="true"><span class="a">Burr</span><span class="b">Burr</span></p>
+  <div class="cols">
+    <p><b>Doorstep knife sharpening, Leeds.</b><br>Out before 8 pm, back before 7 am.</p>
+    <p>Tuesday and Thursday nights<br>LS postcodes only</p>
+    <p><a href="sms:07700900321">Text 07700 900321</a><a href="#book">Book a night</a></p>
+    <nav aria-label="Footer"><a href="#night">The night</a><a href="#test">The test</a><a href="#prices">Prices</a><a href="#questions">Questions</a></nav>
+  </div>
+</footer>
+<script type="module" src="page.js"></script>
+</body>
+</html>

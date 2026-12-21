@@ -2,22 +2,19 @@
 // See references/three.md and references/phones-a11y.md.
 
 // Render the stage at a given pixel size and return a Blob (WebP by default).
-// `pose()` is called first so the scene is in the state you want (for example chapter(1)).
+// `pose()` is called first so the scene is in the state you want (for example chapter(1)). On a stage with layers, hide the
+// scenes the picture is not about in `pose` (layer.scene.visible = false): sections do not clip a still.
 export async function renderStill(stage, { width = 1200, height = 630, pose, type = 'image/webp', quality = 0.9 } = {}) {
-  const { renderer, camera, scene, size } = stage;
-  const prev = { w: size.width, h: size.height, dpr: renderer.getPixelRatio(), aspect: camera.aspect };
+  const { renderer, size } = stage;
+  const prev = { w: size.width, h: size.height, dpr: renderer.getPixelRatio() };
   pose?.();
   renderer.setPixelRatio(1);
-  renderer.setSize(width, height, false);
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
+  stage.setSize(width, height);
+  stage.draw({ whole: true });
   const blob = await new Promise((resolve) => renderer.domElement.toBlob(resolve, type, quality));
   renderer.setPixelRatio(prev.dpr);
-  renderer.setSize(prev.w, prev.h, false);
-  camera.aspect = prev.aspect;
-  camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
+  stage.setSize(prev.w, prev.h);
+  stage.draw();
   if (!blob) throw new Error('renderStill: the browser returned no image');
   return blob;
 }

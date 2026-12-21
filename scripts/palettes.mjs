@@ -128,11 +128,18 @@ function solve(seed) {
   const labelled = (c) => meets(roles['action-ink'] ?? labelFor(c), c, LABEL_NEED);
   const onPaper = (c) => meets(c, roles.paper, 2.5), onGround = (c) => meets(c, roles.ground, 3);
   const darkVariant = () => {
-    roles['action-dark'] ??= nearest(roles.action, (c) => onGround(c) && meets(labelFor(c), c, LABEL_NEED));
+    if (!roles['action-dark']) {
+      roles['action-dark'] = nearest(roles.action, (c) => onGround(c) && meets(labelFor(c), c, LABEL_NEED));
+      changes.push(`action-dark ${roles['action-dark']}: the same hue, set to read on the ground`);
+    }
     roles['action-ink-dark'] ??= labelFor(roles['action-dark']);
-    changes.push(`action-dark ${roles['action-dark']}: the same hue, set to read on the ground`);
   };
-  if (fixed.has('action')) {
+  // One lightness that serves both grounds can cost a loud colour its voice: a clear yellow turns olive. Past a small move it
+  // is kept as it is instead, the way a brand's own colour is.
+  const both = fixed.has('action') ? null : nearest(roles.action, (c) => onPaper(c) && onGround(c) && labelled(c));
+  const muddied = both && deltaE(both, roles.action) > 12;
+  if (muddied) changes.push(`action ${roles.action} kept: one shade for both grounds would be ${both}, a different colour`);
+  if (fixed.has('action') || muddied) {
     // A brand colour stays as it is. Where one ground swallows it, that ground gets a variant of the same hue.
     if (!onPaper(roles.action)) { roles['action-border'] ??= roles.ink; changes.push(`action-border ${roles['action-border']}: draws the edge ${roles.action} lacks on the paper`); }
     if (!onGround(roles.action)) darkVariant();
@@ -182,12 +189,12 @@ const palettes = [...derived(), ...(seeds.palettes ?? [])].map((seed, i) => ({ i
 
 if (!palettes.length) fail('No palettes to show: a neutral brand colour needs --seeds.');
 
-// Two palettes the eye would call the same are not a choice.
+// Two palettes the eye would call the same are not a choice: every role is close, the buttons and the grounds alike.
 const alike = [];
 for (let i = 0; i < palettes.length; i++) for (let j = i + 1; j < palettes.length; j++) {
   const [a, b] = [palettes[i], palettes[j]];
-  const mean = ['paper', 'ground', 'action', 'object'].reduce((s, r) => s + deltaE(a.roles[r], b.roles[r]), 0) / 4;
-  if (mean < 7) alike.push(`${a.id} and ${b.id} are too alike (mean deltaE ${mean.toFixed(1)}): replace one`);
+  const furthest = Math.max(...['paper', 'ground', 'action', 'object'].map((r) => deltaE(a.roles[r], b.roles[r])));
+  if (furthest < 8) alike.push(`${a.id} and ${b.id} are too alike (no role is further apart than deltaE ${furthest.toFixed(1)}): replace one`);
 }
 
 mkdirSync(out, { recursive: true });

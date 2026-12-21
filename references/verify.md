@@ -21,7 +21,8 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
 - `#chapter:0.5` is halfway through the pinned section with id `chapter`.
 - Pick each section's stop with its heading in view. A heading cut by the top edge of a shot reads as a
   layout fault to a reviewer.
-- Look at the sheets; open a full shot only to inspect a problem.
+- Look at the sheets; open a full shot only to inspect a problem. A sheet is `sheet.jpg`, with `-rm` for reduced motion and
+  `-no3d` without WebGL. `sheet.mjs` puts pictures from different pages on one.
 - `shoot.mjs` lists console errors, exceptions and failed requests, and exits with 3 if there are any.
 - If a page eases its progress toward the scroll position, raise `--settle` until two runs of the same
   stop give the same picture.
@@ -34,8 +35,9 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
    - The scene (the hero object, its props and scenery) never covers a word or makes one unreadable. A
      camera framed at one size runs into the words at another (`three.md`).
    - Objects read against what they meet: letters, the ground, other objects.
-      - Each signature interaction works with a mouse, a finger and the keyboard, and reverses cleanly. A drag
-     also works with one tap or click.
+   - Each signature interaction works with a mouse, a finger and the keyboard, and reverses cleanly. A drag
+     also works with one tap or click. Without a browser tool, drive it with `shoot.mjs --eval '<code>'`: it runs before the
+     shots, and prints what the code returns.
    - Leave the page still for six seconds: idle motion settles, or its pause control stops it
      (`phones-a11y.md`).
    - Words and vignettes move with the page; only what the canvas draws eases (`motion.md`, "Weight without
@@ -52,7 +54,7 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
 4. **Reduced motion.** With `prefers-reduced-motion: reduce`:
    - nothing is pinned;
    - the hero looks like the first frame of the motion version;
-      - every chapter shows its resting state;
+   - every chapter shows its resting state;
    - every beat shows its own still.
 
    **Without WebGL** (`shoot.mjs <url> --no-3d --sheet`), on a port: every word shows, the stills hold the
@@ -64,7 +66,8 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
    - every unmatched heading or text block is carried over in new words, listed in `content.md` as
      corrected, or dropped with the user's agreement and passed to `--ignore`.
 
-   Report the coverage table.
+   Report the coverage table. With no old page, the first file is the facts list (`research.md`, section 1):
+   `content-diff.mjs .depthsmith/facts.txt .depthsmith/after/content-w1440.json`.
 
 ## Product parity
 
@@ -112,6 +115,7 @@ seconds, and prints what misses the budget:
 | --- | --- | --- | --- |
 | Largest paint | 2.5 s | 2.0 s | The words or the poster wait for a font or a script: neither may (`seo.md`) |
 | Main thread blocked while loading | 300 ms | 150 ms | Build the scene in steps, with a frame between them (`three.md`, Budget) |
+| Scene on the page | 6 s | 3 s | Preload the modules and the display face, build the first chapter first (`three.md`, Budget) |
 | Bytes to load | 1.5 MB | 3 MB | Size images for their slot, compress models and textures, load late sections late |
 | One frame in 20, one in 100 | 20 ms, 34 ms | 18 ms, 20 ms | Fewer draw calls, a smaller canvas, no layout reads in the loop (`motion.md`, Budget) |
 | Worst frame of the first scroll | 150 ms | 80 ms | Something is compiled or uploaded on arrival: `stage.warm()` |
@@ -124,10 +128,11 @@ The phone profile slows the processor, not the graphics chip: a scene over the d
 phone even when the frame times here look fine. Where the browser has no GPU the script says so, and its frame times mean
 nothing.
 
-**Contrast.** Run `scripts/contrast.mjs` for the palette roles, and sample the rendered objects
-(`palette.md`). For text over the canvas, sample the shot behind it: in each short row segment, take the
-80th-percentile pixel as the ground (the darkest pixels are the glyphs' own edges), and compare the darkest
-such ground with the text colour. A darker set behind muted text often needs the text in ink.
+**Contrast.** Run `scripts/contrast.mjs --css .depthsmith/palette.css` for the palette roles, and sample the rendered objects
+(`palette.md`). For text over the canvas, shoot the same stop with the words hidden
+(`--eval 'document.querySelector("#chapter h2").style.visibility = "hidden"'`) and sample the box they stood in: the
+darkest part of it against dark words, the lightest part against light ones. A darker set behind muted text often needs the
+text in ink.
 
 ## SEO
 

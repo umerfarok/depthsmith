@@ -59,6 +59,10 @@ The script moves lightness until every pair passes, reports each move, and fails
 the board before you recommend: contrast that passes is not yet beauty. If a derived palette looks dull beside the
 others, replace it with a better seed.
 
+A loud colour (a clear yellow, a lime, a hot pink) rarely reads on both grounds. The script keeps it as it is, gives it an
+edge on the paper and a second shade on the dark, and says so. To choose the two yourself, put `action` and `action-dark`
+in the seed with `"fixed": ["action"]`: a deep green on the paper and a lime at night are one brand with two buttons.
+
 ## 4. Type voices
 
 Two or three pairs, each on the real headline: a display face with a point of view and a text face that reads small.
@@ -82,26 +86,28 @@ The logo is the one object only this brand owns. Decide how it is made before de
   something from the product's world (`concept.md`).
 
 **When there is no logo,** set the name in the chosen display face as a wordmark, and draw one or two simple symbols
-from the product's nouns as SVG, each one idea in few shapes, readable at 16px. Label them as proposals on the board. Say
-in your message that a proposed mark has not been checked against registered trade marks.
+from the product's nouns as SVG, each one idea in few shapes, readable at 16px. They are the board's `marks`: each is shown
+in 3D, beside the name in the chosen type, and at the size of a browser tab, and picking one redraws the palettes with it.
+Say in your message that a proposed mark has not been checked against registered trade marks.
 
 ## 6. The board, and the one question
 
 Copy `templates/identity.html` to `.depthsmith/identity.html`, with `templates/blocks/` beside it, and fill in
-`IDENTITY`: the real headline, sentence and action (`copy.md`), the mark, the routes, `palettes.json`, the types. It
-renders the mark in 3D in every palette, sets every palette in the chosen type, and writes the reply for the user.
+`IDENTITY`: what you understood, the real headline, sentence and action (`copy.md`), the marks, the routes, `palettes.json`,
+the types. It renders the mark in 3D in every palette, sets every palette in the chosen type, and writes the reply for the user.
 
 Shoot it at 1440 and at 375 and look: would you be proud of every option on it? An option you hope nobody picks comes
 off.
 
 Then ask once, in one message:
 
-1. **What I understood:** the product, the buyer and the one action, in three lines, so a wrong reading is caught now.
+1. **What I understood:** the product, the buyer and the one action, in three lines, here and at the top of the board, so a
+   wrong reading is caught now.
 2. **The board:** its link and shots, the palette table the script prints, and your recommendation with its reason.
 3. **Only you know:** at most four facts the project cannot answer (may we show these customers, is this price current,
    do photographs exist), each with the default you will use. Add the assets and downloads the page needs
    (`research.md`, "Assets that need the user").
-4. **The reply:** "Answer with, for example, `route A, palette 4, type 1`, or `go` for the recommended ones."
+4. **The reply:** "Answer with, for example, `route A, palette 4, type 1, mark 2`, or `go` for the recommended ones."
 
 "Go", "you decide", or a request to go straight through means the recommended option in every row, here and at every
 later question. When nobody can answer (an unattended run), do the same and say so. A reply that mixes options, or a

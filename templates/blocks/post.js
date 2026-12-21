@@ -19,9 +19,11 @@ const fade = 'float fade(vec2 uv) { return 1.0 - vignette * smoothstep(0.35, 0.8
 // and vignette are multiplied over it. So a material with toneMapped: false keeps its exact colour, fog set
 // to the page colour still dissolves into the page, and transparent pixels stay transparent.
 //
+// Every layer of the stage gets the finish, clipped to its section as stage.draw() clips it.
+//
 // Bloom needs a render target, and three.js tone-maps a render target only at the end. With bloom, a
 // material's toneMapped: false is ignored and fog no longer matches the page. Use bloom only with a set that
-// fills the frame (world.js), and it does not keep alpha.
+// fills the frame (world.js), on a stage with one scene, and it does not keep alpha.
 export function createPost(stage, { grain = 0.04, vignette = 0.22, bloom = null } = {}) {
   const draw = bloom ? composed(stage, grain, vignette, bloom) : overlaid(stage, grain, vignette);
   return {
@@ -39,7 +41,7 @@ export function createPost(stage, { grain = 0.04, vignette = 0.22, bloom = null 
 
 // The result is 2 x overlay x canvas: an overlay of 0.5 leaves a pixel as it was, and alpha is untouched.
 function overlaid(stage, grain, vignette) {
-  const { renderer, scene, camera } = stage;
+  const { renderer } = stage;
   const material = new THREE.ShaderMaterial({
     uniforms: { grain: { value: grain }, vignette: { value: vignette }, seed: { value: 0 }, size: { value: new THREE.Vector2() } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -57,7 +59,7 @@ function overlaid(stage, grain, vignette) {
   const over = new THREE.Scene().add(quad), still = new THREE.Camera();
   return {
     frame(seed) {
-      renderer.render(scene, camera);
+      stage.draw();
       renderer.getDrawingBufferSize(material.uniforms.size.value);
       material.uniforms.seed.value = seed;
       const autoClear = renderer.autoClear;
@@ -70,6 +72,7 @@ function overlaid(stage, grain, vignette) {
 }
 
 function composed(stage, grain, vignette, { strength = 0.5, radius = 0.4, threshold = 0.9 }) {
+  if (stage.layers.length > 1) throw new Error('createPost: bloom draws one scene. Leave it off on a stage with layers.');
   const { renderer, scene, camera, size } = stage;
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);

@@ -137,23 +137,24 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 | `templates/example.html` | An unstyled example scaffold: a scroll engine, a three.js stage, one chapter and empty content sections, with no look |
 | `templates/content.md` | The inventory of your current page, and where each item goes on the new one |
 | `templates/state.md` | The run's memory: the step, the last review, the open fixes and your decisions, so a new session starts where the last one stopped |
-| `templates/identity.html` | The brand board: reference routes, palettes with your logo in 3D, type voices, and the one-line answer |
+| `templates/identity.html` | The brand board: reference routes, palettes with your logo in 3D, type voices, a mark where you have none, and the one-line answer |
 | `templates/brand.md` | The identity you chose, and what each part of it is for |
 | `templates/directions.html` | The three directions side by side: each first screen live at desktop and phone width, with its bet and composition, in any of your palettes, beside the bar |
 | `templates/sheet.html` | The review sheet: the example at desktop and phone width, before and after, palette, coverage |
-| `templates/blocks/` | Small ES modules: scroll engine, stage (with shader warm-up and adaptive resolution), the page's palette for the scene, studio light, materials, shapes (your SVG logo as a bevelled solid with its own face and rim), outlines drawn by scroll, giant words with objects between their letters, a horizontal track and stacked cards, drawn paths, particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise), the finish (grain, vignette, bloom), text that arrives line by line or word by word, and pre-rendered frame sequences for a photoreal product |
+| `templates/blocks/` | Small ES modules: scroll engine, stage (with shader warm-up, adaptive resolution and several scenes on one canvas), the page's palette for the scene, studio light, materials, shapes (your SVG logo as a bevelled solid with its own face and rim), outlines drawn by scroll, giant words with objects between their letters, a horizontal track and stacked cards, drawn paths, particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise), the finish (grain, vignette, bloom), text that arrives line by line or word by word, and pre-rendered frame sequences for a photoreal product |
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
-| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, the audit report, the content inventory, rendered-colour sampling, element clips and computed styles for checking product screens against the real ones, and a run without WebGL |
-| `scripts/perf.mjs` | A performance check on a throttled phone and a desktop: load, blocked time, scroll frames, draw calls, how fast controls answer, redraws at rest and memory leaks, each against a budget |
+| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, the audit report, the content inventory, rendered-colour sampling, element clips and computed styles for checking product screens against the real ones, and a run without WebGL. It also shoots other people's sites with their pop-ups hidden, and those that scroll by their own script |
+| `scripts/sheet.mjs` | Pictures from different pages on one contact sheet, to compare them in one look |
+| `scripts/perf.mjs` | A performance check on a throttled phone and a desktop: load, blocked time, when the scene shows, scroll frames, draw calls, how fast controls answer, redraws at rest and memory leaks, each against a budget |
 | `scripts/tokens.mjs` | Your product's theme read from its source: the colours its screens use, ranked, theme variables for every theme, type, radii, shadows, motion, icons and UI primitives |
 | `scripts/outline.mjs` | A map of a long page or module by line, so the agent reads only the part it changes |
 | `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |
-| `scripts/content-diff.mjs` | What the old page said that the new page does not; fails on any lost price, count or link |
+| `scripts/content-diff.mjs` | What the old page said that the new page does not; fails on any lost price, count or link. Takes a plain list of facts when there is no old page |
 | `scripts/audit.js` | An in-page report, problems first: small targets, overflow, images, headings, SEO meta and social cards, JSON-LD, CLS, LCP |
 | `scripts/palettes.mjs` | Turns your brand colour, and colours from your product's world, into complete palettes that pass every contrast rule |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, how far apart the action and object colours are, and whether the page's colours are your product's own or clearly different |
 | `scripts/check-skill.mjs` | For work on the skill itself: checks its frontmatter, the files it names and its syntax |
-| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`), and first-screen studies with their concepts for fictional products. They show the mechanics; the level of finish comes from the bar each run sets (`references/craft.md`) |
+| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`), and first-screen studies with their concepts for fictional products. They show the mechanics; the level of finish comes from the bar each run sets (`references/craft.md`) |
 
 ## Requirements
 

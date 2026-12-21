@@ -14,8 +14,18 @@
 // front:   the strength of the wide box behind the camera. It is what lights a flat face turned to the viewer, such as
 //          a logo's: without it a white mark reads grey. Lower it for a moodier object with a dark face.
 // panels:  replaces the four with your own: [{ at: [x, y, z], size: [w, h], color, power }]. Each faces the object.
+//          A flat polished face (a blade, a screen, a tray) mirrors one spot of the room and is black or white by chance:
+//          mirrorPanel() says where that spot is.
 // blur:    softness of the edges of the reflections, 0 (hard strips, for chrome and glass) to about 0.08.
 import * as THREE from 'three';
+
+// One generator for each renderer: a new one compiles its shaders again, and a page makes several rooms and remakes them with
+// the palette.
+const generators = new WeakMap();
+const generatorOf = (renderer) => {
+  if (!generators.has(renderer)) generators.set(renderer, new THREE.PMREMGenerator(renderer));
+  return generators.get(renderer);
+};
 
 export function studioEnvironment(renderer, {
   ambient = '#ffffff',
@@ -48,11 +58,25 @@ export function studioEnvironment(renderer, {
     mesh.position.set(...p.at);
     mesh.lookAt(0, 0, 0);
   }
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const target = pmrem.fromScene(room, blur);
-  pmrem.dispose();
+  const target = generatorOf(renderer).fromScene(room, blur);
   for (const o of own) o.dispose();
   // The texture belongs to a render target, which holds the memory: disposing the one frees the other.
   target.texture.addEventListener('dispose', () => target.dispose());
   return target.texture;
+}
+
+// The panel a flat face mirrors into the camera. Give it the camera in its pose for the chapter, the face's normal in the
+// world and a point on the face, and add the result to `panels`. A panel about as large as `spread` lights the face evenly;
+// a smaller one, or one moved a little to a side with `shift`, leaves a gradient across it, which is what reads as metal.
+//   const normal = new THREE.Vector3(0, 0, 1).transformDirection(blade.matrixWorld);
+//   panels: [...own, mirrorPanel(camera, normal, blade.getWorldPosition(new THREE.Vector3()), { spread: 7, shift: [2, 0] })]
+export function mirrorPanel(camera, normal, point = new THREE.Vector3(), { distance = 9, spread = 6, shift = [0, 0], color = '#ffffff', power = 3 } = {}) {
+  camera.updateMatrixWorld();
+  const view = point.clone().sub(new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld)).normalize();
+  const out = view.reflect(normal.clone().normalize());
+  const side = new THREE.Vector3(0, 1, 0).cross(out);
+  if (side.lengthSq() < 1e-6) side.set(1, 0, 0); // the face looks straight up or down
+  side.normalize();
+  const at = out.clone().multiplyScalar(distance).addScaledVector(side, shift[0]).addScaledVector(out.clone().cross(side), shift[1]);
+  return { at: at.toArray(), size: [spread, spread], color, power };
 }

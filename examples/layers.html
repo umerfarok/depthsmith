@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>depthsmith layers demo</title>
+<meta name="description" content="The depthsmith layers: several scenes on one canvas, each clipped to its own section of the page, under one finish.">
+<!-- A test bench for stage.layer(), mirrorPanel(), worldUv() and the finish over layers, not a design. Serve the repo root. -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #e9e6df; color: #1c1e22; font: 16px/1.5 system-ui, sans-serif; }
+  .stage { position: fixed; inset: 0; }
+  section { height: 130vh; padding: 7vw; position: relative; }
+  h1, h2 { font-size: clamp(28px, 4vw, 56px); letter-spacing: -0.03em; line-height: 1; max-width: 12ch; }
+  p { max-width: 34ch; margin-top: 12px; }
+  #night { color: #eceff4; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<section id="day"><h1>A bench by day</h1><p>worldUv: the grain is the same size along the top and on the end.</p></section>
+<section id="night"><h2>A tray at night</h2><p>A second scene on the same canvas. mirrorPanel puts a light where the flat metal looks.</p></section>
+<section id="noon"><h2>And a third</h2><p>Each scene keeps to its own section, and the edges scroll with the page.</p></section>
+<script type="module">
+import * as THREE from 'three';
+import { createEngine } from '../templates/blocks/engine.js';
+import { createStage } from '../templates/blocks/stage.js';
+import { roundedBox } from '../templates/blocks/shapes.js';
+import { noiseTexture, worldUv } from '../templates/blocks/world.js';
+import { studioEnvironment, mirrorPanel } from '../templates/blocks/studio.js';
+import { createPost } from '../templates/blocks/post.js';
+
+const $ = (id) => document.getElementById(id);
+const engine = createEngine();
+const stage = createStage($('stage'), { distance: 7 });
+stage.layers[0].section = $('day');
+stage.scene.background = new THREE.Color('#dfe6ea');
+stage.camera.position.set(3.4, 2.4, 7);
+stage.camera.lookAt(-0.2, -0.2, 0);
+const grain = noiseTexture({ size: 256, scale: 8, contrast: 0.6 });
+const bench = new THREE.Mesh(worldUv(roundedBox({ width: 5, height: 0.5, depth: 1.6, radius: 0.04 }), 1.2),
+  new THREE.MeshStandardMaterial({ color: '#7f9c8c', bumpMap: grain, bumpScale: 3, roughness: 0.7 }));
+bench.position.y = -0.8;
+stage.scene.add(bench);
+
+const normal = new THREE.Vector3(0, 0.75, 0.66).normalize();
+const night = stage.layer({ section: $('night'), environment: false });
+night.scene.background = new THREE.Color('#14181f');
+night.camera.position.set(0, 0.6, 7);
+night.camera.lookAt(0, 0, 0);
+night.scene.environment = studioEnvironment(stage.renderer, { ambient: '#14181f', blur: 0.08, panels: [mirrorPanel(night.camera, normal, undefined, { spread: 9, shift: [3.5, 0], power: 1.6 })] });
+const tray = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.08, 2.2), new THREE.MeshStandardMaterial({ color: '#d5dbe3', metalness: 1, roughness: 0.12 }));
+tray.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+tray.position.y = -0.7;
+night.scene.add(tray);
+
+const noon = stage.layer({ section: $('noon') });
+noon.camera.position.set(0, 0, 7);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.34, 32, 96), new THREE.MeshStandardMaterial({ color: '#d9573f', roughness: 0.35 }));
+ring.position.set(0.9, -0.4, 0);
+noon.scene.add(ring);
+
+const post = createPost(stage, { grain: 0.03, vignette: 0.15 });
+await stage.warm();
+engine.onFrame(() => {
+  ring.rotation.set(0.5, scrollY * 0.001, 0);
+  post.render();
+});
+</script>
+</body>
+</html>

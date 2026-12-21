@@ -9,7 +9,7 @@
 //
 // For each profile, with an empty cache:
 //   load      first and largest paint, time the main thread was blocked (every task's part over 50 ms), layout shift,
-//             bytes by kind, and the largest files
+//             bytes by kind, the largest files, and when the scene first shows on the page
 //   scroll    the page scrolled top to bottom twice at a brisk pace: frame times of the second pass, the worst frame of the
 //             first (a stall there is a shader or a texture that stage.warm() missed), draw calls and triangles in a frame
 //   controls  every button, tab, switch, slider and summary is clicked, and the slowest answer reported. On a local host
@@ -35,9 +35,9 @@ const clicks = local && !args.includes('--no-controls');
 
 const PROFILES = {
   phone: { width: 375, height: 812, dpr: 2, mobile: true, cpu: 4, latency: 150, mbit: 1.6,
-    budget: { lcp: 2500, blocked: 300, kb: 1500, p95: 20, p99: 34, stall: 150, answer: 200 } },
+    budget: { lcp: 2500, scene: 6000, blocked: 300, kb: 1500, p95: 20, p99: 34, stall: 150, answer: 200 } },
   desktop: { width: 1440, height: 900, dpr: 1, mobile: false, cpu: 1, latency: 40, mbit: 10,
-    budget: { lcp: 2000, blocked: 150, kb: 3000, p95: 18, p99: 20, stall: 80, answer: 200 } },
+    budget: { lcp: 2000, scene: 3000, blocked: 150, kb: 3000, p95: 18, p99: 20, stall: 80, answer: 200 } },
 };
 const SCENE = { shift: 0.01, draws: 100, triangles: 100000 };
 const names = flag('profiles', 'phone,desktop').split(',');
@@ -45,7 +45,7 @@ for (const n of names) if (!PROFILES[n]) { console.error(`--profiles: "${n}" is 
 
 // Runs in the page before its own scripts: watches the browser's own timings, and counts what WebGL is asked to do.
 const watch = () => {
-  const d = window.__perf = { fcp: 0, lcp: 0, lcpOf: '', shift: 0, tasks: [], answers: [], draws: 0, triangles: 0, contexts: 0, textures: 0, buffers: 0, gpu: '' };
+  const d = window.__perf = { fcp: 0, lcp: 0, lcpOf: '', shift: 0, tasks: [], answers: [], draws: 0, triangles: 0, contexts: 0, textures: 0, buffers: 0, gpu: '', sceneAt: 0 };
   const see = (type, fn, extra) => new PerformanceObserver((l) => l.getEntries().forEach(fn)).observe({ type, buffered: true, ...extra });
   see('paint', (e) => { if (e.name === 'first-contentful-paint') d.fcp = e.startTime; });
   see('largest-contentful-paint', (e) => { d.lcp = e.startTime; d.lcpOf = e.element ? `${e.element.tagName.toLowerCase()} "${(e.element.innerText || e.element.currentSrc || '').trim().slice(0, 40)}"` : ''; });
@@ -53,9 +53,14 @@ const watch = () => {
   see('longtask', (e) => d.tasks.push([e.startTime, e.duration]));
   see('event', (e) => { if (e.interactionId) d.answers.push(e.duration); }, { durationThreshold: 16 });
   const gl = WebGL2RenderingContext.prototype;
+  // The scene shows with the first draw into the canvas itself: not one into a texture, and not stage.warm()'s single pixel.
+  const seen = (c) => {
+    if (c.getParameter(c.FRAMEBUFFER_BINDING) || (c.isEnabled(c.SCISSOR_TEST) && c.getParameter(c.SCISSOR_BOX)[2] < 2)) return;
+    d.sceneAt = performance.now();
+  };
   const count = (name, vertices, times) => {
     const original = gl[name];
-    gl[name] = function (...a) { d.draws++; if (a[0] === 4) d.triangles += (vertices(a) / 3) * times(a); return original.apply(this, a); };
+    gl[name] = function (...a) { d.draws++; if (!d.sceneAt) seen(this); if (a[0] === 4) d.triangles += (vertices(a) / 3) * times(a); return original.apply(this, a); };
   };
   count('drawArrays', (a) => a[2], () => 1);
   count('drawElements', (a) => a[1], () => 1);
@@ -132,9 +137,7 @@ try {
     await send('Emulation.setDeviceMetricsOverride', { width: p.width, height: p.height, deviceScaleFactor: p.dpr, mobile: p.mobile });
     await send('Emulation.setCPUThrottlingRate', { rate: p.cpu });
     await send('Network.emulateNetworkConditions', { offline: false, latency: p.latency, downloadThroughput: (p.mbit * 1e6) / 8, uploadThroughput: (p.mbit * 1e6) / 16 });
-    const loaded = browser.once('Page.loadEventFired');
-    await send('Page.navigate', { url });
-    await loaded;
+    await browser.open(url, 60000);
     // Loaded when nothing has arrived for a second and a half: the scene's modules come after the load event.
     for (let last = -1, quiet = 0; quiet < 3;) {
       await sleep(500);
@@ -142,7 +145,9 @@ try {
       quiet = now === last ? quiet + 1 : 0;
       last = now;
     }
-    const load = await evaluate(`(() => { const d = window.__perf; return { fcp: d.fcp, lcp: d.lcp, lcpOf: d.lcpOf, shift: d.shift, gpu: d.gpu,
+    // A scene builds after its modules arrive. Scrolling before it shows would measure the build.
+    for (let i = 0; i < 16 && await evaluate('window.__perf.contexts > 0 && !window.__perf.sceneAt'); i++) await sleep(500);
+    const load = await evaluate(`(() => { const d = window.__perf; return { fcp: d.fcp, lcp: d.lcp, lcpOf: d.lcpOf, shift: d.shift, gpu: d.gpu, sceneAt: d.sceneAt,
       blocked: d.tasks.reduce((sum, [, ms]) => sum + Math.max(0, ms - 50), 0), longest: Math.max(0, ...d.tasks.map((t) => t[1])),
     }; })()`);
     const kinds = {};
@@ -179,6 +184,7 @@ try {
     const software = /swiftshader|llvmpipe|software/i.test(load.gpu);
     const problems = [
       load.lcp > b.lcp && `largest paint ${Math.round(load.lcp)} ms (${b.lcp} at most) on ${load.lcpOf}`,
+      load.sceneAt > b.scene && `the scene shows after ${Math.round(load.sceneAt)} ms (${b.scene} at most)`,
       load.blocked > b.blocked && `the main thread is blocked for ${Math.round(load.blocked)} ms while loading (${b.blocked} at most); the longest task is ${Math.round(load.longest)} ms`,
       load.shift >= SCENE.shift && `layout shift ${load.shift.toFixed(3)} (0 is the target)`,
       total > b.kb && `${total} KB to load (${b.kb} at most): ${largest.slice(0, 3).join(', ')}`,
@@ -199,7 +205,7 @@ try {
     for (const x of problems) console.log(`  - ${x}`);
     console.log(`  load      first paint ${Math.round(load.fcp)} ms, largest ${Math.round(load.lcp)} ms, blocked ${Math.round(load.blocked)} ms, shift ${load.shift.toFixed(3)}, ${total} KB (${Object.entries(kinds).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${k.toLowerCase()} ${kb(v)}`).join(', ')})`);
     console.log(`  scroll    p50 ${second.p50}, p95 ${second.p95}, p99 ${second.p99}, worst ${second.worst} ms; first pass worst ${first.worst} ms`);
-    console.log(`  scene     ${third.contexts} context(s), ${second.draws} draw calls, ${second.triangles} triangles, ${(third.pixels / 1e6).toFixed(1)} M canvas pixels`);
+    console.log(`  scene     ${third.contexts} context(s), ${second.draws} draw calls, ${second.triangles} triangles, ${(third.pixels / 1e6).toFixed(1)} M canvas pixels${load.sceneAt ? `, on the page after ${Math.round(load.sceneAt)} ms` : ''}`);
     if (answers) console.log(`  controls  ${answers.length ? `${answers.length} clicked, slowest ${answers[0].ms} ms ("${answers[0].label}")` : 'none found'}`);
     console.log(`  rest      ${resting} draw calls a second after ten seconds still`);
   }

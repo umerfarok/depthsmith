@@ -12,11 +12,14 @@
 //   });
 //
 // A role with no variable is an error, never a silent black. onChange(fn) runs fn now, then on every change.
+// onChange(fn, { text: true }) marks one that draws words into a texture: retype() runs those alone. Call it when the web
+// font arrives, and they are drawn again in the right face while the lights and the colours stay as they are.
 // A same-origin parent can send { depthsmith: 'palette', roles } with postMessage. Roles are named as in
 // references/palette.md. Drop accept: true from the shipped page: a visitor's page has one palette.
 export function createTheme({ root = document.documentElement, accept = false } = {}) {
   const bound = [];
   const listeners = [];
+  const texts = new Set();
   const get = (role) => {
     const value = getComputedStyle(root).getPropertyValue(`--${role}`).trim();
     if (!value) throw new Error(`theme: no --${role} on :root`);
@@ -40,12 +43,13 @@ export function createTheme({ root = document.documentElement, accept = false } 
   return {
     get,
     set,
+    retype() { for (const fn of texts) fn(); },
     bind(target, role, property = 'color') {
       if (!target[property]?.isColor) throw new Error(`theme.bind: ${property} is not a THREE.Color on this object`);
       bound.push({ target, role, property });
       target[property].set(get(role));
       return target;
     },
-    onChange(fn) { listeners.push(fn); fn(); },
+    onChange(fn, { text = false } = {}) { listeners.push(fn); if (text) texts.add(fn); fn(); },
   };
 }

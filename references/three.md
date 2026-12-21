@@ -27,6 +27,19 @@ keeps what goes wrong. `craft.md` says what the scene must reach.
   browser allows about 16 on a page, so a single-page app that forgets loses its oldest scenes.
 - When you replace the environment, dispose the old one first. It holds a megabyte or more on the graphics chip.
 
+## Several scenes on one page
+
+A story often has more than one place: a doorstep, a workbench, a wall. They share one renderer and one canvas, fixed
+behind the page or pinned; a second renderer costs a second context and compiles every shader again.
+
+- `stage.layer({ scene, camera, section })` adds a scene. With a `section`, it shows only inside that element's box, so two
+  scenes meet on the line where their sections meet and scroll with it. Without one, it is drawn over the scene before it,
+  with a depth of its own: a sheet of paper over a room.
+- `stage.render()`, `warm()`, `createPost()`, `renderStill()` and `dispose()` take every layer. Bloom takes one scene only.
+- Give each layer a `pose()`: it runs only while the layer is on screen, so places out of sight cost nothing, and one scene
+  can stand in two sections, posed differently in each (a doorstep at night and again at dawn).
+- `examples/layers.html` is the test bench, and `examples/burr/` a whole page built this way.
+
 ## Studio light (`studio.js`)
 
 A glossy object is what it reflects. In the plain room it reflects white walls and looks like grey plastic; under a few
@@ -39,6 +52,9 @@ mark, a product, glass, metal and lacquer; keep the room for matte sets, and an 
   or blend them (`scene.environmentIntensity`) while the ground changes.
 - A flat face turned to the camera reflects only the box behind it. If a white face reads grey, raise `front`; if it
   washes out, turn the object a few degrees before touching the light.
+- A flat polished face (a blade, a tray, a screen) mirrors one spot of the room, so it is pure white or pure black by
+  chance, and changes with every camera. Do not hunt for the spot: `mirrorPanel(camera, normal, point)` returns the panel
+  that face reflects. Give it a small `shift`, so the light falls off across the face.
 
 ## The mark (`shapes.js`, `wire.js`)
 
@@ -80,7 +96,8 @@ bench.
   - Lower `environmentIntensity` to about 0.25 when the rig is on, or the room light flattens it.
   - Directional lights have no falloff; the key must be a spot for the pool to exist.
 - **Surface.** `noiseTexture()` belongs in a `bumpMap`. As the `roughnessMap` of a matte surface, its low
-  values make the surface glossy, and a floor reads as wet.
+  values make the surface glossy, and a floor reads as wet. A box's own UVs stretch it into streaks on anything longer
+  than a cube: lay it out in world units with `worldUv(geometry, tile)`.
 - **Finish.** `createPost()` replaces `stage.render()`: grain around 0.03, a vignette around 0.25, and
   bloom only with a threshold near 0.9, on things that emit light.
   - Without bloom, the scene keeps its own tone mapping and the grain is multiplied over it, so
@@ -129,8 +146,8 @@ A built place (a hall, a shop, a workshop) on a light page ground:
   page ground unless the concept shows the place itself.
 - Draw labels, stamps and signs as canvas textures, in the page's own font; a piece of the product's interface
   (its badge, its message card) in the kit's font and values; a whole screen as the kit's HTML (Product screens
-  in the world, below). Load the font first
-  (`await document.fonts.load('700 40px <Font>')`), use the story's data, draw at twice the size shown,
+  in the world, below). Draw it in a
+  `theme.onChange(draw, { text: true })`, so it is drawn again when the font arrives (Budget, below), use the story's data, draw at twice the size shown,
   and keep text out of the bevel.
 
 ## The object shows the product's state
@@ -267,9 +284,23 @@ The page sells the thing itself, so the thing must look like itself:
 - The numbers are in `verify.md` (Performance), and `scripts/perf.mjs` measures them.
 - Build the scene in steps, with `await new Promise(requestAnimationFrame)` between its parts: one long task while the
   page loads leaves a phone deaf to the first tap.
-- Under about 100k triangles on screen, a handful of draw calls per canvas, and textures at most 2048px.
+- Under about 100k triangles on screen, a handful of draw calls per canvas, and textures at most 2048px. Detail hides in
+  small things: a rounded box at 6 segments has 2,000 triangles, and fifty bricks, rivets or keys of it are the whole
+  budget, half as many where they cast a shadow. Give small parts 1 or 2 segments, draw repeated ones with `InstancedMesh`, and
+  merge a set's still parts into one draw call a material with `mergeStatic(group, { keep })`.
+- Every light that casts a shadow draws the whole scene once more, even at intensity 0. While a light is off, set its
+  `shadow.autoUpdate` to false; the shader stays as it is. Let only what is seen to cast a shadow cast one.
 - three.js loads only on pages that use it, after the first paint, with a dynamic import. It never blocks
   the text.
+- The scene shows soon after the words. Name its modules in `<link rel="modulepreload">`, or each import waits for the one
+  before it. Never hold the scene for a web font: draw text textures in a
+  `theme.onChange(draw, { text: true })`, in whatever face the page shows at that moment, and call `theme.retype()` on the
+  `loadingdone` event of `document.fonts`. `perf.mjs` prints when
+  the scene shows.
+- `Object3D.clone()` copies `userData` through JSON. A material or a mesh kept in there turns every one of its textures into
+  text, and stalls the page: keep such references in your own object.
+- Draw each texture once. Four knives share one drawing of steel, and noise at 512px looks like noise at 1024px in a
+  quarter of the time.
 - Build every object the page will show before the first frame, hidden until its chapter, then
   `await stage.warm()` behind the poster. It compiles every material and uploads every texture, so no
   chapter stalls the first time it appears and no control waits on a shader to answer (INP, `verify.md`).

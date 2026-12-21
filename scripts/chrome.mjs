@@ -22,7 +22,7 @@ const candidates = [
 ].filter(Boolean);
 
 // software: draw on the processor instead of the GPU. no3d: start without WebGL.
-// Returns { send(method, params), on(event, fn), once(event), evaluate(expression), close() } for one blank page.
+// Returns { send(method, params), on(event, fn), once(event), open(url), evaluate(expression), close() } for one blank page.
 export async function launch({ software = false, no3d = false } = {}) {
   const needs = (message) => { console.error(message); process.exit(1); };
   if (typeof WebSocket === 'undefined') needs('This script needs Node 22 or newer (built-in WebSocket).');
@@ -41,6 +41,7 @@ export async function launch({ software = false, no3d = false } = {}) {
   const exited = new Promise((done) => chrome.once('exit', done));
   // If the script dies early, do not leave a headless Chrome behind.
   process.on('exit', () => { if (chrome.exitCode === null) chrome.kill(); });
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(130));
 
   // Chrome takes a free port itself and writes it into the profile, so runs side by side never meet on one.
   const debugPort = async () => {
@@ -92,6 +93,17 @@ export async function launch({ software = false, no3d = false } = {}) {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   };
+  // Some shops and trackers never finish loading, so the load event has a limit. False when it did not come in time.
+  const open = async (url, limit = 20000) => {
+    const loaded = once('Page.loadEventFired');
+    const { errorText } = await send('Page.navigate', { url });
+    if (errorText) throw new Error(`${url} did not open: ${errorText}`);
+    let timer;
+    const late = new Promise((done) => { timer = setTimeout(done, limit, false); });
+    const inTime = await Promise.race([loaded.then(() => true), late]);
+    clearTimeout(timer);
+    return inTime;
+  };
   // Chrome holds its profile until every child process has gone. Browser.close shuts them all down before the browser
   // exits, where killing the browser process leaves them to notice on their own; the retries cover the moment Windows
   // takes to release the files.
@@ -106,5 +118,5 @@ export async function launch({ software = false, no3d = false } = {}) {
     await exited;
     rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   };
-  return { send, on, once, evaluate, close };
+  return { send, on, once, open, evaluate, close };
 }

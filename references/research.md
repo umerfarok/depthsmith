@@ -36,6 +36,10 @@ The story will still need figures to show the product working (a word count, a r
 use them as clearly labelled examples ("an example month", "Agency, Berlin"), and never present an example as
 a customer, a result or a statistic.
 
+**When there is no old page,** nothing holds the new one to the facts, so make the list yourself: `.depthsmith/facts.txt`,
+one fact on a line, every figure, limit, promise and proper noun from the README, the documents and the user's words.
+`content-diff.mjs facts.txt <the new page's inventory>` reports what the page left out (`verify.md`).
+
 **Assets that need the user.** Ask for these together, with the identity board (`identity.md`), not when a critic
 round finds them missing:
 
@@ -102,8 +106,16 @@ this order:
 node <skill>/scripts/shoot.mjs <url> --widths 1440,375 --at 0,0.12,0.25,0.4,0.55,0.7,0.85 --settle 2500 --sheet --out .depthsmith/bar/<name>
 ```
 
-Run one command per site, three at a time. A sheet that shows a loader, or a `stuck` problem, is not a shot of the
-site: run it again with a longer `--wait` (12000 is enough for the heaviest). Widen the set until it holds at least six
+Run one command per site, three at a time; a site that takes more than a minute gets one command per width. Other
+people's sites need three switches:
+
+- `--clean` hides cookie banners, pop-ups and dialogs, so the design is judged and not the banner. Nothing is clicked.
+- `--wheel 12000` turns the mouse wheel, for the many award sites that scroll by their own script. Without it they show
+  their first screen at every stop.
+- A sheet that shows a loader, or a `stuck` problem, is not a shot of the site: run it again with a longer `--wait` (12000
+  is enough for the heaviest).
+
+Widen the set until it holds at least six
 sites of three different characters: the identity board's reference routes come from it (`identity.md`).
 
 Look at every sheet. Write `.depthsmith/bar.md`: for each site and screen, its layers and their jobs

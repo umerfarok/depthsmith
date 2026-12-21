@@ -72,10 +72,10 @@ Do the steps in order. Steps 1 to 3 decide whether the page will be any good; do
 
 | Step | Produces in `.depthsmith/` | Read |
 | --- | --- | --- |
-| 1. Research | `content.md`, `bar/` and `bar.md`, `product.md`, `brief.md`, `state.md` | `research.md`, `copy.md` |
+| 1. Research | `content.md` (or `facts.txt` when there is no page yet), `bar/` and `bar.md`, `product.md`, `brief.md`, `state.md` | `research.md`, `copy.md` |
 | 2. Identity | `palettes.json`, `identity.html`, then `palette.css` and `brand.md` | `identity.md`, `palette.md` |
 | 3. Directions | `concepts.md` (the niche and three concepts), `study-a.html` to `study-c.html`, `directions.html` | `concept.md`, `three.md`, `craft.md` |
-| 4. Example | `layout.md`, `kit.css` and `kit.html`, `example.html` and its files, `sheet.html` | `example.md`, `motion.md`, `phones-a11y.md`, `verify.md`, `seo.md` (fonts) |
+| 4. Example | `layout.md`, `kit.css` and `kit.html` when the product has an interface, `example.html` and its files, `sheet.html` | `example.md`, `motion.md`, `phones-a11y.md`, `verify.md`, `seo.md` (fonts) |
 | 5. Port | the page in the project's stack | `port.md`, `seo.md` |
 | 6. Verify | measured results, parity with the example | `verify.md`, `critique.md` (the loop) |
 
@@ -173,15 +173,16 @@ Each rule has one home, which says how:
 
 | File | What it does |
 | --- | --- |
-| `scripts/shoot.mjs` | Headless shots at any width, page position or chapter progress. `--sheet` writes a contact sheet, `--clip` shoots one element, `--styles` prints computed styles, `--audit` runs the audit, `--content` captures the inventory, `--sample` reads rendered colour and `--no-3d` loads the page without WebGL |
-| `scripts/perf.mjs` | What the page costs a visitor on a throttled phone and a desktop: load, scroll frames, draw calls, how fast controls answer, redraws at rest, leaks. `scripts/chrome.mjs` is the browser both scripts share |
+| `scripts/shoot.mjs` | Headless shots at any width, page position or chapter progress. `--sheet` writes a contact sheet, `--clip` shoots one element, `--styles` prints computed styles, `--audit` runs the audit, `--content` captures the inventory, `--sample` reads rendered colour, `--eval` runs a control, `--no-3d` loads the page without WebGL; `--clean` and `--wheel` are for other people's sites |
+| `scripts/sheet.mjs` | Pictures from different pages on one contact sheet: the studies together, or ours beside the bar |
+| `scripts/perf.mjs` | What the page costs a visitor on a throttled phone and a desktop: load, when the scene shows, scroll frames, draw calls, how fast controls answer, redraws at rest, leaks. `scripts/chrome.mjs` is the browser both scripts share |
 | `scripts/tokens.mjs` | The product's theme from its source: colours by use, theme variables per theme, type, radii, shadows, motion, icons and UI primitives |
 | `scripts/outline.mjs` | A map of a long page or module by line, so you read only what you change |
-| `scripts/content-diff.mjs` | Lists what the old page said that the new page does not |
+| `scripts/content-diff.mjs` | Lists what the old page, or a list of facts, says that the new page does not |
 | `scripts/palettes.mjs` | Complete role palettes from the brand's own colour and from seeds, solved until every contrast pair passes; `--pick` writes the chosen one as `palette.css` |
-| `scripts/contrast.mjs` | Prints the contrast table for the palette roles, and checks the page's colours against the product's (`--product`) |
-| `scripts/audit.js` | In-page audit: targets, overflow, alt text, layout shift and what moved, headings, metadata, frame timing in a real window |
+| `scripts/contrast.mjs` | Prints the contrast table for the palette roles (`--css palette.css`), and checks the page's colours against the product's (`--product`) |
+| `scripts/audit.js` | In-page audit: targets, overflow, alt text, layout shift and what moved, headings, metadata |
 | `scripts/serve.mjs` | Static server |
 | `scripts/check-skill.mjs` | For work on the skill itself: its frontmatter, links and syntax |
 | `templates/` | `brief.md`, `content.md`, `brand.md` (the identity the user chose), `state.md` (the run's memory), `identity.html` (the board: routes, palettes and type, with the mark in 3D), `example.html` (the unstyled scaffold, and the start of each study), `directions.html` (the three studies side by side, in any of the palettes), `sheet.html` (the review sheet) |
-| `templates/blocks/` | Engine (with smoothed progress), stage (with warm-up and adaptive resolution), theme (the scene reads the page's palette), studio (softbox light for glossy objects), materials, shapes (a logo in 3D, with its face and rim), wire (outlines drawn by progress), type-stage (giant words with objects between the letters), moves (a horizontal track, stacked cards), points, labels, lines (text that arrives by line or word), stills, world (a set), post (the finish), path-draw (a line through stations), sequence (pre-rendered frames scrubbed by scroll) |
+| `templates/blocks/` | Engine (with smoothed progress), stage (with warm-up, adaptive resolution, and several scenes on one canvas), theme (the scene reads the page's palette), studio (softbox light for glossy objects), materials, shapes (a logo in 3D, with its face and rim), wire (outlines drawn by progress), type-stage (giant words with objects between the letters), moves (a horizontal track, stacked cards), points, labels, lines (text that arrives by line or word), stills, world (a set), post (the finish), path-draw (a line through stations), sequence (pre-rendered frames scrubbed by scroll) |
