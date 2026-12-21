@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en-GB" class="flat">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearing tests at home in Newcastle and Gateshead | Hark</title>
+<meta name="description" content="A registered audiologist tests your hearing at your kitchen table for £45 and explains it on paper. Newcastle, Gateshead and North Tyneside.">
+<meta property="og:title" content="A proper hearing test, at your kitchen table">
+<meta property="og:description" content="Hearing tests and hearing aids at home in Newcastle, Gateshead and North Tyneside. £45. We say so if no aid is needed.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="stills/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e3ecdc">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 -6 208 112'%3E%3Cpath fill='%23c42a22' d='M50 7A43 43 0 1 1 49.99 7ZM50 27A23 23 0 1 0 50.01 27Z'/%3E%3Cpath fill='%231d53b8' d='M122 21.2L136.2 7L165 35.8L193.8 7L208 21.2L179.2 50L208 78.8L193.8 93L165 64.2L136.2 93L122 78.8L150.8 50Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Solway:wght@400;500;700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<script>
+  // Without WebGL, or where less motion is asked for, the page stays flat: the same words with a picture for every scene.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && document.createElement('canvas').getContext('webgl2')) document.documentElement.classList.remove('flat');
+</script>
+<link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="page.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="props.js">
+<link rel="modulepreload" href="table.js">
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "MedicalBusiness", "name": "Hark", "description": "Hearing tests and hearing aids at home.",
+  "telephone": "+44 191 498 0142", "areaServed": ["Newcastle upon Tyne", "Gateshead", "North Tyneside"], "openingHours": "Mo-Sa 08:00-18:00", "priceRange": "£45 to £2,390" }
+</script>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="ring" viewBox="0 0 100 100"><path d="M50 7A43 43 0 1 1 49.99 7ZM50 27A23 23 0 1 0 50.01 27Z"/></symbol>
+  <symbol id="cross" viewBox="0 0 100 100"><path d="M7 21.2L21.2 7L50 35.8L78.8 7L93 21.2L64.2 50L93 78.8L78.8 93L50 64.2L21.2 93L7 78.8L35.8 50Z"/></symbol>
+</svg>
+<a class="skip" href="#main">Skip to the page</a>
+
+<header class="site" id="site">
+  <a class="brand" href="#main" aria-label="Hark, top of the page"><svg class="r" aria-hidden="true"><use href="#ring"/></svg><svg class="l" aria-hidden="true"><use href="#cross"/></svg><span>Hark</span></a>
+  <nav aria-label="Main"><a href="#find">The test</a><a href="#result">The result</a><a href="#visits">The visits</a><a href="#prices">Prices</a><a href="#questions">Questions</a></nav>
+  <a class="tel" href="tel:+441914980142">0191 498 0142</a>
+  <a class="action small" href="#book">Book<span>&nbsp;a home visit</span></a>
+</header>
+
+<main id="main">
+  <div class="stage" id="stage" aria-hidden="true">
+    <picture class="poster"><source media="(max-width: 767px)" srcset="stills/hero-phone.webp"><img src="stills/hero.webp" alt="" fetchpriority="high"></picture>
+    <div class="names" id="names"></div>
+  </div>
+  <div class="world" id="world">
+
+    <!-- 1. the kitchen, from a chair -->
+    <section class="opening" id="opening" aria-labelledby="h1">
+      <div class="words" id="hero-words">
+        <h1 id="h1"><span>A proper hearing</span> <span>test, at your</span> <span>kitchen table</span></h1>
+        <p>Tom or Maeve comes to the house, tests both ears and explains the result on paper, there and then. We cover Newcastle, Gateshead and North Tyneside.</p>
+        <div class="row"><a class="action" href="#book">Book a home visit</a><p class="aside"><b>£45</b>, or free if you go on to buy aids. <span>Usually within 6 working days.</span></p></div>
+      </div>
+    </section>
+
+    <!-- 2. the same table, from above: the test, what it finds, what aids do -->
+    <section class="story" id="find" aria-label="What a hearing test finds">
+      <div class="pin">
+        <div class="sheet" id="sheet">
+          <article class="beat">
+            <p class="slip"><span>Before we start</span></p>
+            <h2>Seen from above, this table is a hearing chart</h2>
+            <p>Low notes are on the left, high notes on the right. Quiet is at the far side; loud is the side nearest you. Everything here stands about where its sound belongs.</p>
+            <p class="foot">Audiologists really do call the patch where voices lie the speech banana.</p>
+            <img class="still" src="stills/beat-1.webp" width="1200" height="1080" loading="lazy" alt="The kitchen table from straight above: a check cloth with pitch printed along the top and loudness down the side.">
+          </article>
+          <article class="beat">
+            <p class="slip"><span>First visit</span><span>about 75 minutes</span></p>
+            <h2>We find the quietest sound you can hear</h2>
+            <p>First some questions, and a look in both ears. If wax is in the way we take it out, and that’s included. Then headphones on, button in your hand: press when you hear the tone, however faint.</p>
+            <p class="log" aria-hidden="true"><svg id="log-mark"><use href="#ring"/></svg><b id="log-where">Right ear</b><span id="log-what">1,000 Hz, heard at 30 dB</span></p>
+            <p class="foot">A red ring marks the right ear and a blue cross the left, on every chart in the country.</p>
+            <img class="still" src="stills/beat-2.webp" width="1200" height="1080" loading="lazy" alt="The same cloth with six red rings joined by a red line and six blue crosses joined by a blue line, falling away to the right.">
+          </article>
+          <article class="beat">
+            <p class="slip"><span>First visit</span><span>an example result</span></p>
+            <h2>Whatever lies beyond the line has gone quiet</h2>
+            <p>Mum still hears the kettle, the telly and your voice. She has lost the spoon, the timer, the sparrow, and seven small sounds of speech. She hears you. She can’t make out what you said.</p>
+            <div class="listen" role="group" aria-label="Hear a sound as it is, then as she would hear it"></div>
+            <p class="foot" id="listen-says" aria-live="polite">Press one: first as it is, then as she would hear it.</p>
+            <img class="still" src="stills/beat-3.webp" width="1200" height="1080" loading="lazy" alt="The chart again: the timer, the cup, the sparrow’s shadow and seven letter biscuits above the line have gone pale.">
+          </article>
+          <article class="beat">
+            <p class="slip"><span>Second visit</span><span>about 60 minutes</span></p>
+            <h2>Aids bring those sounds nearer to you</h2>
+            <p>If they would help, we fit them here and tune them in the room where you’ll wear them, with your own television, kettle and family. The spoon rings again. So do <i>f</i>, <i>s</i> and <i>th</i>.</p>
+            <p class="foot">Not everything comes back. The sparrow and the timer’s tick may stay out of reach, and we’ll tell you that too.</p>
+            <img class="still" src="stills/beat-4.webp" width="1200" height="1080" loading="lazy" alt="Two hearing aids lie on the cloth. The biscuits and the cup have moved nearer, below the line, and have their colours back. The timer and the sparrow’s shadow are still pale.">
+          </article>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 3. the letters that go first -->
+  <section class="letters" id="letters" aria-labelledby="letters-title">
+    <div class="ask">
+      <h2 id="letters-title">Type something you say at the table</h2>
+      <p>These are the sounds of speech that go first. They are high and soft, and they carry the ends of words.</p>
+    </div>
+    <p class="said" id="said" aria-hidden="true"></p>
+    <div class="say">
+      <label for="line">What you say</label>
+      <input id="line" type="text" maxlength="42" autocomplete="off" spellcheck="false" value="Are you coming for Sunday lunch?">
+      <div class="switch" role="group" aria-label="How she hears it">
+        <button type="button" data-aids="0" aria-pressed="true">Without aids</button><button type="button" data-aids="1" aria-pressed="false">With aids</button>
+      </div>
+      <p id="said-says" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 4. what stays on the table: the printed result -->
+  <section class="result" id="result" aria-labelledby="result-title">
+    <div class="lead">
+      <h2 id="result-title">The result is yours, on paper, in plain words</h2>
+      <div><p>It’s called an audiogram. We go through it with you there and then, and leave it on the table, printed, with our notes. If no aid is needed, we say so.</p>
+      <div class="switch" role="group" aria-label="Which example to show">
+        <button type="button" data-who="aids" aria-pressed="true">Someone aids would help</button><button type="button" data-who="none" aria-pressed="false">Someone who needs none</button>
+      </div></div>
+    </div>
+    <div class="form" id="form">
+      <div class="form-head"><span class="brand"><svg class="r" aria-hidden="true"><use href="#ring"/></svg><svg class="l" aria-hidden="true"><use href="#cross"/></svg><span>Hark</span></span><dl><div><dt>Name</dt><dd>An example</dd></div><div><dt>Tested at</dt><dd>The kitchen table</dd></div><div><dt>Tested by</dt><dd id="form-by">Maeve Rutherford</dd></div></dl></div>
+      <div class="charts">
+        <figure><figcaption><svg class="r" aria-hidden="true"><use href="#ring"/></svg>Right ear</figcaption><svg class="chart" id="chart-right" viewBox="-88 -52 738 712" role="img"></svg></figure>
+        <figure><figcaption><svg class="l" aria-hidden="true"><use href="#cross"/></svg>Left ear</figcaption><svg class="chart" id="chart-left" viewBox="-88 -52 738 712" role="img"></svg></figure>
+        <div class="notes" aria-live="polite"><h3>What this means</h3><ol id="notes"></ol></div>
+      </div>
+    </div>
+    <p class="three"><b>3 in 10</b> <span>About three in every ten people we test do not need an aid. They keep the chart, and pay £45.</span></p>
+  </section>
+
+  <!-- 5. the visit record -->
+  <section class="visits" id="visits" aria-labelledby="visits-title">
+    <h2 id="visits-title">The same two people, for four years</h2>
+    <div class="book">
+      <div class="cover" aria-hidden="true"><span class="brand"><svg class="r"><use href="#ring"/></svg><svg class="l"><use href="#cross"/></svg><span>Hark</span></span><dl><div><dt><svg class="r"><use href="#ring"/></svg>Right aid no.</dt><dd></dd></div><div><dt><svg class="l"><use href="#cross"/></svg>Left aid no.</dt><dd></dd></div></dl><p>Visit record</p><p class="keep">Keep this by the kettle.</p></div>
+      <table>
+        <caption class="hide">Every visit, what happens and what it costs</caption>
+        <thead><tr><th scope="col">When</th><th scope="col">What we do</th><th scope="col">Cost</th><th scope="col">Seen by</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">First visit</th><td>Questions, a look in both ears, wax out if it is in the way, the test, and the result on paper. About 75 minutes.</td><td>£45, or free if you buy aids</td><td><i class="stamp">MR</i></td></tr>
+          <tr><th scope="row">Second visit</th><td>Aids fitted, and tuned in your own rooms. About 60 minutes. Then 60 days to change your mind, for a full refund.</td><td>The price of the aids</td><td><i class="stamp">MR</i></td></tr>
+          <tr><th scope="row">3 weeks</th><td>We come back and adjust them to what you have noticed.</td><td>Included</td><td><i class="stamp">TA</i></td></tr>
+          <tr><th scope="row">3 months</th><td>We check they are being worn, and that they still suit you.</td><td>Included</td><td><i class="stamp">MR</i></td></tr>
+          <tr><th scope="row">Then every year</th><td>A visit each year, for four years of care in all.</td><td>Included</td><td><i class="stamp">TA</i><i class="stamp">MR</i><i class="stamp">TA</i><i class="stamp">MR</i></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 6. what else you could do -->
+  <section class="nhs" id="nhs" aria-labelledby="nhs-title">
+    <h2 id="nhs-title">You may be able to get aids free</h2>
+    <p class="big">Through your GP, on the NHS. We tell everyone this on the first visit, before anybody talks about buying.</p>
+    <div class="scale" id="scale">
+      <div class="bar free"><p><b>NHS, through your GP</b> <span>Free. It can take 3 to 5 months.</span></p><i></i></div>
+      <div class="bar ours"><p><b>Hark, at your table</b> <span>From £45. Usually within 6 working days.</span></p><i></i></div>
+      <ol aria-hidden="true"><li>Today</li><li>1 month</li><li>2</li><li>3</li><li>4</li><li>5 months</li></ol>
+    </div>
+  </section>
+
+  <!-- 7. the order form: right, left, and what it comes to -->
+  <section class="prices" id="prices" aria-labelledby="prices-title">
+    <div class="ears">
+      <h2 id="prices-title">Choose the ears. The price is all of it.</h2>
+      <div class="pick" role="group" aria-label="Which ears need an aid">
+        <button type="button" class="r" data-ear="right" aria-pressed="true"><svg aria-hidden="true"><use href="#ring"/></svg><span>Right</span></button>
+        <button type="button" class="l" data-ear="left" aria-pressed="true"><svg aria-hidden="true"><use href="#cross"/></svg><span>Left</span></button>
+      </div>
+      <p id="ears-say" aria-live="polite"></p>
+    </div>
+    <div class="order">
+      <dl class="tiers" id="tiers">
+        <div><dt>Everyday</dt><dd data-pair="1150">£1,150</dd></div>
+        <div><dt>Active</dt><dd data-pair="1690">£1,690</dd></div>
+        <div><dt>Finest</dt><dd data-pair="2390">£2,390</dd></div>
+      </dl>
+      <p class="same">The care is the same at every price. What changes is the aid.</p>
+      <div class="in"><h3>In every price</h3>
+        <ul><li>The hearing test</li><li>The fitting, at home</li><li>All visits, and 4 years of care</li><li>Batteries or a charger</li><li>60 days, full refund</li></ul></div>
+      <div class="in"><h3>Not in it</h3><ul class="no"><li>Finance</li><li>An upsell call</li><li>A commission target: we choose from four makers and answer to none of them</li></ul></div>
+    </div>
+    <p class="test-only"><b>£45</b> <span>The hearing test on its own, at home. Free if you go on to buy aids.</span></p>
+  </section>
+
+  <!-- 8. who comes -->
+  <section class="who" id="who" aria-labelledby="who-title">
+    <picture class="van"><source media="(max-width: 767px)" srcset="stills/van-phone.webp"><img src="stills/van.webp" loading="lazy" alt="The Hark van, with the name and the phone number on its side, outside a terrace where two front doors stand side by side."></picture>
+    <div class="who-pin"><div class="who-words">
+      <h2 id="who-title">Two people, <span>one van</span></h2>
+      <p class="count"><b>1,460</b> home tests since 2019</p>
+    </div>
+    <div class="people">
+      <div><h3>Maeve Rutherford</h3><p>Audiologist, registered with the HCPC. Eleven years in NHS audiology at a city hospital.</p></div>
+      <div><h3>Tom Adeyemi</h3><p>Audiologist, registered with the HCPC. When you ring, one of the two of us answers.</p></div>
+    </div></div>
+  </section>
+
+  <!-- 9. questions -->
+  <section class="questions" id="questions" aria-labelledby="questions-title">
+    <div class="q-side"><h2 id="questions-title">What people ask us</h2><p>Or ask Tom or Maeve. One of them picks up, Monday to Saturday, 8 to 6.</p><a class="tel big" href="tel:+441914980142">0191 498 0142</a></div>
+    <div class="q-list">
+      <details open><summary>Is a test at home a proper one?</summary><p>Yes. We bring a portable audiometer and headphones, test both ears, and we are both registered with the HCPC. The room has to be quiet, so the telly and the kettle go off while we test.</p></details>
+      <details><summary>Can I book for my mum or dad?</summary><p>Yes, and it is often a son or daughter who does. Be there if you can: it helps to hear the result together.</p></details>
+      <details><summary>What if it’s only wax?</summary><p>Then we take it out on the first visit, before the test. It’s included in the £45.</p></details>
+      <details><summary>What if I don’t need aids?</summary><p>We say so. It’s about 3 in 10 of the people we test. You keep the chart and our notes.</p></details>
+      <details><summary>What if I don’t get on with them?</summary><p>You have 60 days to change your mind, and you get all of your money back.</p></details>
+      <details><summary>What if only one ear needs an aid?</summary><p>Then you buy one. It costs 60% of the price of a pair.</p></details>
+      <details><summary>Whose aids do you fit?</summary><p>Aids from four makers. We are independent and have no commission targets, so it makes no odds to us which you choose.</p></details>
+      <details><summary>Do you do finance?</summary><p>No finance, and no upsell call afterwards.</p></details>
+      <details><summary>Do you test children?</summary><p>No. We do not test anyone under 18.</p></details>
+      <details><summary>Do you come to Durham or Sunderland?</summary><p>Not yet. We cover Newcastle, Gateshead and North Tyneside.</p></details>
+    </div>
+  </section>
+
+  <!-- 10. the visit card -->
+  <section class="close" id="book" aria-labelledby="book-title">
+    <form id="visit" novalidate>
+      <h2 id="book-title">Book the first visit</h2>
+      <fieldset><legend>Who is it for?</legend><div class="chips"><label><input type="radio" name="who" value="my mum"><span>My mum</span></label><label><input type="radio" name="who" value="my dad"><span>My dad</span></label><label><input type="radio" name="who" value="me"><span>Me</span></label><label><input type="radio" name="who" value="someone else"><span>Someone else</span></label></div></fieldset>
+      <fieldset><legend>Where is the kitchen table?</legend><div class="chips"><label><input type="radio" name="where" value="Newcastle"><span>Newcastle</span></label><label><input type="radio" name="where" value="Gateshead"><span>Gateshead</span></label><label><input type="radio" name="where" value="North Tyneside"><span>North Tyneside</span></label></div><p class="hint">We do not cover Durham or Sunderland yet.</p></fieldset>
+      <fieldset><legend>Which days are good?</legend><div class="chips days"><label><input type="checkbox" name="day" value="Mon"><span>Mon</span></label><label><input type="checkbox" name="day" value="Tue"><span>Tue</span></label><label><input type="checkbox" name="day" value="Wed"><span>Wed</span></label><label><input type="checkbox" name="day" value="Thu"><span>Thu</span></label><label><input type="checkbox" name="day" value="Fri"><span>Fri</span></label><label><input type="checkbox" name="day" value="Sat"><span>Sat</span></label></div></fieldset>
+      <div class="two"><p><label for="f-name">Your name</label><input id="f-name" name="name" type="text" autocomplete="name"></p><p><label for="f-tel">Phone number</label><input id="f-tel" name="tel" type="tel" autocomplete="tel" inputmode="tel"></p></div>
+      <p class="wrong" id="wrong" role="alert" hidden></p>
+      <button class="action" type="submit">Ask for this visit</button>
+    </form>
+    <div class="card" id="card" aria-live="polite">
+      <p class="card-top"><span class="brand"><svg class="r" aria-hidden="true"><use href="#ring"/></svg><svg class="l" aria-hidden="true"><use href="#cross"/></svg><span>Hark</span></span><span>First visit</span></p>
+      <p class="card-say">A hearing test for <b id="c-who"></b>, at a kitchen table in <b id="c-where"></b>, on a <b id="c-day"></b>.</p>
+      <dl><div><dt>Takes</dt><dd>about 75 minutes</dd></div><div><dt>Costs</dt><dd>£45</dd></div><div><dt>Comes</dt><dd>Tom or Maeve</dd></div></dl>
+      <p class="card-foot" id="c-foot">Usually within 6 working days. Would you sooner talk? <a href="tel:+441914980142">0191 498 0142</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p class="bye">See you at the table.</p>
+  <p class="sign"><span>Tom and Maeve</span><svg class="r" aria-hidden="true"><use href="#ring"/></svg><svg class="l" aria-hidden="true"><use href="#cross"/></svg></p>
+  <div class="foot-row">
+    <p><a class="tel" href="tel:+441914980142">0191 498 0142</a><br>Monday to Saturday, 8 to 6</p>
+    <p>Hearing tests and hearing aids at home in Newcastle, Gateshead and North Tyneside. Over 18s only.</p>
+    <nav aria-label="Footer"><a href="#find">The test</a><a href="#result">The result</a><a href="#visits">The visits</a><a href="#nhs">Free NHS aids</a><a href="#prices">Prices</a><a href="#who">Who we are</a><a href="#questions">Questions</a><a href="#book">Book</a></nav>
+    <p class="fine">Hark is not a real business: it is a sample page made with <a href="https://github.com/umerfarok/depthsmith">depthsmith</a>. The people, the kitchen and the charts are examples. Where each sound lies is approximate, and nothing here is a hearing test. No letters after our name: just a ring for the right ear and a cross for the left.</p>
+  </div>
+</footer>
+<script type="module" src="page.js"></script>
+</body>
+</html>

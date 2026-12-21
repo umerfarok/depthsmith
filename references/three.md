@@ -20,7 +20,8 @@ keeps what goes wrong. `craft.md` says what the scene must reach.
 - Lit whites and creams render greyer and cooler than their hex, sometimes darker than the paper behind
   them. Measure the rendered body (`palette.md`), not the base colour.
 - A light object on a light ground needs a shadow to stand on: `createStage(el, { shadows: true })`,
-  `castShadow` on its meshes, and `stage.shadowGround({ y })` under it.
+  `castShadow` on its meshes, and `stage.shadowGround({ y })` under it. On a coloured ground, give the shadow that
+  ground's own colour: `theme.shade(stage.shadowGround({ y, opacity: 0.5 }).material, 'paper')`.
 - Size the canvas from its container with a `ResizeObserver`, and reserve the container's size in CSS so
   the page never shifts. Render only when visible and when something changed. Dispose everything on
   unmount (`stage.dispose()`): geometries, materials, textures, the environment, the renderer, and the context itself. A
@@ -94,6 +95,10 @@ The presets (glass, satin, clay, metal, pearl, edges) are starting points; tune 
   or keep letters out from behind the thick parts.
 - A clearcoat draws a broken black line round a glossy object, where its smoothed normals turn past the edge. The presets
   are cured of it; give a glossy material of your own the same with `coated(material)`.
+- **`touched(material, …)` is what stops an object reading as plastic.** It lets colour, shine and curve drift a little
+  across the surface, with no picture file. Stretched, the same block is the grain of wood or brushed steel; its options
+  are explained above it in the file, and `examples/surfaces.html` shows each beside the plain one. Leave it off lit
+  screens, printed faces and glass.
 - A rounded box has no sharp edges, so `materials.edges` draws nothing on it. Outline a plain
   `BoxGeometry` of the same size instead.
 

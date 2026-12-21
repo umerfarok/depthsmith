@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>depthsmith surfaces bench</title>
+<meta name="description" content="The same five materials twice: as three.js gives them, and as touched() leaves them. Enamel, wood, brushed steel, clay and paint.">
+<!-- A test bench for materials.js, not a design. Serve the repo root: node scripts/serve.mjs . -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #eceee9; color: #17201c; font: 16px/1.4 system-ui, sans-serif; }
+  #stage { height: 100vh; }
+  h1, p { position: absolute; left: 24px; }
+  h1 { top: 20px; font-size: 22px; } p { bottom: 20px; }
+</style>
+</head>
+<body>
+<h1>Above: plain. Below: touched()</h1>
+<div id="stage"></div>
+<p>Enamel, wood, brushed steel, clay, paint</p>
+<script type="module">
+import * as THREE from 'three';
+import { createStage } from '../templates/blocks/stage.js';
+import { clay, metal, satin, touched } from '../templates/blocks/materials.js';
+import { studioEnvironment } from '../templates/blocks/studio.js';
+import { roundedBox } from '../templates/blocks/shapes.js';
+
+const stage = createStage(document.getElementById('stage'), { environment: false, distance: 9 });
+stage.scene.environment = studioEnvironment(stage.renderer, { ambient: '#eceee9', rim: '#2b6b55' });
+const pot = new THREE.LatheGeometry(new THREE.SplineCurve([[0.001, -0.5], [0.45, -0.47], [0.6, -0.1], [0.5, 0.25], [0.3, 0.42], [0.001, 0.46]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(48), 80);
+const block = roundedBox({ width: 0.95, height: 0.8, depth: 0.5, radius: 0.09, segments: 6 });
+const SET = [
+  [pot, () => satin({ color: '#1f5a48', roughness: 0.3 }), { size: 0.3, drift: 0.04, wear: 0.15, waver: 0.012 }],
+  [new THREE.CapsuleGeometry(0.24, 0.62, 16, 48), () => clay({ color: '#a8672f', roughness: 0.5 }), { size: [0.05, 1.1, 0.05], drift: 0.24, wear: 0.2, waver: 0.002 }],
+  [new THREE.SphereGeometry(0.5, 64, 48), () => metal({ color: '#c9cdd2', roughness: 0.32 }), { size: [0.9, 0.012, 0.012], drift: 0.06, wear: 0.14 }],
+  [pot, () => clay({ color: '#c47a55' }), { size: 0.14, drift: 0.12, wear: 0.1, waver: 0.005 }],
+  [block, () => satin({ color: '#c9a21d', roughness: 0.45 }), { size: 0.3, drift: 0.04, wear: 0.16, waver: 0.003 }],
+];
+const all = new THREE.Group(); stage.scene.add(all);
+SET.forEach(([geometry, material, how], i) => [material(), touched(material(), how)].forEach((m, row) => {
+  const mesh = new THREE.Mesh(geometry, m);
+  mesh.position.set((i - 2) * 1.55, row ? -0.8 : 0.8, 0); mesh.rotation.set(0.3, 0.45, i === 1 ? 1.1 : 0);
+  all.add(mesh);
+}));
+const fit = () => { all.scale.setScalar(Math.min(1, stage.size.width / stage.size.height / 1.45)); stage.render(); };
+await stage.warm(); fit(); addEventListener('resize', () => requestAnimationFrame(fit));
+</script>
+</body>
+</html>

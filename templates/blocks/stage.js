@@ -226,7 +226,7 @@ export function createStage(container, {
     // A floor that shows only the shadows falling on it. Set castShadow on the meshes that should cast.
     shadowGround({ y = -1, size: extent = 12, opacity = 0.18 } = {}) {
       if (!shadows) throw new Error('shadowGround: create the stage with { shadows: true }');
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(extent, extent), new THREE.ShadowMaterial({ opacity }));
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(extent, extent), new THREE.ShadowMaterial({ opacity, toneMapped: false }));
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = y;
       floor.receiveShadow = true;

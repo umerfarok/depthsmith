@@ -193,13 +193,17 @@ real one first and work from it:
    maker's plate) and build at least three.
 2. No edge is sharp. Every edge the light crosses gets a bevel, however small, and catches a line of light.
 3. No surface is one value. Its colour drifts by a few per cent, and its roughness more: smoother where hands and cloths go,
-   duller where nobody wipes. One soft map of each is enough for the whole set.
+   duller where nobody wipes. `touched()` in `materials.js` does this with no picture file, wood grain and brushed metal
+   included.
 4. Parts of different matter meet with a gap, a lip or a shadow line, never as two colours of one skin.
 5. Give a glossy thing something to reflect (`three.md`, "Studio light"): in an even room, enamel, glass and lacquer all
    turn to plastic.
 6. It stands on something: a thin dark line where it touches, then the soft shadow. The ground answers with a little of its
    colour.
-7. Crop the render at full size beside the photograph. Name what gives it away, fix that, and crop again.
+7. Its shadow is the ground with less light on it, never black laid over: black over yellow turns olive, over pink turns
+   grey. In the scene `theme.shade(material, 'paper')`, in CSS `oklch(from var(--paper) calc(l * 0.82) c h)`, and both lean a
+   dark yellow towards ochre.
+8. Crop the render at full size beside the photograph. Name what gives it away, fix that, and crop again.
 
 **Draw one set of things, and use it all the way down the page.** The hero's object comes back smaller, from above, by night,
 in a row, cut open, as the price list. It costs one model, keeps the page one world, and lets each be drawn properly. Change
