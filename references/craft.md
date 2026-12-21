@@ -36,6 +36,19 @@ numbered indices are one language among many; on every page, they become a house
 A layer counts only when it does a job this screen needs; a hairline added to reach four does not. A
 screen with fewer than four working layers is a simple screen.
 
+**Compose each screen as a picture,** not as a stack of parts:
+
+- One thing is by far the largest. The next is about a third of it, the detail a tenth. Three things of one size are a list.
+- The order in which the eye lands is the order of the claim. Look at the screen at 200px wide: what is seen first, second,
+  third?
+- The words stand on a line the picture gives: an edge, a horizon, the axis of the object. The picture meets the words'
+  margin somewhere.
+- One tension: something cropped, overlapping, off the grid or far too big. A screen where everything sits politely inside
+  its box is forgotten.
+- Empty space is one large piece on one side, not an even gap around everything.
+- The action's colour appears once.
+- The join: something of this screen (a shape, an edge, a colour, the light) becomes something in the next.
+
 ## 2. Show the product; do not describe it
 
 Every section that makes a claim shows the product doing it. What "the product" is depends on what is
@@ -186,7 +199,8 @@ end): where the object, the camera and the words are. Then check:
 - density alternates: a dense section is followed by an open one;
 - every three sections have at least one full-bleed moment.
 
-Patterns for dense content:
+Take each section's shape from the trade first (`trade.md`, section 3). Where the trade has none, or it reads badly on a
+phone, these are patterns for dense content:
 
 | Pattern | Holds |
 | --- | --- |
@@ -213,8 +227,7 @@ Before the first section, write the concept's system as custom properties:
 
 Every section uses them.
 
-**Type.** Headlines in two levels. Small type with a job. Tabular figures for prices and numbers. One
-typographic gesture the concept owns, invented for it.
+**Type** is chosen and set as `type.md` says, down to the figures, the line breaks and the one gesture the concept owns.
 
 **Motion.** Choose the vocabulary from the concept's energy: a heavy page moves differently from a playful one.
 Pick each section's move from what it says (`motion.md`, "Scroll moves").
@@ -236,8 +249,9 @@ stat row), and the missing proof goes to the user as a question.
 
 ## 7. The detail pass, then the removal pass
 
-After the example passes `verify.md`, walk it section by section with its bar shot beside it at the same
-position:
+After the example passes `verify.md`, look at the whole page on one picture (`shoot.mjs --walk`): do the grounds, the scale
+and the density change, does each frame differ from its neighbours, and could you tell where you are in the story from the
+pictures alone? Then walk it section by section with its bar shot beside it at the same position:
 
 1. Name its layers and their jobs. Add what is missing, in the concept's language.
 2. Name one thing the bar does here that this section does not, and do it.

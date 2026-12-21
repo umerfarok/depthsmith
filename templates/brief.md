@@ -46,6 +46,7 @@ See references/research.md.
   type, radius, icon set, motion, and the themes a customer can choose
 - **Open:** what the user is offered on the identity board
 - **Matter:** what the work is physically made of, and its colours: the seeds for the palettes
+- **The trade's own things** (`.depthsmith/trade.md`): the one or two that should lead, and why
 
 ## Category
 

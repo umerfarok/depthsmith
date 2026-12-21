@@ -91,6 +91,10 @@ product's alternatives, or the sites the user named). For each, write one line o
 one on the story. Then list the clichés they share (`concept.md`, anti-defaults, has the usual ones, such
 as an "AI orb" or three icon cards under the hero). These are what the concepts must avoid or deliberately subvert. Write them in the brief.
 
+**Then leave the websites and open the trade.** Follow `trade.md`: eight to twelve of its own things (what it hands over,
+works with, writes, hangs up, printed best) and five insider facts, in `.depthsmith/trade.md`. Competitors' sites tell you
+what to avoid; the trade's own things tell you what this page should look like.
+
 ## 4. Set the bar
 
 The category scan says what to avoid; the bar says how finished the page must be. Shoot best-in-class pages, in
@@ -153,5 +157,6 @@ far (SKILL.md, "Spend time and tokens on the page, not the process").
 - Do you have the real product for every feature the page will show, and the proof you may use?
 - Have you asked for the photographs, logo files and downloads the page will need?
 - Is `bar.md` written from shots you looked at?
+- Does `trade.md` hold things you looked at from every drawer, and five insider facts?
 
 If any answer is no, research more or ask the user one precise question.

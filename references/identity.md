@@ -48,7 +48,7 @@ node <skill>/scripts/palettes.mjs --brand <hex> --brand <hex> --seeds .depthsmit
 - **From the brand's own colour,** the script derives up to four, one for each job the colour can do: it acts on the
   buttons, it is the 3D object, it is the night, it is the field behind the words. Keep the two or three that suit the
   product (`"schemes"` in the seeds file).
-- **From the product's world,** write two or three seeds yourself. Take the colours from matter you can name (kiln clay
+- **From the product's world,** write two or three seeds yourself, starting from `.depthsmith/trade.md`. Take the colours from matter you can name (kiln clay
   before and after firing, a ferry's safety paint, the inside of a shell), not from a mood word. Say where each comes
   from: that line is on the board, and it is what makes the user choose.
 - **Always one that is the brand as it stands,** colour for colour, even when you would not recommend it.
@@ -67,6 +67,7 @@ that is the brand as it stands is a seed too: every colour the brand has, each n
 ## 4. Type voices
 
 Two or three pairs, each on the real headline: a display face with a point of view and a text face that reads small.
+Choose them as `type.md` says: from the trade's own letters, on the type bench (`templates/type.html`), out of six to ten.
 Name each for how it speaks, and give the reason from the product. The faces are free to use (Google Fonts, Fontshare)
 unless the brand owns one, cover the languages of the market, and are not the ones in your last two projects
 (`concept.md`, "First, read the history"). A house typeface stays, and this row goes.

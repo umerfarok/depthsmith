@@ -29,7 +29,8 @@ The page must sell with the 3D turned off. Read the words alone before building 
 
 ## 2. Plan
 
-Write `.depthsmith/layout.md` (`craft.md`, section 4) and the system (`craft.md`, section 5).
+Write `.depthsmith/layout.md` (`craft.md`, section 4), with the form each section takes from the trade (`trade.md`, section
+3), and the system (`craft.md`, section 5; `type.md`).
 
 ## 3. Build the product's kit
 

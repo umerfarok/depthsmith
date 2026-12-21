@@ -135,6 +135,9 @@ measure the times again when it is quiet. The phone profile slows the processor,
 or triangle budget is slow on a real phone even when the frame times here look fine. Where the browser has no GPU the script
 says so, and its frame times mean nothing.
 
+**Pace.** `shoot.mjs <url> --walk` goes down the whole page in small steps, at both widths. It reports a stretch with nothing on
+the screen, or one where scrolling changes nothing, and writes the page's rhythm on one picture (`craft.md`, section 7).
+
 **Contrast.** Run `scripts/contrast.mjs --css .depthsmith/palette.css` for the palette roles, and sample the rendered objects
 (`palette.md`). For words over the canvas or a photograph, `shoot.mjs --legible` measures every line at every stop against
 what is really behind it, and names the ones under 4.5 (3 when large). Give it the joins as well as the chapters. The cure,

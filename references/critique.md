@@ -12,6 +12,7 @@ Give the reviewer only:
 - the chosen concept's idea in one sentence;
 - the identity the user chose, from `brand.md`: the reference route and what is taken from it, the palette's roles, the
   type and the mark;
+- the whole page on one picture (`shoot.mjs --walk`);
 - contact sheets (`shoot.mjs --sheet`), with the full shots on disk to open where a sheet is too small:
   - every section at 1440;
   - every chapter at 1280 by 720;
@@ -34,6 +35,9 @@ and one dense section. Crop the navigation off both screens, and change the orde
 Put the pairs first in the reviewer's prompt, above the brief, and have it answer them before it reads
 on. A reviewer that has read the brief recognises ours by its product, and the test is no longer blind.
 
+Before the pairs, one more picture: the walk without its words (`--walk --no-words`), with the questions of the trade test
+(`trade.md`, section 5): what trade, what is sold, to whom, cheap or dear.
+
 For each pair, the reviewer says which one a jury of designers would pick, and why in one line. Then
 reveal which is which.
 
@@ -46,6 +50,7 @@ Score each criterion from 0 to 10, then give an overall score.
 | Explains the product | After one scroll, a stranger can say what it does, for whom, and why it is different |
 | Complete | Everything the old page said is here: plans and limits, numbers, questions, links (check the content diff) |
 | Idea | The concept could only belong to this product, the 3D means something, and the page persuades this buyer for the reason its concept bets on |
+| Niche | Without its words, the page still says which trade it is and at what price. Its sections take the trade's own forms, it does what this buyer judges by, and someone of the trade finds nothing wrong in it |
 | Craft against the bar | It holds its own beside the bar at the same positions. Every screen has four or more working layers, each named with its job. Nothing reads as a template |
 | Product shown | Every claim is shown, not told: its screens, the physical thing, or what the customer receives, with the story's data, changing as you scroll. Every frame is built from the product's own parts and matches its real screens side by side. The 3D object shows the product's state in each chapter. Every named connector carries its official mark, never a lookalike. Every vignette wears the product's own styling, or one of its real themes, named, not the page's palette. Each is a real screen at its real route, with no marketing copy and no page signature inside its frame |
 | World | The 3D lives in a place with depth, designed light, atmosphere, surface detail and a finish |
@@ -58,7 +63,7 @@ Score each criterion from 0 to 10, then give an overall score.
 
 Report:
 
-- the blind test results;
+- the blind test results, and the trade it saw without the words;
 - the overall score, with one sentence on why;
 - each screen's layers and their jobs;
 - at most three fixes, ranked and concrete;
@@ -73,6 +78,8 @@ Report:
 | The product is never shown | 6 |
 | The scene covers a word or makes one unreadable, at any tested size | 6 |
 | A device from the history, or one that runs the length of the page, that this product gives no reason for (`concept.md`) | 6 |
+| The insider finds a mistake in how the work, a tool or a figure is shown | 6 |
+| Without its words, the page's trade cannot be told | 7 |
 | The 3D is one object on the flat page ground | 7 |
 | Two sections in a row share a composition | 7 |
 | Any screen has fewer than four working layers | 7 |
@@ -90,9 +97,11 @@ This is the only loop; other files point here.
 2. Verify again (`verify.md`).
 3. Walk the caps table yourself against the new sheets, and fix whatever a cap names. A round that only finds a
    cap you could have seen costs a full review.
-4. Send a fresh review with new sheets. A reviewer that saw the old version is anchored, so prefer a new one.
-5. Write the round into `state.md`: the score, the caps that applied and the three fixes.
-6. Stop at 9 or higher. After three rounds, stop and tell the user the score, what changed and what is
+4. In the first round, start the insider beside the reviewer (`trade.md`, section 5): the sheets, the buyer in one line, and
+   the one question, answered in under 150 words.
+5. Send a fresh review with new sheets. A reviewer that saw the old version is anchored, so prefer a new one.
+6. Write the round into `state.md`: the score, the caps that applied and the three fixes.
+7. Stop at 9 or higher. After three rounds, stop and tell the user the score, what changed and what is
    left. Below 9, the page is not called done.
 
 **On the port (step 6):** there is no new loop. Run the parity check: put the port's sheets beside the

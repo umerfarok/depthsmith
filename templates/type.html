@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>depthsmith: type bench</title>
+<!--
+  Copy to .depthsmith/type.html and edit WORDS and FACES below (references/type.md). The product's real words in six to ten
+  typefaces that differ in kind, each headline set as large as its longest line allows, so faces are compared and not
+  sizes. It is a bench for whoever chooses: the two or three best go to the identity board as voices.
+  Shoot it: shoot.mjs http://127.0.0.1:4477/type.html --widths 1440 --at 0,0.5,1 --sheet
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #fff; color: #111; padding: 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; font: 13px/1.4 system-ui, sans-serif; }
+  article { border-top: 2px solid; padding-top: 10px; display: grid; gap: 16px; align-content: start; min-width: 0; }
+  .headline { white-space: nowrap; width: max-content; }
+  .headline span { display: block; }
+  .text { font-size: 17px; line-height: 1.5; max-width: 46ch; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .price { font-size: 44px; line-height: 1; }
+  .button { font-size: 16px; padding: 12px 18px; background: #111; color: #fff; }
+  .figures { font-size: 15px; font-variant-numeric: tabular-nums; text-align: right; }
+  .small { font-size: 12px; }
+</style>
+</head>
+<body>
+<script type="module">
+// The words as the page will say them: the headline broken by sense, one line each.
+const WORDS = {
+  headline: ['The headline,', 'broken by sense'],
+  sentence: 'The sentence under it, as the page will say it, long enough to show how the text face reads in two or three lines.',
+  price: '£24.50',
+  button: 'The action',
+  figures: ['1,204.00', '87.50', '11.25'],
+  small: 'A caption, a unit, a date: 14 March, 06:40, 2.4 kg',
+};
+// google: the family as the Google Fonts css2 address writes it. css: how the headline is set. text: the quiet face beside it.
+// why: the letter of the trade it answers to (trade.md).
+const FACES = [
+  { name: 'Archivo, expanded black', why: '', google: ['Archivo:wdth,wght@62..125,100..900'], css: 'font-family: Archivo; font-weight: 900; font-stretch: 125%; letter-spacing: -0.03em; line-height: 0.92', text: 'font-family: Archivo' },
+  { name: 'Newsreader, light', why: '', google: ['Newsreader:opsz,wght@6..72,200..800'], css: 'font-family: Newsreader; font-weight: 300; letter-spacing: -0.02em; line-height: 1', text: 'font-family: Newsreader' },
+  { name: 'Barlow Condensed with Barlow', why: '', google: ['Barlow+Condensed:wght@600', 'Barlow:wght@400;600'], css: 'font-family: "Barlow Condensed"; font-weight: 600; line-height: 0.95', text: 'font-family: Barlow' },
+];
+
+const el = (tag, className, text, css = '') => Object.assign(document.createElement(tag), { className, textContent: text ?? '' , style: css });
+for (const f of FACES) {
+  for (const family of f.google) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?family=${family}&display=swap` }));
+}
+await Promise.all([...document.querySelectorAll('link[rel=stylesheet]')].map((l) => l.sheet || new Promise((ok, fail) => { l.onload = ok; l.onerror = () => fail(new Error(`no such family: ${l.href}`)); })));
+for (const f of FACES) {
+  const card = document.createElement('article');
+  const note = el('p', 'small', `${f.name}${f.why ? `. ${f.why}` : ''}`);
+  const headline = el('p', 'headline', '', f.css);
+  headline.style.fontSize = '100px';
+  headline.append(...WORDS.headline.map((line) => el('span', '', line)));
+  const row = el('div', 'row');
+  row.append(el('p', 'price', WORDS.price, f.css), el('span', 'button', WORDS.button, `${f.text}; font-weight: 600`), el('p', 'figures', '', f.text));
+  row.lastChild.append(...WORDS.figures.map((n) => Object.assign(el('span', '', n), { style: 'display: block' })));
+  card.append(note, headline, el('p', 'text', WORDS.sentence, f.text), row, el('p', 'small', WORDS.small, f.text));
+  document.body.append(card);
+  await Promise.all([f.css, f.text].map((css) => { const s = el('span', '', '', css).style; return document.fonts.load(`${s.fontWeight || 400} 100px ${s.fontFamily}`, WORDS.headline.join('')); }));
+  // As large as the longest line allows, and what that is on a 1440 page with 52px margins and on a phone with 20px ones.
+  const perPixel = headline.getBoundingClientRect().width / 100;
+  headline.style.fontSize = `${card.clientWidth / perPixel}px`;
+  note.textContent += ` (fills 1440 at ${Math.floor(1336 / perPixel)}px, 375 at ${Math.floor(335 / perPixel)}px)`;
+}
+</script>
+</body>
+</html>

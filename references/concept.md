@@ -49,6 +49,7 @@ Belief:    <what convinces them: a number, a name they know, a demo, a guarantee
 Taste:     <what they already find credible or beautiful: the tools, shops and brands they use every day>
 Category:  <what every page in the category shows and says (brief.md, bar.md)>
 Matter:    <what the work is physically made of, and where it happens>
+Weighing:  <what this buyer judges by, and what breaks it: the row of trade.md, section 4>
 Market:    <language, currency, local names, seasons, the phones and networks they use>
 Position:  <premium, value, technical, friendly: how the page must feel, and what that rules out>
 Insights:  <three different reasons this buyer would choose the product, one for each concept>
@@ -75,6 +76,8 @@ Then let the niche decide:
 ## A. <name>
 Bet:           <the insight from the niche this concept stakes the page on>
 Idea:          <one sentence: a product truth + the matter that behaves like it>
+Trade form:    <which of the trade's things leads this concept, and what it gives the page: a structure, letters, marks, a movement (trade.md)>
+Job of the 3D: <what it does here that a photograph could not (trade.md, section 4)>
 Hero object:   <what it is, what it is made of, how it moves at rest, where its model comes from (three.md)>
 Story:         <chapter by chapter: the product's process step and what the object shows>
 World:         <the place, props near / mid / far, the light and how it changes, atmosphere, surface, camera moves>
@@ -95,6 +98,7 @@ Risk:          <what the example must settle>
   - What would its work look like as matter? Thread, water, light, paper, glass, sand, ink, roots, tiles.
   - What is the before and after? Tangled ==> straight, noise ==> tone, many ==> one.
   - Which object does the customer already tie to the job? Twist it.
+- **Trade form.** Each concept is led by a different one of the trade's things.
 - **Hero object.** It reads as a silhouette at 375px.
 - **Story.** Scrolling shows the product working. Each chapter is one process step, and each changes
   what the object shows, not only where it is.
@@ -234,7 +238,8 @@ Show the three concepts as rendered first screens before building any of them:
    `templates/directions.html` to `.depthsmith/directions.html`, fill in its data, and shoot it at 1440 with
    `--at 0,0.5,1 --sheet`, so the bar and the recommendation below the studies are seen too. Then put the three first screens
    on one picture (`sheet.mjs`): that is the thumbnail test. If two read alike, replace one concept, not its colours.
-3. Score the three (below) and recommend one in two sentences.
+3. Give each study's picture without its words (`shoot.mjs --no-words`) the trade test (`trade.md`, section 5). One that could
+   belong to any trade is not a direction yet. Then score the three (below) and recommend one in two sentences.
 4. Present `directions.html` with the recommendation, and ask one question: which direction to build. The user can
    switch all three to another palette there; if they settle on a different one, write it again
    (`palettes.mjs --pick`). If the
@@ -246,7 +251,8 @@ review sheet links them, and the user can ask for one at any time, built to the 
 **Scoring.** Score each concept:
 
 - **Truth:** does it carry the one thing from the brief, or a secondary feature?
-- **Fit:** does its bet persuade this buyer, in their market and on their device (the niche)?
+- **Fit:** does its bet persuade this buyer, in their market and on their device (the niche)? Would someone of the trade
+  recognise it without its words, and find nothing wrong in it?
 - **Reach:** how much of `content.md` can its story carry as chapters? A concept that explains one feature
   beautifully and leaves the rest to plain sections is weaker.
 - **Ownership:** would it fail the competitor test for everyone else in the category?

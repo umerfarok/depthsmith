@@ -72,8 +72,8 @@ Do the steps in order. Steps 1 to 3 decide whether the page will be any good; do
 
 | Step | Produces in `.depthsmith/` | Read |
 | --- | --- | --- |
-| 1. Research | `content.md` (or `facts.txt` when there is no page yet), `bar/` and `bar.md`, `product.md`, `brief.md`, `state.md` | `research.md`, `copy.md` |
-| 2. Identity | `palettes.json`, `identity.html`, then `palette.css` and `brand.md` | `identity.md`, `palette.md` |
+| 1. Research | `content.md` (or `facts.txt` when there is no page yet), `bar/` and `bar.md`, `trade.md`, `product.md`, `brief.md`, `state.md` | `research.md`, `trade.md`, `copy.md` |
+| 2. Identity | `palettes.json`, `identity.html`, then `palette.css` and `brand.md` | `identity.md`, `palette.md`, `type.md` |
 | 3. Directions | `concepts.md` (the niche and three concepts), `study-a.html` to `study-c.html`, `directions.html` | `concept.md`, `three.md`, `craft.md` |
 | 4. Example | `layout.md`, `kit.css` and `kit.html` when the product has an interface, `example.html` and its files, `sheet.html` | `example.md`, `motion.md`, `phones-a11y.md`, `verify.md`, `seo.md` (fonts) |
 | 5. Port | the page in the project's stack | `port.md`, `seo.md` |
@@ -83,7 +83,7 @@ Do the steps in order. Steps 1 to 3 decide whether the page will be any good; do
 
 Follow `references/research.md`. Record everything the current page says: it is the floor for the new one.
 Read the product's real screens, its theme (`scripts/tokens.mjs`) and the proof that may be published, scan
-the category for its clichés, shoot the bar, and write the brief.
+the category for its clichés, collect the trade's own things (`references/trade.md`), shoot the bar, and write the brief.
 
 Do not stop to ask here. Collect what only the user can answer, and ask it with the identity, unless a missing
 fact blocks the research itself.
@@ -150,6 +150,8 @@ Each rule has one home, which says how:
 
 - Nothing the current page says is lost. Dropping anything is the user's decision (`research.md`,
   `verify.md`).
+- The page looks like the trade it serves, not like its category's websites: its forms, letters, marks and habits, right down
+  to the price list, with nothing an insider would laugh at (`trade.md`).
 - The brand's own colours, logo and type are kept where they exist; what does not exist is offered as rendered
   options, never decided in silence (`identity.md`).
 - Choose from three rendered first screens, then build one finished page, never three half pages
@@ -173,7 +175,7 @@ Each rule has one home, which says how:
 
 | File | What it does |
 | --- | --- |
-| `scripts/shoot.mjs` | Headless shots at any width, page position or chapter progress. `--sheet` writes a contact sheet, `--clip` shoots one element, `--styles` prints computed styles, `--audit` runs the audit, `--content` captures the inventory, `--sample` reads rendered colour, `--legible` measures every line of words against what is behind it, `--eval` runs a control, `--no-3d` loads the page without WebGL; `--clean` and `--wheel` are for other people's sites |
+| `scripts/shoot.mjs` | Headless shots at any width, page position or chapter progress. `--sheet` writes a contact sheet, `--clip` shoots one element, `--styles` prints computed styles, `--audit` runs the audit, `--content` captures the inventory, `--sample` reads rendered colour, `--legible` measures every line of words against what is behind it, `--eval` runs a control, `--walk` puts the whole page on one picture and finds empty stretches, `--no-words` hides the words for the trade test, `--no-3d` loads the page without WebGL; `--clean` and `--wheel` are for other people's sites |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet: the studies together, or ours beside the bar |
 | `scripts/perf.mjs` | What the page costs a visitor on a throttled phone and a desktop: load, when the scene shows, scroll frames, draw calls, how fast controls answer, redraws at rest, leaks. `scripts/chrome.mjs` is the browser both scripts share |
 | `scripts/tokens.mjs` | The product's theme from its source: colours by use, theme variables per theme, type, radii, shadows, motion, icons and UI primitives |
@@ -184,5 +186,5 @@ Each rule has one home, which says how:
 | `scripts/audit.js` | In-page audit: targets, overflow, alt text, layout shift and what moved, headings, metadata |
 | `scripts/serve.mjs` | Static server |
 | `scripts/check-skill.mjs` | For work on the skill itself: its frontmatter, links and syntax |
-| `templates/` | `brief.md`, `content.md`, `brand.md` (the identity the user chose), `state.md` (the run's memory), `identity.html` (the board: routes, palettes and type, with the mark in 3D), `example.html` (the unstyled scaffold, and the start of each study), `directions.html` (the three studies side by side, in any of the palettes), `sheet.html` (the review sheet) |
+| `templates/` | `brief.md`, `content.md`, `brand.md` (the identity the user chose), `state.md` (the run's memory), `type.html` (the type bench: the real words in many faces), `identity.html` (the board: routes, palettes and type, with the mark in 3D), `example.html` (the unstyled scaffold, and the start of each study), `directions.html` (the three studies side by side, in any of the palettes), `sheet.html` (the review sheet) |
 | `templates/blocks/` | Engine (with smoothed progress), stage (with warm-up, adaptive resolution, and several scenes on one canvas), theme (the scene reads the page's palette), studio (softbox light for glossy objects), materials, shapes (a logo in 3D, with its face and rim), wire (outlines drawn by progress), type-stage (giant words with objects between the letters), moves (a horizontal track, stacked cards), points, labels, lines (text that arrives by line or word), stills, world (a set indoors), outdoors (a sun, crowds, one weather), post (the finish), path-draw (a line through stations), sequence (pre-rendered frames scrubbed by scroll) |

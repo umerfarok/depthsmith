@@ -5,7 +5,7 @@
 // Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5] [--out dir]
 //                       [--wait 2500] [--settle 700] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet]
 //                       [--clip selector] [--styles selector]... [--no-3d] [--software]
-//                       [--wheel px] [--clean] [--eval code] [--legible] [--walk]
+//                       [--wheel px] [--clean] [--eval code] [--legible] [--walk] [--no-words]
 //   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
 //                     bottom at the viewport bottom for 1 (the engine's default chapter).
@@ -49,6 +49,8 @@
 //   --walk            goes down the whole page a fifth of a screen at a time and writes walk-w<width>.jpg: its rhythm on one
 //                     picture, 40 frames at most. A stretch of half a screen or more with nothing on it, or of a screen and
 //                     a half where nothing changes, is a problem. With no --at, nothing else is shot
+//   --no-words        hides every word and the header, so the picture has to say what trade this is (references/trade.md). File
+//                     names end in -nowords. Words drawn into the scene stay
 //   --software        draws on the processor instead of the GPU: slower, and the same on every machine
 //   CHROME_PATH picks a browser.
 // Console errors, uncaught exceptions, failed requests and, on a local page, console warnings (a shader's faults arrive as
@@ -74,6 +76,7 @@ const stops = (flag('at') ?? (args.includes('--walk') ? '' : '0')).split(',').fi
   if (Number.isNaN(p)) throw new Error(`--at: "${token}" is neither a number nor #id:progress`);
   return { label: `p${String(Math.round(p * 100)).padStart(3, '0')}`, p };
 });
+if (args.includes('--no-words') && args.includes('--legible')) { console.error('--legible measures words; leave --no-words out.'); process.exit(1); }
 const pageName = new URL(url).pathname.replace(/\.html?$/, '').split('/').filter(Boolean).slice(-2).join('-') || 'index';
 const out = resolve(flag('out', join('.depthsmith/shots', pageName)));
 const sampleBox = flag('sample') ? flag('sample').split(',').map(Number) : null;
@@ -85,7 +88,8 @@ const content = args.includes('--content');
 const reducedMotion = args.includes('--reduced-motion');
 const no3d = args.includes('--no-3d');
 const software = args.includes('--software');
-const variant = `${reducedMotion ? '-rm' : ''}${no3d ? '-no3d' : ''}`;
+const noWords = args.includes('--no-words');
+const variant = `${reducedMotion ? '-rm' : ''}${no3d ? '-no3d' : ''}${noWords ? '-nowords' : ''}`;
 const sheet = args.includes('--sheet');
 const wheel = Number(flag('wheel', 0));
 const clean = args.includes('--clean');
@@ -424,6 +428,7 @@ try {
     if (!wheel && stops.some((s) => s.p > 0) && await evaluate('document.documentElement.scrollHeight - innerHeight < 2')) {
       report('stuck', 'the document does not scroll: the page is still loading (raise --wait), or it scrolls by its own script (--wheel 12000)');
     }
+    if (noWords) await evaluate(`(document.head.append(Object.assign(document.createElement('style'), { textContent: '*, *::before, *::after { -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important } svg text { fill: transparent !important } header, [role=banner] { visibility: hidden !important }' })), true)`);
     if (walk) await walkDown(w, h);
     const seen = [];
     const lateType = new Set();
