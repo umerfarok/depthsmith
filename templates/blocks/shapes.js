@@ -148,6 +148,8 @@ function solid(shape, { depth, bevel, segments, curveSegments, crease }) {
   return geometry;
 }
 
+const release = parseInt(THREE.REVISION);
+
 // The drawing as separate solids, one per filled path, each with the fill colour the SVG gives it: a mark in several
 // colours keeps them, and its parts can move on their own. They share one centre and one scale, so they stay in
 // register. svg is a whole <svg> string, one `d` string or an array of them.
@@ -158,7 +160,9 @@ export function extrudeParts(svg, { depth = 40, bevel = 6, segments = 6, size = 
   for (const path of new SVGLoader().parse(toMarkup(svg)).paths) {
     const { fill, fillOpacity } = path.userData.style;
     if (fill === 'none' || fillOpacity === 0) continue;
-    for (const shape of SVGLoader.createShapes(path)) {
+    // Which outlines are holes: the loader works it out, and from three.js 0.185 the path does.
+    for (const shape of release < 185 ? SVGLoader.createShapes(path) : path.toShapes()) {
+      if (shape.holes.length && release > 174 && release < 181) throw new Error(`extrudeSvg: three.js 0.${release} fills the holes of a mark. Use 0.170, or 0.181 and newer`);
       const geometry = solid(shape, { depth, bevel, segments, curveSegments, crease });
       parts.push({ geometry, color: `#${path.color.getHexString()}` });
     }

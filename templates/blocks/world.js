@@ -35,7 +35,7 @@ export function cyclorama({ width = 24, depth = 10, height = 8, radius = 3, colo
 // Key, rim and fill. The key is a spot with a soft edge, so it lays a pool of light on the set that falls
 // off into the corners, the way a studio light does; it casts the shadow. The rim draws a light edge that
 // separates the object from a ground of a similar value; the fill keeps the shadow side from going black.
-// Use PCFSoftShadowMap on the renderer (createStage({ shadows: true })).
+// Shadows need createStage({ shadows: true }).
 export function lightRig(scene, { key = 2.4, rim = 1.6, fill = 0.4, keyColor = '#ffffff', rimColor = '#ffffff',
   fillColor = '#ffffff', target = new THREE.Vector3(0, 0.5, 0), pool = Math.PI / 6, shadows = true } = {}) {
   const aim = (light, x, y, z) => {

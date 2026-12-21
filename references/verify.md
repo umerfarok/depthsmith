@@ -130,11 +130,15 @@ seconds, and prints what misses the budget:
 | Slowest answer of a control | 200 ms | 200 ms | A shader or a texture made on first use |
 | Draw calls a second at rest | 0 | 0 | The loop never stops, or something keeps waking it (`engine.js`, `rest`) |
 | Textures and buffers on a third scroll | none more | none more | Something is made again on every pass and never disposed |
+| Frames and scenes left on another page, after three visits | none more | none more | The page was taken off the screen and not taken down (`port.md`, "Mounting") |
 
 Counts (draw calls, triangles, shaders, bytes, leaks) are the same on every run; times are not. Take the middle of three runs
 before you believe a time or a cure for it, and more when the script says the computer was busy with other work. The phone profile slows the processor, not the graphics chip: a scene over the draw
 or triangle budget is slow on a real phone even when the frame times here look fine. Where the browser has no GPU the script
 says so, and its frame times mean nothing.
+
+The last row needs a link to follow: on a port into an app that changes pages without loading them, add
+`--away 'a[href="/pricing"]'`, with any link of the page that stays in the app.
 
 **Pace.** `shoot.mjs <url> --walk` goes down the whole page in small steps, at both widths. It reports a stretch with nothing on
 the screen, or one where scrolling changes nothing, and writes the page's rhythm on one picture (`craft.md`, section 7).

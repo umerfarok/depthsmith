@@ -34,7 +34,6 @@ export function createPost(stage, { grain = 0.04, vignette = 0.22, bloom = null 
     },
     // A still drawn while the canvas may be off screen: read it with canvas.toDataURL() in the same task.
     still(seed = 0) { draw.frame(seed); },
-    dispose: draw.dispose,
   };
 }
 
@@ -56,7 +55,7 @@ function overlaid(stage, grain, vignette) {
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   quad.frustumCulled = false;
   const over = new THREE.Scene().add(quad), still = new THREE.Camera();
-  stage.onWarm(() => renderer.compileAsync(over, still));
+  stage.over({ compile: () => renderer.compileAsync(over, still), dispose() { quad.geometry.dispose(); material.dispose(); } });
   return {
     frame(seed) {
       stage.draw();
@@ -67,7 +66,6 @@ function overlaid(stage, grain, vignette) {
       renderer.render(over, still);
       renderer.autoClear = autoClear;
     },
-    dispose() { quad.geometry.dispose(); material.dispose(); },
   };
 }
 
@@ -108,15 +106,17 @@ function composed(stage, grain, vignette, { strength = 0.5, radius = 0.4, thresh
       stage.light();
       composer.render();
     },
-    dispose() { bloomPass.dispose(); composer.dispose(); target.dispose(); },
   };
-  // Once with every pass, into one pixel.
-  stage.onWarm(async () => {
-    await compileInto(renderer, scene, camera);
-    renderer.setScissor(0, 0, 1, 1);
-    renderer.setScissorTest(true);
-    pass.frame(0);
-    renderer.setScissorTest(false);
+  stage.over({
+    // Once with every pass, into one pixel.
+    async compile() {
+      await compileInto(renderer, scene, camera);
+      renderer.setScissor(0, 0, 1, 1);
+      renderer.setScissorTest(true);
+      pass.frame(0);
+      renderer.setScissorTest(false);
+    },
+    dispose() { bloomPass.dispose(); composer.dispose(); target.dispose(); },
   });
   return pass;
 }

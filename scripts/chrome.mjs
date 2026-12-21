@@ -121,7 +121,9 @@ export async function launch({ software = false, no3d = false } = {}) {
     await Promise.race([exited, sleep(5000)]);
     if (chrome.exitCode === null) chrome.kill();
     await exited;
-    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    // The pictures and the figures are already made: a folder that a virus scanner still holds is a line, not a failed run.
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
+    catch (error) { console.error(`Left behind: ${profile} (${error.code})`); }
   };
   return { send, on, once, open, evaluate, close };
 }

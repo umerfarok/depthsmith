@@ -31,11 +31,40 @@ Where the landing page can import the product's own UI components (a monorepo, a
 vignettes from them with the story's data: they are the kit, exact by construction. Otherwise `kit.css` ports as
 it is. Either way, reuse the look, not the data fetching: a vignette never calls the product's API.
 
+**Mounting.** An app changes pages without loading them, so whatever the page starts, it also stops. Put the example's script in
+one function that builds the scene and returns what takes it down. Every framework calls the two halves the same way:
+
+```js
+// scene.js, no framework in it
+export function mount(root) {
+  if (!canRender3D()) return () => {};                         // the stills stay
+  const engine = createEngine();
+  const stage = createStage(root.querySelector('.stage'));
+  build(root, engine, stage);
+  return () => { engine.dispose(); stage.dispose(); };        // the finish (post.js) goes with the stage
+}
+async function build(root, engine, stage) {
+  root.querySelector('.run').addEventListener('click', run, { signal: engine.signal }); // removed with the engine
+  // the objects, with await breathe() between them, as in the example
+  if (!(await stage.warm())) return;                           // false: the visitor has left meanwhile
+  engine.onFrame(() => stage.render());
+  engine.wake();
+}
+```
+
+- Every listener the page adds to `window`, `document` or a control takes `{ signal: engine.signal }`, and every other block with a
+  `dispose()` is called too.
+- Install the three.js the example ran on, exactly (`npm install --save-exact three@0.170.0`). A project that already has a
+  newer one keeps it (`three.md`, The version): compare the scene with the example, since shadows, glass and light changed
+  between versions.
+- Then measure it: `perf.mjs <url> --away '<a link to another page of the app>'` (`verify.md`).
+
 **React or Next.js**
-- 3D components are client components (`"use client"`), mounted with a dynamic import and `ssr: false` or
-  inside a `useEffect`, so the server never touches WebGL.
-- One renderer per scene, created in an effect, disposed in its cleanup (geometries, materials, textures,
-  renderer, listeners).
+- One client component (`"use client"`) with `useEffect(() => mount(ref.current), [])`. The server never touches WebGL, and the
+  words stay in server components around it. In development, strict mode mounts everything twice: a page that breaks there has a
+  cleanup that is not whole.
+- Text that a block takes apart (`splitText`, `type-stage.js`) never changes from React afterwards: give it a `key`, so a new
+  text is a new element.
 - Scroll state lives outside React (a plain module with the progress values); components read it in their
   animation frame, so scrolling never re-renders React.
 - Reserve each canvas's size in CSS so nothing shifts when it mounts.
@@ -44,8 +73,9 @@ it is. Either way, reuse the look, not the data fetching: a vignette never calls
   page's text in that shell, not only an empty root.
 
 **Vue / Svelte / Astro**
-- Mount in `onMounted` / `onMount` / a client-only island (`client:only` or `client:visible`).
-- Same disposal and same outside-the-framework scroll state.
+- Call `mount()` in `onMounted` / `onMount` / a client-only island (`client:only` or `client:visible`), and what it returned in
+  `onUnmounted` / the return of `onMount` / before `astro:before-swap`.
+- Same outside-the-framework scroll state.
 
 **Plain HTML**
 - ES modules with an import map; the example is already this shape.
@@ -61,8 +91,8 @@ it is. Either way, reuse the look, not the data fetching: a vignette never calls
 
 - Logos and marks: SVG, extruded at runtime (`blocks/shapes.js`) rather than loading GLB files when a
   shape is simple.
-- Complex models: GLB with Draco or Meshopt compression, under about 500 KB each, textures as KTX2
-  (`three.md`).
+- Models: GLB under about 500 KB each, textures as KTX2 (`three.md`). Check that the host compresses `.glb` on the way out; many
+  leave it as it is, and compressed it is a third of the size.
 - Pre-rendered sequences: the frames as WebP or AVIF files, a desktop set and a phone set, with frame 0 as the
   poster in the HTML (`blocks/sequence.js`).
 - The page without WebGL: check `canRender3D()` before creating the stage. Without it, the poster stills stay,

@@ -2,7 +2,7 @@
 // depthsmith performance check: what the page costs a visitor, measured on a throttled phone profile and on a desktop.
 // Needs Node 22+ and Chrome, Edge or Chromium. Installs nothing. About 50 seconds a profile.
 //
-// Usage: node perf.mjs <url> [--profiles phone,desktop] [--out .depthsmith/perf] [--no-controls]
+// Usage: node perf.mjs <url> [--profiles phone,desktop] [--out .depthsmith/perf] [--no-controls] [--away 'a[href="/pricing"]']
 //
 //   phone    375 by 812 at 2x, the processor slowed 4 times, a slow 4G line (1.6 Mbit/s, 150 ms)
 //   desktop  1440 by 900 at 1x, full speed, a 10 Mbit/s line
@@ -21,6 +21,9 @@
 //   shaders   how many the scene compiles, any compiled twice, and any the first scroll still had to compile
 //   memory    WebGL textures and buffers still growing on a third pass, taken when the second one grew: a section that loads
 //             late grows once, a leak every time
+//   away      with --away and the selector of a link to another page of the same app: leaves by it and comes back three times, once
+//             while the scene is still loading. A loop or a scene that grows with every visit was never disposed of. For a page
+//             ported into an app that changes pages without loading them (React, Next.js, Vue, Svelte)
 // The processor is slowed, the graphics chip is not: hold draw calls, triangles and canvas pixels to the budget as well as
 // the frame times. The budgets below are explained in references/verify.md. A busy computer makes every time too long and no
 // count wrong, so the script measures how busy it is and says so.
@@ -34,9 +37,10 @@ import { launch, sleep } from './chrome.mjs';
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const url = args.find((a) => /^https?:/.test(a));
-if (!url) { console.error('Usage: node perf.mjs <url> [--profiles phone,desktop] [--out dir] [--no-controls]'); process.exit(1); }
+if (!url) { console.error('Usage: node perf.mjs <url> [--profiles phone,desktop] [--out dir] [--no-controls] [--away selector]'); process.exit(1); }
 const out = resolve(flag('out', '.depthsmith/perf'));
 const local = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(new URL(url).hostname);
+const away = flag('away', '');
 const clicks = local && !args.includes('--no-controls');
 
 const PROFILES = {
@@ -51,7 +55,9 @@ for (const n of names) if (!PROFILES[n]) { console.error(`--profiles: "${n}" is 
 
 // Runs in the page before its own scripts: watches the browser's own timings, and counts what WebGL is asked to do.
 const watch = () => {
-  const d = window.__perf = { fcp: 0, lcp: 0, lcpOf: '', shift: 0, tasks: [], answers: [], draws: 0, triangles: 0, contexts: 0, shaders: 0, again: 0, textures: 0, buffers: 0, gpu: '', sceneAt: 0 };
+  const d = window.__perf = { fcp: 0, lcp: 0, lcpOf: '', shift: 0, tasks: [], answers: [], draws: 0, triangles: 0, contexts: 0, shaders: 0, again: 0, textures: 0, buffers: 0, gpu: '', sceneAt: 0, asked: 0, live: [] };
+  const ask = window.requestAnimationFrame;
+  window.requestAnimationFrame = (fn) => { d.asked++; return ask.call(window, fn); };
   const see = (type, fn, extra) => new PerformanceObserver((l) => l.getEntries().forEach(fn)).observe({ type, buffered: true, ...extra });
   see('paint', (e) => { if (e.name === 'first-contentful-paint') d.fcp = e.startTime; });
   see('largest-contentful-paint', (e) => { d.lcp = e.startTime; d.lcpOf = e.element ? `${e.element.tagName.toLowerCase()} "${(e.element.innerText || e.element.currentSrc || '').trim().slice(0, 40)}"` : ''; });
@@ -103,6 +109,7 @@ const watch = () => {
     if (c && /^webgl/.test(type) && !known) {
       this.__seen = true;
       d.contexts++;
+      d.live.push(c);
       const info = c.getExtension('WEBGL_debug_renderer_info');
       if (info) d.gpu = c.getParameter(info.UNMASKED_RENDERER_WEBGL);
     }
@@ -155,6 +162,24 @@ const controls = `(() => {
   const all = [...document.querySelectorAll('button, summary, [role="tab"], [role="switch"], [role="radio"], input[type="range"], input[type="radio"], input[type="checkbox"]')];
   window.__controls = all.filter((e) => e.getClientRects().length && !(e.type === 'submit' && e.form) && !e.disabled).slice(0, 14);
   return window.__controls.map((e) => (e.getAttribute('aria-label') || e.innerText || e.labels?.[0]?.innerText || e.type || e.tagName).trim().slice(0, 30));
+})()`;
+
+// Out by the link and back again. Resting loops wake at a scroll, so one is sent before the frames are counted.
+const trip = (wait) => `(async () => {
+  const d = window.__perf, pause = (ms) => new Promise((r) => setTimeout(r, ms)), link = document.querySelector(${JSON.stringify(away)});
+  if (!link) throw new Error('--away: no link matches ' + ${JSON.stringify(away)});
+  const from = location.href;
+  link.click();
+  for (let i = 0; i < 100 && location.href === from; i++) await pause(50);
+  if (location.href === from) throw new Error('--away: the link does not lead to another page');
+  await pause(1500);
+  dispatchEvent(new Event('scroll'));
+  d.asked = 0;
+  await pause(1000);
+  const left = { frames: d.asked, scenes: d.live.filter((c) => !c.isContextLost()).length };
+  history.back();
+  await pause(${wait});
+  return left;
 })()`;
 
 // How busy the computer is with other work, 0 to 1, over a second in which this script has no browser open.
@@ -236,6 +261,17 @@ try {
     await sleep(10000);
     const resting = await evaluate(`(async () => { const d = window.__perf; d.draws = 0; await new Promise((r) => setTimeout(r, 1500)); return Math.round(d.draws / 1.5); })()`);
 
+    let trips = null;
+    if (away) {
+      const thrown = [], off = on('Runtime.exceptionThrown', ({ exceptionDetails: x }) => thrown.push((x.exception?.description ?? x.text).split('\n')[0]));
+      await send('Runtime.enable');
+      const page = await evaluate('window.__perf.page = Math.random()');
+      const visits = [await evaluate(trip(2500)), await evaluate(trip(150)), await evaluate(trip(1500))];
+      if (await evaluate('window.__perf.page') !== page) throw new Error('--away: this link loads a new page, so nothing can be left behind. It is for apps that change pages without loading them');
+      off();
+      trips = { first: visits[0], third: visits[2], thrown: [...new Set(thrown)] };
+    }
+
     const b = p.budget;
     const software = /swiftshader|llvmpipe|software/i.test(load.gpu);
     const problems = [
@@ -253,10 +289,13 @@ try {
       third.textures > second.textures && `${third.textures - second.textures} WebGL texture(s) more on every pass down the page: something is made again and never disposed`,
       third.buffers > second.buffers && `${third.buffers - second.buffers} WebGL buffer(s) more on every pass down the page: something is made again and never disposed`,
       answers?.[0]?.ms > b.answer && `"${answers[0].label}" answers in ${answers[0].ms} ms (${b.answer} at most)`,
+      trips && trips.third.frames > trips.first.frames * 1.5 + 10 && `every visit leaves a loop running: ${trips.first.frames} frames a second on the other page after one, ${trips.third.frames} after three (engine.dispose())`,
+      trips && trips.third.scenes > trips.first.scenes && `every visit leaves a scene in memory: ${trips.first.scenes} after one, ${trips.third.scenes} after three (stage.dispose())`,
+      ...(trips?.thrown ?? []).map((x) => `leaving and coming back throws: ${x}`),
       resting > 0 && `the scene still makes ${resting} draw calls a second when nobody has touched the page for ten seconds`,
     ].filter(Boolean);
     failed += problems.length;
-    results[name] = { problems, load: { ...load, kb: total, kinds: Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, kb(v)])), largest }, firstScroll: first, scroll: second, answers, resting };
+    results[name] = { problems, load: { ...load, kb: total, kinds: Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, kb(v)])), largest }, firstScroll: first, scroll: second, answers, resting, trips };
 
     console.log(`\n${name}: ${problems.length ? `${problems.length} problem(s)` : 'within budget'}${software ? ' (software rendering: frame times say nothing here)' : ''}`);
     for (const x of problems) console.log(`  - ${x}`);
@@ -265,6 +304,7 @@ try {
     console.log(`  scene     ${third.contexts} context(s), ${second.draws} draw calls, ${second.triangles} triangles, ${third.shaders} shaders, ${(third.pixels / 1e6).toFixed(1)} M canvas pixels${load.sceneAt ? `, on the page after ${Math.round(load.sceneAt)} ms` : ''}`);
     if (answers) console.log(`  controls  ${answers.length ? `${answers.length} clicked, slowest ${answers[0].ms} ms ("${answers[0].label}")` : 'none found'}`);
     console.log(`  rest      ${resting} draw calls a second after ten seconds still`);
+    if (trips) console.log(`  away      ${trips.third.frames} frames a second and ${trips.third.scenes} scene(s) left on the other page after three visits`);
   }
 } finally {
   await browser.close();

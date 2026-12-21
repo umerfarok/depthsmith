@@ -43,7 +43,9 @@ const texturesOf = (o) => {
 //     layers, posed differently in each. Where every place brings its own scene, drop the stage's with stage.layers.shift().
 //     Never start a second renderer for a second scene.
 //   warm(): compiles every material and uploads every texture and geometry of every layer, visible or not. Await it once the scene is
-//     built, behind the poster, so no chapter stalls the first time it shows and no control waits on a shader.
+//     built, behind the poster, so no chapter stalls the first time it shows and no control waits on a shader. It gives true, or
+//     false when the stage was disposed of meanwhile: the visitor has left, so stop there.
+//   dispose(): safe at any moment, also while the scene is still being built or warmed. The finish (post.js) goes with it.
 //   A phone may take the graphics context away (a call, a long time in the background) and give it back empty. three.js
 //     uploads its own data again; the stage makes the environment light again, or every object would come back black.
 export function createStage(container, {
@@ -70,7 +72,8 @@ export function createStage(container, {
   // Shadows ground a light object on a light ground, where its edge alone does not read (references/palette.md).
   if (shadows) {
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // The soft kind: three.js 0.182 gave it the plain name.
+    renderer.shadowMap.type = parseInt(THREE.REVISION) < 182 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   }
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
@@ -115,7 +118,7 @@ export function createStage(container, {
     scene.add(key);
   }
 
-  const extras = [];
+  const extras = []; // { compile, dispose } of what draws over the stage
   const size = { width: 1, height: 1 };
   const fit = (view) => {
     if (!view.isPerspectiveCamera) return; // an orthographic camera is framed by the page
@@ -195,16 +198,69 @@ export function createStage(container, {
   };
 
   let visible = true;
-  let warming = false; // warm() was called
-  let warm = false; // and has finished once: a second call, for a scene added later, does not stop the drawing
+  let gone = false;
+  let warming = null; // the promise of the last warm()
+  let warm = false; // it has finished once: a second call, for a scene added later, does not stop the drawing
   const ready = () => {
     if (!warming) throw new Error('stage: await stage.warm() before the first frame');
-    if (!warm || !visible) return false;
+    if (gone || !warm || !visible) return false;
     pace();
     return true;
   };
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; pause(); }, { rootMargin: '200px' });
   io.observe(container);
+
+  // three.js still asks after a shader it is compiling, so a stage that is gone waits for the ones it started and starts no more.
+  const heat = async () => {
+    if (gone) return false;
+    const breathe = slices();
+    if (layers.some((layer) => layer.environment && !layer.scene.environment)) await Promise.all([openStudio(renderer), plain && compileInto(renderer, plain)]);
+    if (gone) return false;
+    light();
+    await breathe();
+    const places = [...new Map(layers.map((layer) => [layer.scene, layer])).values()];
+    // The browser compiles them side by side, so the scenes wait for the slowest shader and not for the sum.
+    const compiling = [];
+    for (const { scene: own, camera: view } of places) { if (gone) break; compiling.push(renderer.compileAsync(own, view)); await breathe(); }
+    for (const { compile } of extras) { if (gone) break; compiling.push(compile()); await breathe(); }
+    await Promise.all(compiling);
+    for (const { scene: own, camera: view } of places) {
+      const textures = new Set();
+      own.traverse((o) => texturesOf(o).forEach((t) => textures.add(t)));
+      for (const t of textures) { if (gone) return false; renderer.initTexture(t); await breathe(); }
+      if (gone) return false;
+      // One frame with everything in it, drawn into a single pixel: it uploads the geometry of the chapters still hidden
+      // or out of view, and compiles the shadow pass.
+      const changed = [];
+      own.traverse((o) => {
+        if (o.isLight || (o.visible && !o.frustumCulled)) return;
+        changed.push([o, o.visible, o.frustumCulled]);
+        o.visible = true;
+        o.frustumCulled = false;
+      });
+      renderer.setScissor(0, 0, 1, 1);
+      renderer.setScissorTest(true);
+      renderer.render(own, view);
+      renderer.setScissorTest(false);
+      for (const [o, shown, culled] of changed) { o.visible = shown; o.frustumCulled = culled; }
+      await breathe();
+    }
+    return warm = !gone;
+  };
+  const release = () => {
+    for (const { scene: own } of layers) {
+      own.traverse((o) => {
+        o.geometry?.dispose();
+        texturesOf(o).forEach((t) => t.dispose());
+        const m = o.material;
+        (Array.isArray(m) ? m : m ? [m] : []).forEach((mat) => mat.dispose());
+      });
+      own.environment?.dispose();
+    }
+    for (const extra of extras) extra.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  };
 
   return {
     THREE,
@@ -236,59 +292,19 @@ export function createStage(container, {
     light,
     ready,
     render() { if (ready()) draw(); },
-    // What draws over the stage (post.js) adds its own shaders to the warm-up: a function that returns a promise.
-    onWarm(fn) { extras.push(fn); },
-    async warm() {
-      warming = true;
-      const breathe = slices();
-      if (layers.some((layer) => layer.environment && !layer.scene.environment)) await Promise.all([openStudio(renderer), plain && compileInto(renderer, plain)]);
-      light();
-      await breathe();
-      const places = [...new Map(layers.map((layer) => [layer.scene, layer])).values()];
-      // The browser compiles them side by side, so the scenes wait for the slowest shader and not for the sum.
-      const compiling = [];
-      for (const { scene: own, camera: view } of places) { compiling.push(renderer.compileAsync(own, view)); await breathe(); }
-      for (const add of extras) { compiling.push(add()); await breathe(); }
-      await Promise.all(compiling);
-      for (const { scene: own, camera: view } of places) {
-        const textures = new Set();
-        own.traverse((o) => texturesOf(o).forEach((t) => textures.add(t)));
-        for (const t of textures) { renderer.initTexture(t); await breathe(); }
-        // One frame with everything in it, drawn into a single pixel: it uploads the geometry of the chapters still hidden
-        // or out of view, and compiles the shadow pass.
-        const changed = [];
-        own.traverse((o) => {
-          if (o.isLight || (o.visible && !o.frustumCulled)) return;
-          changed.push([o, o.visible, o.frustumCulled]);
-          o.visible = true;
-          o.frustumCulled = false;
-        });
-        renderer.setScissor(0, 0, 1, 1);
-        renderer.setScissorTest(true);
-        renderer.render(own, view);
-        renderer.setScissorTest(false);
-        for (const [o, shown, culled] of changed) { o.visible = shown; o.frustumCulled = culled; }
-        await breathe();
-      }
-      warm = true;
-    },
+    // What draws over the stage (post.js) is compiled by the warm-up and goes with the stage. compile() returns a promise.
+    over(extra) { extras.push(extra); },
+    warm() { return warming = heat(); },
     dispose() {
+      gone = true;
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', pause);
-      for (const { scene: own } of layers) {
-        own.traverse((o) => {
-          o.geometry?.dispose();
-          texturesOf(o).forEach((t) => t.dispose());
-          const m = o.material;
-          (Array.isArray(m) ? m : m ? [m] : []).forEach((mat) => mat.dispose());
-        });
-        own.environment?.dispose();
-      }
       canvas.removeEventListener('webglcontextrestored', restored);
-      renderer.dispose();
-      renderer.forceContextLoss();
       canvas.remove();
+      // A warm-up that failed has told its own caller.
+      if (warming) warming.catch(() => {}).then(release);
+      else release();
     },
   };
 }
