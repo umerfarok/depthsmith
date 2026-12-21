@@ -2,7 +2,7 @@
 // depthsmith model: builds, checks, exports and photographs a real 3D model with Blender, in the background and without touching
 // a Blender that is open. Needs Blender 4.2 or newer (BLENDER_PATH picks one). Installs nothing.
 //
-// Usage: node model.mjs <build.py | model.blend | model.glb> [--palette palette.css] [--look] [--glb out.glb] [--turn 72] [--out .depthsmith/model]
+// Usage: node model.mjs <build.py | model.blend | model.glb> [--palette palette.css] [--look] [--glb out.glb] [--bake 2048] [--turn 72] [--out .depthsmith/model]
 //        node model.mjs --which     prints the Blender it would use, or says there is none
 //
 //   build.py   a script that models the object with bpy, in metres, standing on z = 0, its front toward -y. It starts in an empty
@@ -10,9 +10,15 @@
 //                role('object')                      a colour of palette.css, ready for a shader
 //                material('enamel', role('object'), roughness=0.3, coat=1, metallic=0)
 //                finish(obj, enamel, bevel=0.002, smooth=2)   rounds the edges, smooths, and gives the material
+//              A place (a room, a street) brings its own light: a function light(hour) in the script, made with
+//                sky(role('paper'), 0.8)             what comes from everywhere, and how much
+//                lamp('sun', at, to, power=5, color=linear('#ffe6bd'), size=0.6)   or 'spot', 'area', 'point'; a sun's size is in degrees
 //   --look     four quick pictures (front, turned, side, above), to look at after every change
 //   --glb      the model for the live scene (blocks/model.js), modifiers applied. --draco compresses it, which pays from about half a
 //              megabyte: the decoder is 60 KB of its own
+//   --bake     2048: the light of a place, written into one picture that wide beside the model, and a half of it for phones. The page
+//              draws soft, true shadows from it with no lamp at all (blocks/model.js, light). --hours noon,night calls light() with each
+//              and writes one a piece. --samples 256
 //   --turn     a photographed turn for blocks/sequence.js: this many WebP frames with the shadow, on a clear ground. Frame 0 is
 //              the poster. --widths 1600,800 (one folder each), --view 25,12 (degrees round and up), --samples 96, --height 1 (of
 //              the width), --lens 32 (the stage's own field of view), --on paper (the role it stands on, for the colour of its
@@ -20,7 +26,7 @@
 //   --still    frame 0 alone, for a poster, a phone still or the social picture
 //   --without  parts to leave out of the pictures, by name (cover,screws), to see or show what is behind them. The model keeps them
 //
-// The light is the studio of blocks/studio.js, and the colours are tone-mapped as the stage does it, so a photograph and the
+// The light is the studio of blocks/studio.js where the script has none, and the colours are tone-mapped as the stage does it, so a photograph and the
 // live scene can stand on one page.
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -39,7 +45,9 @@ function check() {
 const windows = 'C:/Program Files/Blender Foundation';
 const installed = existsSync(windows) ? readdirSync(windows).sort((a, b) => b.localeCompare(a, 'en', { numeric: true })).map((v) => join(windows, v, 'blender.exe')) : [];
 const onPath = (process.env.PATH ?? '').split(process.platform === 'win32' ? ';' : ':').map((d) => join(d, process.platform === 'win32' ? 'blender.exe' : 'blender'));
-const blender = [process.env.BLENDER_PATH, ...onPath, ...installed, '/Applications/Blender.app/Contents/MacOS/Blender', '/snap/bin/blender'].filter(Boolean).find((p) => existsSync(p));
+const asked = process.env.BLENDER_PATH;
+if (asked && !existsSync(asked)) { console.error(`BLENDER_PATH is ${asked}, and there is nothing there.`); process.exit(1); }
+const blender = [asked, ...onPath, ...installed, '/Applications/Blender.app/Contents/MacOS/Blender', '/snap/bin/blender'].filter(Boolean).find((p) => existsSync(p));
 if (!blender) { console.error('No Blender found. Set BLENDER_PATH, or build the object in code (references/three.md, "Where the object comes from").'); process.exit(1); }
 if (source === null) { console.log(blender); process.exit(0); }
 
@@ -53,8 +61,9 @@ for (const stream of [run.stdout, run.stderr]) stream.on('data', (chunk) => {
   for (const line of lines) { if (line.startsWith('| ')) console.log(line.slice(2)); else log.push(line); }
 });
 const log = [];
-run.on('exit', (code) => {
-  if (code) { console.error(log.slice(-30).join('\n')); process.exitCode = 1; return; }
+run.on('close', (code, signal) => {
+  // Without a code it was ended from outside, or crashed: on macOS and Linux that comes as a signal.
+  if (code !== 0) { console.error([...log.slice(-30), said, signal ? `Blender ended with ${signal}` : ''].filter(Boolean).join('\n')); process.exitCode = 1; return; }
   if (!args.includes('--glb')) return;
   const glb = resolve(args[args.indexOf('--glb') + 1]), bytes = readFileSync(glb);
   console.log(`glb       ${Math.round(bytes.length / 1024)} KB, ${Math.round(brotliCompressSync(bytes).length / 1024)} KB from a server that compresses it: ${glb}`);

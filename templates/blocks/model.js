@@ -3,9 +3,18 @@
 //
 //   const pot = await loadModel('pot.glb', { height: 1.8, materials: { steel: touched(metal({ color: '#d4d6d8' })) } });
 //   stage.scene.add(pot.object);                 // its foot is at y = 0 and its middle on the axis it turns about
-//   pot.parts.lid.position.y = 0.4 * lift();     // parts keep the names they have in Blender
+//   pot.parts.lid.position.y = 0.4 * lift();     // parts keep their names from Blender, but Lid.001 is Lid001 and "big lid" is big_lid
 //   theme.bind(pot.materials.handle, 'ink');     // and so do materials: the ones the file brought, or yours in their place
 //
+//
+//   const yard = await loadModel('yard.glb', { width: 12, light: ['yard-light-noon.webp', 'yard-light-night.webp'] });
+//   yard.hour.value = dusk();                    // 0 is the first light, 1 the second, and anything between
+//
+// - light: what model.mjs --bake wrote, one picture or two. Every surface is then its colour times that light: soft, true shadows with
+//   no lamp in the scene, the same on a phone (give it the "-phone" pictures). Metal and glass keep mirroring the stage's
+//   environment, and what glows glows. A material of yours in `materials` keeps its kind and gets the light under its colour: a
+//   MeshBasicMaterial, unless the stage has no light of its own. For what stands still while the camera moves: a part that turns
+//   takes its shadow along.
 // - Load it before stage.warm(), with the rest of the scene, and name the file in <link rel="preload" as="fetch" crossorigin>.
 // - A material given here replaces the one of that name. Blender's own come across too, but a glossy one is better made with
 //   materials.js, which cures the black line a clearcoat draws.
@@ -18,7 +27,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
-export async function loadModel(url, { height, width, materials = {}, shadows = true, decoder = null, about = null } = {}) {
+export async function loadModel(url, { height, width, materials = {}, light = null, shadows = !light, decoder = null, about = null } = {}) {
   if (!height === !width) throw new Error('loadModel: give the height or the width it has in the scene');
   const loader = new GLTFLoader();
   const draco = decoder ? new DRACOLoader().setDecoderPath(decoder) : null;
@@ -26,6 +35,7 @@ export async function loadModel(url, { height, width, materials = {}, shadows = 
   const { scene: model, animations } = await loader.loadAsync(url);
   draco?.dispose();
 
+  const lit = light ? await bakedLight([light].flat()) : null;
   const parts = {}, found = {};
   model.traverse((o) => {
     if (o !== model && o.name) parts[o.name] = o;
@@ -33,16 +43,55 @@ export async function loadModel(url, { height, width, materials = {}, shadows = 
     o.castShadow = o.receiveShadow = shadows;
     const { name } = o.material;
     if (materials[name] && o.material !== materials[name]) { o.material.dispose(); o.material = materials[name]; }
+    if (lit) o.material = found[name] ?? (materials[name] ? lit.under(o.material) : lit.matt(o.material));
+    // Without a pattern of its own, the only coordinates a part has are the light's.
+    if (lit && !o.geometry.attributes.uv1) o.geometry.setAttribute('uv1', o.geometry.attributes.uv);
     found[name] = o.material;
   });
   for (const name of Object.keys(materials)) if (!found[name]) throw new Error(`loadModel: ${url} has no material "${name}". It has ${Object.keys(found).join(', ')}`);
 
-  const box = new THREE.Box3().setFromObject(model);
+  // Measured point by point: a part that is turned in the file (a ball, a ring) has a box larger than itself.
+  const box = new THREE.Box3().setFromObject(model, true);
   if (about && !parts[about]) throw new Error(`loadModel: ${url} has no part "${about}". It has ${Object.keys(parts).join(', ')}`);
   const size = box.getSize(new THREE.Vector3());
-  const middle = (about ? new THREE.Box3().setFromObject(parts[about]) : box).getCenter(new THREE.Vector3());
+  const middle = (about ? new THREE.Box3().setFromObject(parts[about], true) : box).getCenter(new THREE.Vector3());
   const scale = height ? height / size.y : width / size.x;
   model.position.set(-middle.x, -box.min.y, -middle.z).multiplyScalar(scale);
   model.scale.setScalar(scale);
-  return { object: new THREE.Group().add(model), parts, materials: found, animations, scale, size: size.multiplyScalar(scale) };
+  return { object: new THREE.Group().add(model), parts, materials: found, animations, scale, size: size.multiplyScalar(scale), hour: lit?.hour ?? null };
+}
+
+// White in the picture is twice the light that shows a colour as it is (BRIGHTEST in model.py), and three.js divides by pi.
+const FULL = 2 * Math.PI;
+async function bakedLight(urls) {
+  if (urls.length > 2) throw new Error('loadModel: light takes one picture or two');
+  const [first, second] = await Promise.all(urls.map((url) => new THREE.TextureLoader().loadAsync(url)));
+  for (const picture of [first, second]) if (picture) Object.assign(picture, { flipY: false, channel: 1, colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
+  const hour = { value: 0 };
+  // The light, under a material's colour. With two pictures it is a mix of them, by the hour.
+  const under = (material) => {
+    Object.assign(material, { lightMap: first, lightMapIntensity: FULL });
+    if (!second) return material;
+    const { onBeforeCompile } = material, own = material.customProgramCacheKey();
+    material.onBeforeCompile = (shader, renderer) => {
+      onBeforeCompile.call(material, shader, renderer);
+      Object.assign(shader.uniforms, { lightMap2: { value: second }, uHour: hour });
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps)
+        .replace('#include <common>', '#include <common>\nuniform sampler2D lightMap2; uniform float uHour;')
+        .replace('texture2D( lightMap, vLightMapUv )', 'mix( texture2D( lightMap, vLightMapUv ), texture2D( lightMap2, vLightMapUv ), uHour )');
+    };
+    material.customProgramCacheKey = () => `two hours ${own}`;
+    return material;
+  };
+  // What the file brought, without the live light: the picture is all that falls on it. Metal and glass stay as they are.
+  const matt = (material) => {
+    const { name, color, map, emissive, emissiveIntensity, metalness, transmission = 0, side, transparent, opacity } = material;
+    if (metalness > 0.5 || transmission > 0) return material;
+    material.dispose();
+    const glows = emissive.getHex() > 0;
+    const made = new THREE.MeshBasicMaterial({ name, map, side, transparent, opacity, color: glows ? emissive.clone().multiplyScalar(emissiveIntensity) : color });
+    return glows ? made : under(made);
+  };
+  return { hour, under, matt };
 }

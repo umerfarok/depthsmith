@@ -45,13 +45,33 @@ def finish(obj, mat=None, bevel=0.0, smooth=0, segments=3, angle=35):
     if not smooth: obj.data.set_sharp_from_angle(angle=math.radians(angle))
     return obj
 
+# A place brings light of its own: light(hour) in the script sets it with these two.
+def sky(color, strength=1.0):
+    world = bpy.data.worlds.new('sky')
+    if not world.node_tree: world.use_nodes = True
+    back = next(n for n in world.node_tree.nodes if n.type == 'BACKGROUND')
+    back.inputs['Color'].default_value, back.inputs['Strength'].default_value = color, strength
+    bpy.context.scene.world = world
+def lamp(kind, at, to=(0, 0, 0), power=10.0, color=(1, 1, 1, 1), size=0.1):
+    o = bpy.data.objects.new('lamp', bpy.data.lights.new('lamp', kind.upper()))
+    o.data.energy, o.data.color = power, color[:3]
+    if kind == 'sun': o.data.angle = math.radians(size)
+    elif kind == 'area': o.data.size = size
+    else: o.data.shadow_soft_size = size
+    o.location, o.rotation_euler = at, (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y').to_euler()
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+light = None
 if source.endswith('.blend'): bpy.ops.wm.open_mainfile(filepath=source)
 else:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if source.endswith(('.glb', '.gltf')): bpy.ops.import_scene.gltf(filepath=source)
     elif source.endswith('.py'):
         code = compile(open(source, encoding='utf-8').read(), source, 'exec')
-        exec(code, {'bpy': bpy, 'math': math, 'Vector': Vector, 'role': role, 'linear': linear, 'material': material, 'finish': finish, '__file__': source, '__name__': 'build'})
+        build = {'bpy': bpy, 'math': math, 'Vector': Vector, 'role': role, 'linear': linear, 'material': material, 'finish': finish, 'sky': sky, 'lamp': lamp, '__file__': source, '__name__': 'build'}
+        exec(code, build)
+        light = build.get('light')
     else: fail('model.mjs takes a .py that builds the object, a .blend or a .glb')
 scene = bpy.context.scene
 bpy.context.view_layer.update()
@@ -77,63 +97,142 @@ say(f'triangles {total}: ' + ', '.join(f'{o.name} {n}' for n, o in sorted(counts
 bare = [o.name for _, o in counts if not any(s.material for s in o.material_slots)]
 if bare: say(f'no material on {", ".join(bare[:8])}')
 
+baked, pictures = flag('bake'), bool({'--look', '--turn', '--still'} & set(args))
+hours = flag('hours', '').split(',') if flag('hours') else ['']
+if flag('hours') and not light: fail('--hours: the script has no light(hour) to call')
+if baked and not flag('glb'): fail('--bake writes the light beside the model: name it with --glb')
+
+if baked or pictures:
+    scene.render.engine = 'CYCLES'
+    cycles = scene.cycles
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    for kind in ('OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI'):
+        try: prefs.compute_device_type = kind
+        except TypeError: continue
+        prefs.get_devices()
+        if any(d.type == kind for d in prefs.devices):
+            for d in prefs.devices: d.use = d.type == kind
+            cycles.device = 'GPU'
+            break
+    say(f'rendering on the {"graphics card" if cycles.device == "GPU" else "processor: slow, so keep --samples and --turn low"}')
+
+# The light: what light(hour) sets, or the studio of blocks/studio.js, sized to the object. three.js has y up: (x, y, z) there is
+# (x, -z, y) here. The file's own lamps stay dark.
+reach = max(size) / 2
+def relight(hour):
+    for o in [o for o in scene.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o)
+    if light: light(hour); return
+    sky(role('ground') if 'ground' in roles else (1, 1, 1, 1), 0.35)
+    rim = role('object') if 'object' in roles else (1, 1, 1, 1)
+    for at, wide, colour, power in [((0.5, 6, 2.5), (7, 4), (1, 1, 1, 1), 4.6), ((-6, 1, 3), (1.6, 7), (1, 1, 1, 1), 2.6), ((5.5, 1.5, -4), (2.2, 8), rim, 6), ((1.5, 2.5, 9), (14, 9), (1, 1, 1, 1), 1.7)]:
+        # Lamps, not glowing panels: a panel is a thing in the scene, and the floor would count its light instead of the shadow.
+        box = lamp('area', middle + Vector((at[0], -at[2], at[1])) * reach, middle, 1, colour)
+        box.data.shape, box.data.size, box.data.size_y = 'RECTANGLE', wide[0] * reach, wide[1] * reach
+        box.data.energy = power * math.pi * box.data.size * box.data.size_y  # so its face is as bright as studio.js has it
+    # The stage's key light, from the same side and as strong.
+    lamp('sun', (3, -5, 4), power=1.4, size=12)
+
+# Baked light: what reaches every surface, written into one picture on a second set of texture coordinates. The page multiplies its
+# colours by it (blocks/model.js, light), so shadows are soft and true and cost nothing to draw.
+BRIGHTEST = 2.0  # this much light is white in the picture; model.js has the same number
+def principled(m): return next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+def bake(px):
+    # Every part gets a mesh of its own, as it is seen: rounded edges are real, and two copies of a chair stand in different light.
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in things: o.select_set(True)
+    bpy.context.view_layer.objects.active = things[0]
+    bpy.ops.object.make_single_user(object=True, obdata=True)
+    bpy.ops.object.convert(target='MESH')
+    for o in things: o.data.uv_layers.active = o.data.uv_layers.new(name='light')
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002)
+    bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.uv.pack_islands(rotate=True, margin_method='SCALED', margin=0.003)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    used, shiny = {s.material for o in things for s in o.material_slots if s.material}, False
+    raw = bpy.data.images.new('raw', px, px, float_buffer=True)
+    raw.colorspace_settings.name = 'Non-Color'
+    kept = []
+    for m in used:
+        node = m.node_tree.nodes.new('ShaderNodeTexImage')
+        node.image, m.node_tree.nodes.active = raw, node
+        shader = principled(m)
+        # Metal and glass have no colour of their own to light, and would bake black. Only the light is wanted here.
+        for key in ('Metallic', 'Transmission Weight'):
+            if shader and shader.inputs[key].default_value:
+                shiny = True
+                kept.append((shader.inputs[key], shader.inputs[key].default_value))
+                shader.inputs[key].default_value = 0
+        kept.append((m.node_tree.nodes, node))
+    # Baked as one: Blender starts again for every object, and a room has a hundred.
+    bpy.ops.object.duplicate()
+    bpy.ops.object.join()
+    whole = bpy.context.view_layer.objects.active
+    for o in things: o.hide_render = True
+    cycles.samples = int(flag('samples', 256))
+    stem = os.path.splitext(os.path.abspath(flag('glb')))[0]
+    for hour in hours:
+        relight(hour)
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=max(4, px // 256), use_clear=True)
+        got = np.empty(px * px * 4, dtype=np.float32)
+        raw.pixels.foreach_get(got)
+        v = got.reshape(px, px, 4)[..., :3]
+        lit = v.max(axis=2)
+        over = float((lit > BRIGHTEST).sum()) / max(1, int((lit > 0).sum()))
+        # A single bright grain is noise: the middle of every nine neighbours.
+        v = np.median(np.stack([np.roll(v, (y, x), (0, 1)) for y in (-1, 0, 1) for x in (-1, 0, 1)]), axis=0)
+        v = np.clip(v / BRIGHTEST, 0, 1)
+        got.reshape(px, px, 4)[..., :3] = np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055)
+        got.reshape(px, px, 4)[..., 3] = 1
+        picture = bpy.data.images.new('light', px, px)
+        picture.pixels.foreach_set(got)
+        picture.file_format = 'WEBP'
+        sizes = []
+        for name, wide in (('', px), ('-phone', px // 2)):
+            path = f'{stem}-light{"-" + hour if hour else ""}{name}.webp'
+            if wide != px: picture.scale(wide, wide)
+            picture.save(filepath=path, quality=86)
+            sizes.append(f'{os.path.getsize(path) / 1024:.0f} KB at {wide}px')
+        say(f'light     {hour or "one"}: {", ".join(sizes)}: {stem}-light{"-" + hour if hour else ""}.webp')
+        if over > 0.02: say(f'          {over:.0%} of it is brighter than the picture can hold: turn the lamps down')
+    bpy.data.objects.remove(whole)
+    for o in things: o.hide_render = False
+    for place, value in kept:
+        if hasattr(place, 'remove'): place.remove(value)
+        else: place.default_value = value
+    return shiny
+
+shiny = bake(int(baked)) if baked else True
 if flag('glb'):
     target = os.path.abspath(flag('glb'))
     os.makedirs(os.path.dirname(target), exist_ok=True)
     bpy.ops.object.select_all(action='DESELECT')
-    for o in things: o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=target, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_draco_mesh_compression_enable='--draco' in args)
+    for o in things:
+        while o: o.select_set(True); o = o.parent  # with the groups it hangs in: a lid made of three pieces moves as one part
+    # Which way a face looks matters only to live light: a place whose light is baked goes without.
+    bpy.ops.export_scene.gltf(filepath=target, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_normals=shiny, export_draco_mesh_compression_enable='--draco' in args)
 
-if not ({'--look', '--turn', '--still'} & set(args)): raise SystemExit(0)
+if not pictures: raise SystemExit(0)
 for name in filter(None, flag('without', '').split(',')):
     part = next((o for o in things if o.name == name), None)
     if not part: fail(f'--without: no part "{name}". One of {", ".join(sorted(o.name for o in things))}')
     for o in (part, *part.children_recursive): o.hide_render = True
 
-# The studio of blocks/studio.js, sized to the object. three.js has y up: (x, y, z) there is (x, -z, y) here.
-reach = max(size) / 2
-ambient = role('ground') if 'ground' in roles else (1, 1, 1, 1)
-rim = role('object') if 'object' in roles else (1, 1, 1, 1)
 turn = bpy.data.objects.new('turn', None)
 turn.location = (middle.x, middle.y, 0)
 scene.collection.objects.link(turn)
 bpy.context.view_layer.update()
+# Everything that stands on its own turns: a group (an empty, a rig) takes its parts along.
 for o in scene.objects:
-    if o.type in KINDS and o.parent is None: o.parent, o.matrix_parent_inverse = turn, turn.matrix_world.inverted()
-world = bpy.data.worlds.new('room')
-if not world.node_tree: world.use_nodes = True
-back = next(n for n in world.node_tree.nodes if n.type == 'BACKGROUND')
-back.inputs['Color'].default_value, back.inputs['Strength'].default_value = ambient, 0.35
-scene.world = world
-for at, wide, colour, power in [((0.5, 6, 2.5), (7, 4), (1, 1, 1, 1), 4.6), ((-6, 1, 3), (1.6, 7), (1, 1, 1, 1), 2.6), ((5.5, 1.5, -4), (2.2, 8), rim, 6), ((1.5, 2.5, 9), (14, 9), (1, 1, 1, 1), 1.7)]:
-    # Lamps, not glowing panels: a panel is a thing in the scene, and the floor would count its light instead of the shadow.
-    box = bpy.data.objects.new('softbox', bpy.data.lights.new('softbox', 'AREA'))
-    box.data.shape, box.data.size, box.data.size_y = 'RECTANGLE', wide[0] * reach, wide[1] * reach
-    box.data.color, box.data.energy = colour[:3], power * math.pi * box.data.size * box.data.size_y  # so its face is as bright as studio.js has it
-    box.location = middle + Vector((at[0], -at[2], at[1])) * reach
-    box.rotation_euler = (middle - box.location).to_track_quat('-Z', 'Y').to_euler()
-    scene.collection.objects.link(box)
-# The stage's key light, from the same side and as strong, and a floor that shows only what the object keeps from it.
-key = bpy.data.objects.new('key', bpy.data.lights.new('key', 'SUN'))
-key.data.energy, key.data.angle = 1.4, math.radians(12)
-key.rotation_euler = Vector((-3, 5, -4)).to_track_quat('-Z', 'Y').to_euler()
-scene.collection.objects.link(key)
+    if o.parent is None and o is not turn and o.type not in ('CAMERA', 'LIGHT'): o.parent, o.matrix_parent_inverse = turn, turn.matrix_world.inverted()
+relight(hours[0])
+# A floor that shows only what the object keeps from the light.
 bpy.ops.mesh.primitive_plane_add(size=reach * 40, location=(middle.x, middle.y, low.z))
 floor = bpy.context.object
 floor.is_shadow_catcher = True
 
-scene.render.engine = 'CYCLES'
-cycles = scene.cycles
-prefs = bpy.context.preferences.addons['cycles'].preferences
-for kind in ('OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI'):
-    try: prefs.compute_device_type = kind
-    except TypeError: continue
-    prefs.get_devices()
-    if any(d.type == kind for d in prefs.devices):
-        for d in prefs.devices: d.use = d.type == kind
-        cycles.device = 'GPU'
-        break
-say(f'rendering on the {"graphics card" if cycles.device == "GPU" else "processor: slow, so keep --samples and --turn low"}')
 cycles.use_denoising = True
 scene.render.film_transparent = True
 scene.render.use_persistent_data = True
