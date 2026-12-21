@@ -7,6 +7,11 @@ import { join } from 'node:path';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// An error about the page (an address nobody answers, a page that stopped drawing) ends the script with its sentence. A fault
+// in the script itself keeps its stack.
+const aboutThePage = (message) => Object.assign(new Error(message), { page: true });
+process.on('uncaughtException', (error) => { console.error(error.page ? error.message : error); process.exit(1); });
+
 const candidates = [
   process.env.CHROME_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -80,7 +85,7 @@ export async function launch({ software = false, no3d = false } = {}) {
   const LIMIT = 45000;
   const send = (method, params = {}) => new Promise((ok, fail) => {
     const i = ++id;
-    const timer = setTimeout(() => { pending.delete(i); fail(new Error(`${method} got no answer in ${LIMIT / 1000} s: the page has stopped drawing`)); }, LIMIT);
+    const timer = setTimeout(() => { pending.delete(i); fail(aboutThePage(`${method} got no answer in ${LIMIT / 1000} s: the page has stopped drawing`)); }, LIMIT);
     timer.unref();
     const done = (fn) => (value) => { clearTimeout(timer); fn(value); };
     pending.set(i, { ok: done(ok), fail: done(fail) });
@@ -97,7 +102,7 @@ export async function launch({ software = false, no3d = false } = {}) {
   const open = async (url, limit = 20000) => {
     const loaded = once('Page.loadEventFired');
     const { errorText } = await send('Page.navigate', { url });
-    if (errorText) throw new Error(`${url} did not open: ${errorText}`);
+    if (errorText) throw aboutThePage(`${url} did not open: ${errorText}${/REFUSED/.test(errorText) ? '. Is its server running (serve.mjs)?' : ''}`);
     let timer;
     const late = new Promise((done) => { timer = setTimeout(done, limit, false); });
     const inTime = await Promise.race([loaded.then(() => true), late]);

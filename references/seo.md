@@ -50,7 +50,7 @@ Build these in from the start.
 
 - `<title>` under about 60 characters: product name and what it does, in the customer's words.
 - Meta description under about 155 characters naming the product category and its key capabilities.
-- Canonical URL, `lang` on `<html>`, a favicon set, `theme-color`.
+- A canonical link once the page's address is known (until then leave it out, and ask the user for it), `lang` on `<html>`, a favicon set, `theme-color`.
 - Open Graph and Twitter card tags with a 1200 by 630 image (`og:image`, and `twitter:card` set to
   `summary_large_image`). Render it from the hero scene with `blocks/stills.js` so shares look like the
   page.

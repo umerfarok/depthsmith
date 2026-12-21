@@ -9,7 +9,8 @@
 //   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
 //                     bottom at the viewport bottom for 1 (the engine's default chapter). A section shorter than the
-//                     screen goes from its bottom at the viewport bottom to its top at the viewport top.
+//                     screen goes from its bottom at the viewport bottom to its top at the viewport top. Without --at, an
+//                     address with ?p= (engine.js) is shot where the page itself scrolled to
 //   --out             default .depthsmith/shots/<page>, one folder per page, so shooting a.html, b.html and
 //                     c.html never overwrites each other
 //   --height          viewport height; default 900 on desktop widths and 812 below 768
@@ -23,10 +24,11 @@
 //   --reduced-motion  emulates prefers-reduced-motion: reduce (file names end in -rm)
 //   --wheel px        for a page that scrolls by its own script (many award sites): turns the mouse wheel instead, px in all
 //                     for a stop of 1. 12000 suits most. Stops are page fractions only
-//   --clean           hides cookie banners, newsletter pop-ups and dialogs on somebody else's page before each shot. It
-//                     only hides them: nothing is clicked, so nothing is agreed to
+//   --clean           hides cookie banners, newsletter pop-ups, dialogs and the shade behind them on somebody else's page
+//                     before each shot. It only hides them: nothing is clicked, so nothing is agreed to
 //   --eval code       runs an expression in the page at each width, before the shots, and prints what it returns: a
-//                     control to test, a state to read. A promise is waited for
+//                     control to test, a state to read. A promise is waited for. An object of { "hero.webp": <data URL> }
+//                     is written to --out as files: the page's own stills (references/three.md)
 //   --no-3d           starts the browser without WebGL, as a locked-down machine or an old phone has it (file names
 //                     end in -no3d): every word must still show, the stills hold the object's places, nothing throws
 //   --sample x,y,w,h  prints the median colour of that box in every screenshot, for measuring a rendered object
@@ -46,7 +48,9 @@
 //                     (references/verify.md, "Product parity").
 //   --legible         measures the contrast of every line of words at every stop against what is really behind it: a scene, a
 //                     photograph, a gradient. contrast.mjs knows the palette's pairs; this knows the page. A line under
-//                     WCAG AA (4.5, or 3 when large) is a problem. Words a script is fading in or out are left out
+//                     WCAG AA (4.5, or 3 when large) is a problem. Words a script is fading in or out are left out. Words inside
+//                     a product frame (a class that starts with ui-, references/craft.md) wear the product's own colours: they
+//                     are listed for the owner, and are no problem of this page
 //   --walk            goes down the whole page a fifth of a screen at a time and writes walk-w<width>.jpg: its rhythm on one
 //                     picture, 40 frames at most. A stretch of half a screen or more with nothing on it, or of a screen and
 //                     a half where nothing changes, is a problem. With no --at, nothing else is shot
@@ -57,9 +61,10 @@
 // Console errors, uncaught exceptions, failed requests and, on a local page, console warnings (a shader's faults arrive as
 // one) are printed at the end; any of them exits with 3. So does a run
 // of three stops or more that all show the same picture: the page was still on its loader, so raise --wait.
+// A local page that moves its own scroll while it is at rest is a problem: something above the reader changed its height.
 // Web fonts are waited for (up to 10 s); one that never loads is a problem too, since the shots show its fallback.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch, sleep } from './chrome.mjs';
 import { compose } from './sheet.mjs';
@@ -67,10 +72,11 @@ import { compose } from './sheet.mjs';
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const url = args.find((a) => /^(https?|file):/.test(a));
-if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]... [--no-3d] [--legible]'); process.exit(1); }
+if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]... [--no-3d] [--legible] [--walk] [--no-words] [--clean] [--wheel px] [--eval code]'); process.exit(1); }
 const widths = flag('widths', '1440,375').split(',').map(Number);
 // A stop is a page fraction ("0.5") or progress through a chapter ("#how:0.5").
-const stops = (flag('at') ?? (args.includes('--walk') ? '' : '0')).split(',').filter(Boolean).map((token) => {
+const placed = !flag('at') && !args.includes('--walk') && new URL(url).searchParams.has('p');
+const stops = placed ? [{ label: 'placed', p: null }] : (flag('at') ?? (args.includes('--walk') ? '' : '0')).split(',').filter(Boolean).map((token) => {
   const chapter = token.match(/^#([\w-]+):([\d.]+)$/);
   if (chapter) return { label: `${chapter[1]}-${String(Math.round(chapter[2] * 100)).padStart(3, '0')}`, id: chapter[1], p: Number(chapter[2]) };
   const p = Number(token);
@@ -168,6 +174,7 @@ const shrink = (png, scale) => `(async () => {
   return c.toDataURL('image/jpeg', 0.82);
 })()`;
 const sheetCells = [];
+const judged = new Set(), productWords = new Set(); // --legible: what was reported, and the product's own low contrasts
 
 // --legible: the contrast of every line of words against what is really behind it, a scene included. The page is shot
 // twice more, with its words painted loud and with them clear: where the two differ, the words can be seen, and the clear
@@ -209,7 +216,7 @@ const wordsOn = `(() => {
       while (y < end && covered(e, x + w / 2, y + 1)) y += 2;
       while (end > y && covered(e, x + w / 2, end - 1)) end -= 2;
       const h = end - y;
-      if (w > 4 && h > 4) lines.push({ of: owners.indexOf(e), text: n.data.trim().replace(/\\s+/g, ' ').slice(0, 40), x, y, w, h, ink: [r, gr, b], alpha: a / 255 * opacity(e), needs: size >= 24 || (size >= 18.66 && s.fontWeight >= 700) ? 3 : 4.5 });
+      if (w > 4 && h > 4) lines.push({ of: owners.indexOf(e), product: !!e.closest('[class^="ui-"], [class*=" ui-"]'), text: n.data.trim().replace(/\\s+/g, ' ').slice(0, 40), x, y, w, h, ink: [r, gr, b], alpha: a / 255 * opacity(e), needs: size >= 24 || (size >= 18.66 && s.fontWeight >= 700) ? 3 : 4.5 });
     }
   }
   return lines;
@@ -246,7 +253,7 @@ const judgeWords = (loud, clear, lines) => `(async () => {
       if (ratios.length < 12) continue; // no letter here, or something covers it
       worst = Math.min(worst, ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.15)]);
     }
-    if (worst < l.needs) low.push('"' + l.text + '" ' + worst.toFixed(1) + ' (needs ' + l.needs + ')');
+    if (worst < l.needs) low.push({ product: l.product, text: '"' + l.text + '" ' + worst.toFixed(1) + ' (needs ' + l.needs + ')' });
   }
   return low;
 })()`;
@@ -373,6 +380,15 @@ const popups = `(() => {
     e.style.setProperty('display', 'none', 'important');
     hidden++;
   }
+  // The shade a dialog leaves behind: fixed, as large as the screen, see-through, one flat colour, and nothing left in it.
+  for (const e of document.querySelectorAll('body *')) {
+    const s = getComputedStyle(e);
+    if (s.position !== 'fixed' || s.display === 'none' || s.backgroundImage !== 'none' || e.offsetWidth < innerWidth || e.offsetHeight < innerHeight * 0.95) continue;
+    const alpha = Number(s.backgroundColor.match(/^rgba\\(.*,\\s*([\\d.]+)\\)$/)?.[1] ?? 1) * s.opacity;
+    if (!((alpha > 0 && alpha < 0.95) || s.backdropFilter !== 'none') || e.innerText.trim() || e.matches('canvas, img, video, iframe') || [...e.querySelectorAll('canvas, img, video, svg, iframe')].some((m) => m.getClientRects().length)) continue;
+    e.style.setProperty('display', 'none', 'important');
+    hidden++;
+  }
   if (hidden) for (const e of [document.documentElement, document.body]) e.style.setProperty('overflow', 'visible', 'important');
   return hidden;
 })()`;
@@ -423,13 +439,23 @@ try {
       console.log(file);
     }
     if (styleSelectors.length) console.log(`styles w${w}:\n${await evaluate(stylesOf(styleSelectors))}`);
-    if (evalCode) console.log(`eval w${w}: ${JSON.stringify(await evaluate(evalCode))}`);
+    if (evalCode) {
+      const value = await evaluate(evalCode);
+      const files = value && typeof value === 'object' ? Object.entries(value).filter(([, v]) => /^data:[\w/+.-]+;base64,/.test(v)) : [];
+      for (const [name, data] of files) {
+        const file = join(out, basename(name));
+        writeFileSync(file, Buffer.from(data.split(',')[1], 'base64'));
+        console.log(file);
+      }
+      if (!files.length) console.log(`eval w${w}: ${JSON.stringify(value)}`);
+    }
     turned = 0;
     if (clean) await evaluate(popups); // an open one often locks the scroll
     if (!wheel && stops.some((s) => s.p > 0) && await evaluate('document.documentElement.scrollHeight - innerHeight < 2')) {
       report('stuck', 'the document does not scroll: the page is still loading (raise --wait), or it scrolls by its own script (--wheel 12000)');
     }
-    if (noWords) await evaluate(`(document.head.append(Object.assign(document.createElement('style'), { textContent: '*, *::before, *::after { -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important } svg text { fill: transparent !important } header, [role=banner] { visibility: hidden !important }' })), true)`);
+    if (noWords) await evaluate(`(document.head.append(Object.assign(document.createElement('style'), { textContent: '*, *::before, *::after { -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important } svg text { fill: transparent !important } header, [role=banner] { visibility: hidden !important }' })),
+      document.querySelectorAll('body *').forEach((e) => { if (getComputedStyle(e).backgroundClip === 'text') e.style.setProperty('background-image', 'none', 'important'); }), true)`);
     if (walk) await walkDown(w, h);
     const seen = [];
     const lateType = new Set();
@@ -440,11 +466,14 @@ try {
              const room = el.offsetHeight - innerHeight;
              return el.getBoundingClientRect().top + scrollY + (room < 0 ? 1 - ${stop.p} : ${stop.p}) * room; })()`
         : `${stop.p} * (document.documentElement.scrollHeight - innerHeight)`;
+      let landed = null;
       if (wheel) await turnWheel(stop.p * wheel, w, h);
-      else await evaluate(settleScroll(top));
+      else if (stop.p !== null) landed = await evaluate(settleScroll(top));
       if (clean) await evaluate(popups);
       for (const name of await evaluate(typeReady)) lateType.add(name);
       await sleep(settle);
+      const moved = localPage && landed !== null ? await evaluate('scrollY') - landed : 0;
+      if (Math.abs(moved) > 2) report('scroll', `${stop.label}: the page moved its own scroll by ${Math.round(moved)}px while nobody touched it`);
       const clip = clipSelector ? await evaluate(clipBox(clipSelector)) : null;
       if (clipSelector && !clip) { console.log(`--clip ${clipSelector} is off screen at w${w} ${stop.label}; skipped`); continue; }
       const { data } = await send('Page.captureScreenshot', clip ? { format: 'png', clip } : { format: 'png' });
@@ -456,7 +485,10 @@ try {
           shots.push((await send('Page.captureScreenshot', { format: 'png' })).data);
         }
         await evaluate(`document.getElementById('depthsmith-words').remove()`);
-        for (const line of new Set(await evaluate(judgeWords(...shots, lines)))) report('contrast', `${stop.label}: ${line}`);
+        for (const { product, text } of await evaluate(judgeWords(...shots, lines))) {
+          if (product) productWords.add(text);
+          else if (!judged.has(`${w} ${stop.label} ${text}`)) { judged.add(`${w} ${stop.label} ${text}`); report('contrast', `${stop.label}: ${text}`); }
+        }
       }
       const file = join(out, `w${w}-${stop.label}${clip ? '-clip' : ''}${variant}.png`);
       writeFileSync(file, Buffer.from(data, 'base64'));
@@ -495,4 +527,5 @@ if (problems.length) {
 } else {
   console.log(`\nNo console errors, exceptions or failed requests${legible ? ', and every line of words is legible' : ''}.`);
 }
+if (productWords.size) console.log(`In the product's own frames, as the product itself has it: ${[...productWords].join('; ')}`);
 if (thirdParty) console.log(`${thirdParty} error(s) from other companies' scripts on this page, not counted.`);

@@ -55,6 +55,14 @@ node <skill>/scripts/palettes.mjs --brand <hex> --brand <hex> --seeds .depthsmit
 - The set spans the choice: at least one opens on a light or coloured ground, at least one on a dark one, and no two put
   the same hue on the buttons unless the brand owns it.
 
+**What the trade brings besides the roles** goes into the seed's `extra`: a colour that is a code (a red stamp for overdue), a
+second or third paper, the one true colour of a thing in the scene. Each has one job, in `brand.md`. The script keeps it to
+the digit, writes it into `palette.css` with the rest, and prints what can stand on it and where it can stand. No colour is
+typed anywhere else.
+
+**The idea may bring the best palette of all,** in the next step. Then it goes into the seeds, the script runs again, and the
+user sees it beside the one they chose.
+
 The script moves lightness until every pair passes, reports each move, and fails when two palettes look alike. Look at
 the board before you recommend: contrast that passes is not yet beauty. If a derived palette looks dull beside the
 others, replace it with a better seed.
@@ -80,7 +88,7 @@ The logo is the one object only this brand owns. Decide how it is made before de
   first. A logo that exists only as a bitmap is asked for, or traced and shown to the user as a tracing.
 - **Two finishes.** `extrudeSvg()` groups its flat faces and its rim: `new Mesh(geometry, [face, rim])`. A quiet face
   with a glossy coloured rim keeps the mark recognisable and gives it an edge on any ground. A mark in several colours
-  keeps them with `extrudeParts()`.
+  keeps them with `extrudeParts()`, and with `ownColours: true` on the board.
 - **Light it.** `studioEnvironment()` in the palette's temperature (`three.md`, "Studio light"). The same mark in the
   plain room looks like grey plastic.
 - **Give it a verb.** A turning logo is a screensaver. Say what the mark *does* that the product does: it opens, sorts,

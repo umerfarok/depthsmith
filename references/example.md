@@ -84,7 +84,9 @@ Append the history line (`concept.md`) as soon as the page is built, and update 
 1. Run every check in `verify.md`.
 2. Do the detail pass and the removal pass (`craft.md`, section 7), then run `perf.mjs` and `shoot.mjs --legible` again: a late
    detail is what breaks a frame rate or a line of words, and no still shows it.
-3. Run the critic loop (`critique.md`) until the page scores 9 or more.
+3. Put the middle of the page to the trade test alone (`trade.md`, section 5): the first screen carries a weak middle past
+   everyone but the visitor.
+4. Run the critic loop (`critique.md`) until the page scores 9 or more.
 
 ## 7. Present it
 
@@ -107,4 +109,4 @@ Give the user:
 - one question: build it into the project as it is, or change something (a part, or one of the other
   directions).
 
-Write the decision into `.depthsmith/concepts.md`.
+Write the decision into `state.md`, and nowhere else.

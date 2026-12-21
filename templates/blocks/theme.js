@@ -5,6 +5,7 @@
 //   const theme = createTheme();
 //   theme.bind(material, 'object');                         // material.color follows --object
 //   theme.bind(rim, 'action', 'emissive');                  // any THREE.Color property
+//   theme.mix(shelf, 'paper', 'ink', 0.4);                  // 40% of the way from --paper to --ink: matter in the family
 //   theme.onChange(() => {
 //     scene.environment?.dispose();
 //     scene.environment = studioEnvironment(renderer, { ambient: theme.get('ground') });
@@ -25,8 +26,18 @@ export function createTheme({ root = document.documentElement, accept = false } 
     if (!value) throw new Error(`theme: no --${role} on :root`);
     return value;
   };
+  const paint = ({ target, property, role, other, amount }) => {
+    const colour = target[property].set(get(role));
+    if (other) colour.lerp(colour.clone().set(get(other)), amount);
+  };
+  const follow = (entry) => {
+    if (!entry.target[entry.property]?.isColor) throw new Error(`theme: ${entry.property} is not a THREE.Color on this object`);
+    bound.push(entry);
+    paint(entry);
+    return entry.target;
+  };
   const refresh = () => {
-    for (const { target, role, property } of bound) target[property].set(get(role));
+    bound.forEach(paint);
     for (const fn of listeners) fn();
   };
   const set = (roles) => {
@@ -44,12 +55,8 @@ export function createTheme({ root = document.documentElement, accept = false } 
     get,
     set,
     retype() { for (const fn of texts) fn(); },
-    bind(target, role, property = 'color') {
-      if (!target[property]?.isColor) throw new Error(`theme.bind: ${property} is not a THREE.Color on this object`);
-      bound.push({ target, role, property });
-      target[property].set(get(role));
-      return target;
-    },
+    bind: (target, role, property = 'color') => follow({ target, property, role }),
+    mix: (target, role, other, amount, property = 'color') => follow({ target, property, role, other, amount }),
     onChange(fn, { text = false } = {}) { listeners.push(fn); if (text) texts.add(fn); fn(); },
   };
 }

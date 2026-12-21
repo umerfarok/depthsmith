@@ -99,6 +99,7 @@ const drawWords = (at) => {
   });
   wordStage.render();
 };
+await wordStage.warm();
 if (engine.reduced) await type.freeze(drawWords);
 
 // The mark: a wire that becomes a solid with a face and a rim.
@@ -115,7 +116,6 @@ const track = engine.reduced ? null : createTrack(document.querySelector('.rail'
 const route = engine.chapter(document.getElementById('route'), { smooth: 0.1 });
 const stack = createStack([...document.querySelectorAll('.plan')], { top: 60 });
 
-if (!engine.reduced) await wordStage.warm();
 await markStage.warm();
 engine.onFrame(({ reduced }) => {
   if (!reduced) {

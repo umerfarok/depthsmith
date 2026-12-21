@@ -34,7 +34,8 @@ These are jobs, not a look. The concept's language decides how each is drawn. Ha
 numbered indices are one language among many; on every page, they become a house style.
 
 A layer counts only when it does a job this screen needs; a hairline added to reach four does not. A
-screen with fewer than four working layers is a simple screen.
+screen with fewer than four working layers is a simple screen. One or two screens a page may be simple on purpose, as the
+rest between two dense ones: say which in `layout.md`, and make the one thing on them exact.
 
 **Compose each screen as a picture,** not as a stack of parts:
 
@@ -120,7 +121,8 @@ vignette, build those parts once, in `.depthsmith/kit.css`, scoped under one cla
 3. Icons come from the product's own set, by the same names, at its size and stroke width. Copy their paths from
    the package the product imports; never redraw them.
 4. Put every part, in each tone and state, on `.depthsmith/kit.html`, and check it against the real screens
-   (`verify.md`, "Product parity") before any vignette uses it.
+   (`verify.md`, "Product parity") before any vignette uses it. A kit of six parts or fewer needs no page of its own: check
+   it where it is first used.
 
 Everything inside a product frame anywhere on the page is made of kit parts: the vignettes, the result a
 signature shows, an overlay in the scroll story, a label drawn into a canvas. A part the kit lacks is added to the
@@ -182,10 +184,28 @@ before going on:
 
 - model it in a 3D tool, or with a modelling or generating tool if you have one;
 - adapt a CC0 model or scan from a free library to the concept;
-- or build it procedurally to the same detail: bevels, sub-parts, seams, decals, real textures.
+- or build it procedurally to the same detail, as below.
 
-An HDRI environment or a baked lightmap is often what makes a material read as real. Stay inside the
-budget in `three.md`.
+**A thing you want to touch.** Objects drawn in code fail in one way: right shape, plastic surface. Open a photograph of the
+real one first and work from it:
+
+1. Name five details in the photograph that nobody would invent (the rolled lip, the seam, the screw, the worn corner, the
+   maker's plate) and build at least three.
+2. No edge is sharp. Every edge the light crosses gets a bevel, however small, and catches a line of light.
+3. No surface is one value. Its colour drifts by a few per cent, and its roughness more: smoother where hands and cloths go,
+   duller where nobody wipes. One soft map of each is enough for the whole set.
+4. Parts of different matter meet with a gap, a lip or a shadow line, never as two colours of one skin.
+5. Give a glossy thing something to reflect (`three.md`, "Studio light"): in an even room, enamel, glass and lacquer all
+   turn to plastic.
+6. It stands on something: a thin dark line where it touches, then the soft shadow. The ground answers with a little of its
+   colour.
+7. Crop the render at full size beside the photograph. Name what gives it away, fix that, and crop again.
+
+**Draw one set of things, and use it all the way down the page.** The hero's object comes back smaller, from above, by night,
+in a row, cut open, as the price list. It costs one model, keeps the page one world, and lets each be drawn properly. Change
+its scale, angle and light each time.
+
+Stay inside the budget in `three.md`.
 
 ## 4. A different composition in each section
 
@@ -197,6 +217,7 @@ end): where the object, the camera and the words are. Then check:
 - the ground changes at least every three sections: a ground variant, a full-bleed image or band, or the
   3D world (`palette.md`);
 - density alternates: a dense section is followed by an open one;
+- where two neighbours show the same object, its side, scale and angle all change;
 - every three sections have at least one full-bleed moment.
 
 Take each section's shape from the trade first (`trade.md`, section 3). Where the trade has none, or it reads badly on a

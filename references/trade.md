@@ -19,9 +19,10 @@ Find eight to twelve things, at least one from each drawer:
 | What it hangs up | Signs, price boards, notices, liveries, uniforms, stamps, seals |
 | Its finest printed matter | The catalogue, manual, almanac or journal of the decade it was proudest of |
 
-Sources, in order: the product's own documents and photographs, the trade's suppliers, manuals and standards, museum and
-archive collections. Look at them (`shoot.mjs` on a public page, or an image search); what you know without having looked is
-marked "from memory". One line each:
+Sources, in order: the product's own documents and photographs; the trade's suppliers, whose product pages show the tools,
+forms and labels up close; its standards and manuals, where the exact layout, order and limits are written; museum and
+archive collections, many of which turn scripts away. Look at them with `shoot.mjs`. A standard is usually a PDF: read its
+text, and its figures as pictures. What you know without having looked is marked "from memory". One line each:
 
 ```
 <the thing> · <what someone of the trade reads from it at a glance> · <how it is made: its layout, letters, rules, marks, folds> · <its job on this page, or none>
@@ -41,7 +42,13 @@ example figure are held to them. An outsider never notices the wrong valve, grip
 | How it moves: folds, tears, slides, clicks, pours | The signature interactions, and the way one section hands over to the next |
 | Its matter and its light | The palette's seeds (`palette.md`) and the world (`craft.md`) |
 
-Choose one that leads and one or two that follow. A page that uses all twelve is a museum shop.
+**One leads, and the page is that thing at work.** It is not a motif laid over a web page. Among the twelve, look for the one
+that already makes the product's argument: a knitting pattern, where every row is worked on the last, for a course that
+builds week by week; a bus blind that rolls to the next stop, for routing software. Where the claim and the form say the
+same thing, the story, the layout and the signatures follow from it, and the headline is its caption. If the page would
+still make sense with another of the twelve in its place, it has not been found yet.
+
+One or two more follow. A page that uses all twelve is a museum shop.
 
 Take how the thing works, and draw it new, in the page's own type and palette. Stains, sepia and torn edges are a costume:
 they say "old", not "ours". A modern trade has modern things: a clinic's appointment card, a data centre's rack label, a
@@ -96,3 +103,6 @@ On the finished example, and on the studies when you are unsure:
 2. **The insider.** Ask a second fresh reader to answer as someone who has done this work for ten years: what is wrong or
    naive in how the work, the tools, the figures and the words are shown? Every point is fixed: an insider's mistake is not
    a matter of taste.
+3. **The middle alone.** Put the sections between the story and the close on one picture, without the first screen
+   (`sheet.mjs`). Could they be another company's page? The first screen always passes; the middle is where a page goes back
+   to being a website.

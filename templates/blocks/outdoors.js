@@ -81,7 +81,10 @@ export function weather({ uniforms = {}, body }) {
     return `uniform ${type(value)} ${name};`;
   }).join('\n');
   return (material) => {
-    material.onBeforeCompile = (shader) => {
+    const { onBeforeCompile } = material; // its own change stays (materials.js, coated)
+    const own = material.customProgramCacheKey();
+    material.onBeforeCompile = (shader, renderer) => {
+      onBeforeCompile.call(material, shader, renderer);
       Object.assign(shader.uniforms, uniforms);
       const lit = shader.fragmentShader.includes('#include <normal_fragment_begin>');
       shader.vertexShader = shader.vertexShader
@@ -96,7 +99,7 @@ export function weather({ uniforms = {}, body }) {
         .replace('#include <common>', `#include <common>\nvarying vec3 vPlace;\n${declared}\nvec3 weatherAt(vec3 color, vec3 position, vec3 normal, float away) {\n${body}\n}`)
         .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = weatherAt(gl_FragColor.rgb, vPlace, ${lit ? 'inverseTransformDirection(normal, viewMatrix)' : 'vec3(0.0, 1.0, 0.0)'}, length(cameraPosition - vPlace));\n#include <tonemapping_fragment>`);
     };
-    material.customProgramCacheKey = () => key;
+    material.customProgramCacheKey = () => key + own;
     return material;
   };
 }

@@ -69,7 +69,8 @@ A pinned chapter is a tall section with a `position: sticky` stage inside:
 </section>
 ```
 
-Use CSS sticky, not JavaScript pinning. Keep pins to about 2 to 3 viewport heights: a long pin with
+Use CSS sticky, not JavaScript pinning. What a pin does to layers and to words over a fixed canvas is in `three.md` ("Where the
+canvas lives"). Keep pins to about 2 to 3 viewport heights: a long pin with
 nothing changing feels broken.
 
 When one stage serves several sections (the hero and a chapter, as in the scaffold), put it first in a

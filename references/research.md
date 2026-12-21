@@ -116,11 +116,23 @@ people's sites need three switches:
 - `--clean` hides cookie banners, pop-ups and dialogs, so the design is judged and not the banner. Nothing is clicked.
 - `--wheel 12000` turns the mouse wheel, for the many award sites that scroll by their own script. Without it they show
   their first screen at every stop.
-- A sheet that shows a loader, or a `stuck` problem, is not a shot of the site: run it again with a longer `--wait` (12000
-  is enough for the heaviest).
+- A sheet that shows a loader, or a `stuck` problem, is not a shot of the site: run it once more with `--wait 25000`. Some
+  award sites never leave their loader without a screen in front of them: take the next one after two tries.
 
 A site that answers with a robot check is left alone: take the next one, or ask the user for a screenshot. Never try to
 pass the check.
+
+Not sure where to start? These opened at the first try in December 2026, and differ in kind. They are a start for the search,
+not the set: at least half the bar comes from this product's own field.
+
+| Character | Sites |
+| --- | --- |
+| One object, lit like a photograph | press.stripe.com, teenage.engineering, eargo.com |
+| A machine on a field of colour | terminal-industries.com, candela.com, rivian.com |
+| Type, person and picture at full size (`--wheel 12000`) | landonorris.com |
+| Cloth, paper and quiet | toa.st, kinfolk.com, hermanmiller.com |
+| Real screens, sharp and close | linear.app, flighty.com, family.co |
+| Plain words and the action first | octopus.energy, monzo.com |
 
 Widen the set until it holds at least six
 sites of three different characters: the identity board's reference routes come from it (`identity.md`).

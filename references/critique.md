@@ -29,7 +29,7 @@ Do not give it your reasoning or your own assessment.
 ## The blind test, first
 
 Before scoring, the reviewer gets pairs of screens without labels, in shuffled order. Each pair has a
-screen of ours and the bar's screen at the same position (`sheet.mjs <ours> <theirs> --crop-top 90 --names A,B`). Make three pairs: the first screen, one chapter
+screen of ours and the bar's screen at the same position, never a loader (`sheet.mjs <ours> <theirs> --crop-top 90 --names A,B`). Make three pairs: the first screen, one chapter
 and one dense section. Crop the navigation off both screens, and change the order every round.
 
 Put the pairs first in the reviewer's prompt, above the brief, and have it answer them before it reads
@@ -80,9 +80,9 @@ Report:
 | A device from the history, or one that runs the length of the page, that this product gives no reason for (`concept.md`) | 6 |
 | The insider finds a mistake in how the work, a tool or a figure is shown | 6 |
 | Without its words, the page's trade cannot be told | 7 |
-| The 3D is one object on the flat page ground | 7 |
-| Two sections in a row share a composition | 7 |
-| Any screen has fewer than four working layers | 7 |
+| The 3D is one object on the flat page ground. A coloured ground is not flat when things lie on it, at several depths, under one light | 7 |
+| Two sections in a row share a composition: the same kind of thing, on the same side, at the same scale | 7 |
+| Any screen has fewer than four working layers, but for the rests `layout.md` names | 7 |
 | Every section enters the same way, or the type is one family's defaults | 7 |
 | The bar wins every pair of the blind test | 7 |
 | A product frame holds marketing copy, a screen or action the product does not have, or styling it does not have | 7 |

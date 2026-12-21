@@ -27,7 +27,7 @@
 //   1.2 to 1.6 times their height. A letter that stands behind the object keeps at least two thirds of itself: a
 //   solid block over a whole letter loses the word.
 // - freeze(draw) is the page without scroll motion: the words become ordinary blocks one under another, each with a
-//   still of its object between its layers. Call it under reduced motion, in place of update().
+//   still of its object between its layers. Call it under reduced motion, after stage.warm(), in place of update().
 export function createTypeStage(host, stage, { fill = 0.92, tall = 0.62, spacing = 1 } = {}) {
   const words = [...host.querySelectorAll('.word')];
   if (!words.length) throw new Error('createTypeStage: no .word in the host');

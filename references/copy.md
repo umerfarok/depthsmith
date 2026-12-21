@@ -33,6 +33,11 @@ as the category.
 4. **Proof near the claim:** a number, a named customer (only real ones), a live demo, a screenshot of the
    real product, a guarantee.
 
+Write ten headlines before choosing one, no two of a kind: the plain claim, the doubt answered, a true number, what changes
+the day after, what the trade says to its own customers, a contrast only this product can draw (what you pay for and what you
+do not, what stays and what goes). Read them aloud. The right one is said by a person, holds the page's idea, and is false for
+every competitor. The section headings are its next sentences, never labels: "Prices" is what a menu says.
+
 Test the headline: cover the rest of the page; can a stranger say what the product does and who it is for?
 If not, rewrite before designing.
 

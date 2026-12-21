@@ -31,7 +31,9 @@ const texturesOf = (o) => {
 //     colours toward grey: choose them for a photographic scene, never for a brand mark.
 //   environment: true for a plain bright room, a function (renderer) => texture for a designed one (studio.js, or an
 //     HDRI through PMREMGenerator), false for none.
-//   render(): draws a frame while the container is on screen. post.js calls pace() itself.
+//   render(): draws a frame while the container is on screen, and only once warm() has finished: until then the poster shows.
+//     A page that never calls warm() gets an error, not a page that stands still while every shader compiles. What draws in
+//     its place (post.js) asks ready() first.
 //   layer({ scene, camera, section, pose, environment }): one more scene on the same canvas, drawn over the ones before it with a
 //     depth of its own. With a section (an element), it shows only inside that element's box, so scenes meet along the
 //     edges of the page's sections and scroll with them. The stage's own scene is layers[0], and takes a section too:
@@ -173,7 +175,7 @@ export function createStage(container, {
   const restart = () => { windowStart = 0; times.length = 0; };
   const pause = () => { last = 0; restart(); };
   document.addEventListener('visibilitychange', pause);
-  const pace = () => {
+  const pace = () => { // one call a frame
     const now = performance.now();
     const dt = last ? now - last : 0;
     last = now;
@@ -193,6 +195,14 @@ export function createStage(container, {
   };
 
   let visible = true;
+  let warming = false; // warm() was called
+  let warm = false; // and has finished once: a second call, for a scene added later, does not stop the drawing
+  const ready = () => {
+    if (!warming) throw new Error('stage: await stage.warm() before the first frame');
+    if (!warm || !visible) return false;
+    pace();
+    return true;
+  };
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; pause(); }, { rootMargin: '200px' });
   io.observe(container);
 
@@ -224,16 +234,12 @@ export function createStage(container, {
       return floor;
     },
     light,
-    get visible() { return visible; },
-    pace,
-    render() {
-      if (!visible) return;
-      pace();
-      draw();
-    },
+    ready,
+    render() { if (ready()) draw(); },
     // What draws over the stage (post.js) adds its own shaders to the warm-up: a function that returns a promise.
     onWarm(fn) { extras.push(fn); },
     async warm() {
+      warming = true;
       const breathe = slices();
       if (layers.some((layer) => layer.environment && !layer.scene.environment)) await Promise.all([openStudio(renderer), plain && compileInto(renderer, plain)]);
       light();
@@ -264,6 +270,7 @@ export function createStage(container, {
         for (const [o, shown, culled] of changed) { o.visible = shown; o.frustumCulled = culled; }
         await breathe();
       }
+      warm = true;
     },
     dispose() {
       ro.disconnect();

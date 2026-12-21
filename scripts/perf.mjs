@@ -141,7 +141,8 @@ const scrollPass = `(async () => {
   const sorted = [...times].sort((a, b) => a - b);
   const q = (p) => sorted.length ? +sorted[Math.floor(p * (sorted.length - 1))].toFixed(1) : 0;
   const worst = times.indexOf(sorted.at(-1));
-  return { frames: times.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), worst: q(1), worstAt: place(places[worst] ?? 0), heaviestAt: place(places[Math.max(0, draws.indexOf(Math.max(...draws)) - 1)] ?? 0),
+  const heaviest = (list) => place(places[Math.max(0, list.indexOf(Math.max(...list)) - 1)] ?? 0);
+  return { frames: times.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), worst: q(1), worstAt: place(places[worst] ?? 0), heaviestAt: heaviest(draws), densestAt: heaviest(triangles),
     contexts: d.contexts, shaders: d.shaders, again: d.again, pixels: [...document.querySelectorAll('canvas')].reduce((sum, c) => sum + c.width * c.height, 0), draws: Math.max(0, ...draws), triangles: Math.round(Math.max(0, ...triangles)), textures: d.textures, buffers: d.buffers };
 })()`;
 
@@ -248,7 +249,7 @@ try {
       !software && first.worst > b.stall && `the first scroll stalls for ${first.worst} ms at ${first.worstAt}: ${first.shaders > load.shaders ? `${first.shaders - load.shaders} shader(s) were still compiled on the way down` : 'no shader is behind it, so a texture is uploaded there or the browser paints something large for the first time'}`,
       third.again > 0 && `${third.again} of ${third.shaders} shaders compiled twice: the last material that used one was thrown away and made again`,
       second.draws > SCENE.draws && `${second.draws} draw calls in one frame (${SCENE.draws} at most), at ${second.heaviestAt}: merge or instance`,
-      second.triangles > SCENE.triangles && `${second.triangles} triangles in one frame (${SCENE.triangles} at most), shadow passes included`,
+      second.triangles > SCENE.triangles && `${second.triangles} triangles in one frame (${SCENE.triangles} at most), at ${second.densestAt}, shadow passes included`,
       third.textures > second.textures && `${third.textures - second.textures} WebGL texture(s) more on every pass down the page: something is made again and never disposed`,
       third.buffers > second.buffers && `${third.buffers - second.buffers} WebGL buffer(s) more on every pass down the page: something is made again and never disposed`,
       answers?.[0]?.ms > b.answer && `"${answers[0].label}" answers in ${answers[0].ms} ms (${b.answer} at most)`,

@@ -130,7 +130,8 @@
 import * as THREE from 'three';
 import { createStage } from './blocks/stage.js';
 import { studioEnvironment } from './blocks/studio.js';
-import { extrudeSvg } from './blocks/shapes.js';
+import { extrudeParts, extrudeSvg } from './blocks/shapes.js';
+import { coated } from './blocks/materials.js';
 
 // IDENTITY: fill from the research. Paths are relative to this file. What the brand has already settled (a fixed palette,
 // a house typeface, a reference the user named) is a list of one: it is shown as settled, and nobody is asked.
@@ -143,7 +144,8 @@ const IDENTITY = {
   action: 'Primary action',
   found: [['Logo', 'path, and whether it is fixed'], ['Colours', 'what the product uses now'], ['Type', 'the faces in use']],
   // The brand's own logo, a list of one, or the one or two symbols proposed where there is none (references/identity.md, "The
-  // mark"). svg: markup or path data of filled outlines. options: extrudeSvg's. The palettes are rendered with the one picked.
+  // mark"). svg: markup, path data or a list of paths, all filled outlines. options: extrudeSvg's. ownColours: true for markup
+  // whose paths carry a fill the mark must keep. The palettes are rendered with the one picked.
   marks: [
     { id: 1, name: 'Mark name', why: 'The one idea it draws.', svg: 'M0 0H100V100H0Z', options: { depth: 26, bevel: 5 }, recommended: true },
   ],
@@ -239,13 +241,20 @@ if (!IDENTITY.marks.length) throw new Error('IDENTITY.marks needs at least one m
   booth.style.cssText = 'position:fixed;left:-2000px;width:640px;height:480px';
   document.body.append(booth);
   const stage = createStage(booth, { environment: false, distance: 5.4, maxDpr: 2, adaptive: false });
-  const face = new THREE.MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-  const rim = new THREE.MeshPhysicalMaterial({ roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const shapes = new Map(IDENTITY.marks.map((m) => [m.id, extrudeSvg(m.svg, { size: 2.3, ...m.options })]));
+  const faceOf = (color) => coated(new THREE.MeshPhysicalMaterial({ color, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2 }));
+  const rimOf = (color) => coated(new THREE.MeshPhysicalMaterial({ color, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 }));
+  const face = faceOf('white'), rim = rimOf('white'); // coloured by each palette
+  const solids = new Map(IDENTITY.marks.map((m) => {
+    const options = { size: 2.3, ...m.options }, solid = new THREE.Group();
+    if (m.ownColours) for (const { geometry, color } of extrudeParts(m.svg, options)) solid.add(new THREE.Mesh(geometry, [faceOf(color), rimOf(color)]));
+    else solid.add(new THREE.Mesh(extrudeSvg(m.svg, options), [face, rim]));
+    solid.rotation.set(0.2, -0.5, 0);
+    stage.scene.add(solid);
+    return [m.id, solid];
+  }));
   const chosen = IDENTITY.marks.find((m) => m.recommended) ?? IDENTITY.marks[0];
-  const mark = new THREE.Mesh(shapes.get(chosen.id), [face, rim]);
-  mark.rotation.set(0.2, -0.5, 0);
-  stage.scene.add(mark);
+  const stand = (id) => { for (const [key, solid] of solids) solid.visible = key === id; };
+  stand(chosen.id);
   const render = (roles, ground) => {
     stage.scene.environment?.dispose();
     const object = ground === 'ground' ? roles['object-dark'] ?? roles.object : roles.object;
@@ -278,15 +287,14 @@ if (!IDENTITY.marks.length) throw new Error('IDENTITY.marks needs at least one m
   }
   const shown = palettes.find((p) => p.id === IDENTITY.recommendedPalette) ?? palettes[0];
   for (const m of IDENTITY.marks) {
-    const show = () => { mark.geometry = shapes.get(m.id); };
-    show();
+    const show = () => stand(m.id);
     const card = option('mark', { ...m, recommended: m === chosen }, IDENTITY.marks.length === 1, () => { show(); redraw(); });
     const sample = el('span', 'mark-sample');
     const img = el('img'); img.alt = ''; show(); img.src = render(shown.roles, 'paper');
     // The flat drawing, for the name and the tab: path data gets a box of its own size.
     const flat = (px) => {
       const holder = el('span');
-      holder.innerHTML = m.svg.trim().startsWith('<') ? m.svg : `<svg><path d="${m.svg}"/></svg>`;
+      holder.innerHTML = String(m.svg).trim().startsWith('<') ? m.svg : `<svg>${[m.svg].flat().map((d) => `<path d="${d}"/>`).join('')}</svg>`;
       const svg = holder.querySelector('svg');
       svg.setAttribute('aria-hidden', 'true');
       if (!svg.hasAttribute('viewBox')) { document.body.append(svg); const b = svg.getBBox(); svg.setAttribute('viewBox', `${b.x} ${b.y} ${b.width} ${b.height}`); }
@@ -299,7 +307,7 @@ if (!IDENTITY.marks.length) throw new Error('IDENTITY.marks needs at least one m
     card.append(sample, el('p', '', m.why));
     $('marks').append(card);
   }
-  mark.geometry = shapes.get(chosen.id);
+  stand(chosen.id);
   redraw();
 }
 

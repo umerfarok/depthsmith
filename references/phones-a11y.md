@@ -6,7 +6,7 @@ Most visitors arrive on a phone. They get the same story, readable and fast.
 
 **The scene.** A phone gets the live scene, simplified (fewer props, a pixel ratio of 1.5, no
 transmission), when it holds p95 frames under 20ms on the phone profile of `perf.mjs`: the middle one of
-three runs, on a quiet computer, since one run can fall either way. Otherwise it gets stills rendered from
+three runs (`verify.md`, Measure). Otherwise it gets stills rendered from
 the same scenes (`three.md`, stills). Either way, the scene sits where the stage was, sized for it, with no
 empty gap: gaps where 3D used to be are the most common phone failure.
 
@@ -18,6 +18,9 @@ empty gap: gaps where 3D used to be are the most common phone failure.
 - **Fit the object above the measured words** on a full-height stage. Read each section's text top
   (`offsetTop`) on load, on resize and after `document.fonts.ready`, and end the object's region there. A
   fixed fraction that clears the words at 812px covers the headline at 667px.
+- **Frame the scene for a band of a full-height canvas,** where a smaller canvas would leave a seam:
+  `camera.setViewOffset(width, bandHeight, 0, -bandTop, width, height)`, with the camera's aspect set to the band's. The object
+  is composed for the band, and the ground runs on above and below it.
 
 **The rest of the phone story:**
 
@@ -39,7 +42,8 @@ empty gap: gaps where 3D used to be are the most common phone failure.
 - Display words scale with the viewport (`clamp()`) and never cause horizontal scrolling.
 - Every tap target is at least 44px tall. Pad a link to fill its cell and pull the padding back with
   negative margin, so the target grows and the layout does not.
-- Test at 375 by 812, 390 by 844 and a short phone, 375 by 667.
+- Test at 375 by 812, 390 by 844 and a short phone, 375 by 667. An upright tablet (820 by 1180) is neither a phone nor a
+  desktop: a wide scene shows a slice of itself there. Look at the first screen on it.
 
 ## Reduced motion
 

@@ -30,9 +30,7 @@ export function createPost(stage, { grain = 0.04, vignette = 0.22, bloom = null 
   return {
     // Grain moves only when seed changes; pass a still seed under reduced motion.
     render(seed = 0) {
-      if (!stage.visible) return;
-      stage.pace();
-      draw.frame(seed);
+      if (stage.ready()) draw.frame(seed);
     },
     // A still drawn while the canvas may be off screen: read it with canvas.toDataURL() in the same task.
     still(seed = 0) { draw.frame(seed); },

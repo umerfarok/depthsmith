@@ -13,11 +13,14 @@
 //   --seeds   { "schemes": ["acts", "object", "night", "field"],     which brand palettes to derive (default: all)
 //               "palettes": [ { "name": "Kiln", "from": "clay before and after firing",
 //                               "paper": "#f3e9dc", "ground": "#2b1a14", "action": "#d2502c", "object": "#a9c2b4",
-//                               "fixed": ["action"] } ] }
+//                               "fixed": ["action"],
+//                               "extra": { "due": "#b3261e", "tile": "#7d8f86" } } ] }
 //             paper, ground, action and object are needed; ink, light, muted, muted-dark and action-ink are worked out
 //             when missing. "lead" says which ground the page opens on: "paper" (the default) or "ground". "fixed"
 //             roles are never moved: a fixed action that fails on one ground gets its own variant there
-//             (action-dark, action-border) instead.
+//             (action-dark, action-border) instead. "extra" holds the colours the trade brings besides the roles: its
+//             code (a red stamp for overdue), a second paper, the one colour a real material has. They are never moved;
+//             what may stand on each, and where each may stand, is printed. At the top of the file it goes into every palette.
 //   --pick    writes the chosen palette's roles as palette.css, ready to import, and prints them.
 //
 // Writes palettes.json and prints a table for the chat. Exits 2 if a palette still fails or two are too alike.
@@ -32,14 +35,16 @@ const out = resolve(flag('out') ?? '.depthsmith');
 const file = join(out, 'palettes.json');
 const ORDER = ['paper', 'ground', 'ink', 'light', 'muted', 'muted-dark', 'action', 'action-ink', 'action-dark', 'action-ink-dark',
   'action-border', 'object', 'object-dark'];
-const cssOf = (roles) => ORDER.filter((r) => roles[r]).map((r) => `  --${r}: ${roles[r]};`).join('\n');
+const linesOf = (names, colours) => names.map((r) => `  --${r}: ${colours[r]};`).join('\n');
+const cssOf = ({ roles, extra = {} }) => linesOf(ORDER.filter((r) => roles[r]), roles)
+  + (Object.keys(extra).length ? `\n  /* The trade's own colours, each with one job. */\n${linesOf(Object.keys(extra), extra)}` : '');
 
 if (flag('pick')) {
   if (!existsSync(file)) fail(`No ${file}. Run palettes.mjs with --brand or --seeds first.`);
   const { palettes } = JSON.parse(readFileSync(file, 'utf8'));
   const palette = palettes.find((p) => String(p.id) === flag('pick'));
   if (!palette) fail(`No palette ${flag('pick')}: there are ${palettes.map((p) => p.id).join(', ')}.`);
-  const css = `/* Palette ${palette.id}, ${palette.name}: ${palette.from}. Written by palettes.mjs --pick. */\n:root {\n${cssOf(palette.roles)}\n}\n`;
+  const css = `/* Palette ${palette.id}, ${palette.name}: ${palette.from}. Written by palettes.mjs --pick. */\n:root {\n${cssOf(palette)}\n}\n`;
   writeFileSync(join(out, 'palette.css'), css);
   console.log(`${css}\n${join(out, 'palette.css')}`);
   process.exit(0);
@@ -181,7 +186,12 @@ function solve(seed) {
   const distance = apart(roles.action, roles.object);
   if (!distance.pass) failing.push(`action and object merge (${distance.test === 'hue' ? `${distance.hueDegrees} degrees apart` : `deltaE ${distance.deltaE}`})`);
   if (!['paper', 'ground', undefined].includes(seed.lead)) fail(`Palette "${seed.name}": lead is "paper" or "ground".`);
-  return { name: seed.name, from: seed.from ?? '', lead: seed.lead ?? 'paper', roles: Object.fromEntries(ORDER.filter((r) => roles[r]).map((r) => [r, roles[r]])),
+  const extra = Object.fromEntries(Object.entries({ ...seeds.extra, ...seed.extra }).map(([name, hex]) => {
+    if (ORDER.includes(name)) fail(`Palette "${seed.name}": "${name}" is a role, not an extra colour.`);
+    hexToRgb(hex);
+    return [name, norm(hex)];
+  }));
+  return { name: seed.name, from: seed.from ?? '', lead: seed.lead ?? 'paper', extra, roles: Object.fromEntries(ORDER.filter((r) => roles[r]).map((r) => [r, roles[r]])),
     text: +Math.min(ratio(roles.ink, roles.paper), ratio(roles.light, roles.ground)).toFixed(1), label: +label.toFixed(1), actionObject: distance, changes, failing };
 }
 
@@ -206,6 +216,10 @@ for (const p of palettes) {
   console.log(`${p.id}. ${p.name}: text at least ${p.text}:1, button label ${p.label}:1${p.failing.length ? '' : ', every pair passes'}`);
   for (const c of p.changes) console.log(`   moved  ${c}`);
   for (const f of p.failing) console.log(`   FAIL   ${f}`);
+  for (const [name, hex] of Object.entries(p.extra)) {
+    const on = (role) => `${role} ${ratio(p.roles[role], hex).toFixed(1)}`;
+    console.log(`   extra  ${name} ${hex}: beside it ${on('paper')}, ${on('ground')}; words on it ${on('ink')}, ${on('muted')}, ${on('light')} (words need 4.5, marks 3)`);
+  }
 }
 for (const a of alike) console.log(`FAIL ${a}`);
 console.log(`\n${file}`);

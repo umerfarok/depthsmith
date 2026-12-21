@@ -3,7 +3,8 @@
 // the report; in a console, expand the resolved Promise. scripts/shoot.mjs --audit runs it for you.
 // Speed is scripts/perf.mjs.
 (async () => {
-  const vw = innerWidth;
+  // The width the phone or window has. innerWidth is no measure of it: a page that is too wide makes it grow on a phone.
+  const vw = document.documentElement.clientWidth;
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
@@ -68,6 +69,8 @@
   const twitterCard = meta('meta[name="twitter:card"]');
   const canonical = meta('link[rel="canonical"]', 'href');
   const h1 = headings.filter((n) => n === 1).length;
+  // A page served from this computer has no address of its own yet: the port adds the canonical link (references/seo.md).
+  const local = /^(localhost|127\.0\.0\.1|\[::1\]|)$|\.localhost$/.test(location.hostname);
   const overflow = document.documentElement.scrollWidth > vw + 1;
   // Limits from references/seo.md: a title over about 60 characters and a description over about 155 are cut off
   // in results; one under about 70 says too little.
@@ -79,7 +82,7 @@
     description && description.length < 70 && `description is ${description.length} characters (say more, 70 or more)`,
     !ogImage && 'no og:image (a 1200 by 630 still of the scene, references/seo.md)',
     twitterCard !== 'summary_large_image' && `twitter:card is ${twitterCard ? `"${twitterCard}"` : 'missing'}; use summary_large_image`,
-    !canonical && 'no canonical link',
+    !canonical && !local && 'no canonical link',
     !document.documentElement.lang && 'no lang on <html>',
     !document.querySelector('link[rel~="icon"]') && 'no favicon (link rel="icon")',
     !jsonld.length && 'no JSON-LD',

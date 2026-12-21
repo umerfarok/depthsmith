@@ -14,6 +14,7 @@ node <skill>/scripts/serve.mjs .depthsmith --port 4477   # the project's root in
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --at 0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1 --audit --content --sheet --out .depthsmith/after
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1280 --height 720 --at '#chapter:0.05,#chapter:0.3,#chapter:0.5,#chapter:0.7,#chapter:0.95' --sheet --legible
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 375 --height 667 --at '0,#chapter:0.5' --sheet --legible
+node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 820 --height 1180 --at 0,0.2,0.4,0.6,0.8,1 --sheet --legible
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --reduced-motion --at 0,0.5,1 --sheet
 node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .depthsmith/after/content-w1440.json
 ```
@@ -45,8 +46,8 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
      (`phones-a11y.md`).
    - Words and vignettes move with the page; only what the canvas draws eases (`motion.md`, "Weight without
      lag"). Scroll slowly and watch the edge of a block of words against the scene: it never swims.
-2. **Reverse and reload.** Scroll up through every chapter, then reload mid-page (or open `?p=0.5`). The
-   state must match.
+2. **Reverse and reload.** Scroll up through every chapter, then reload mid-page (`shoot.mjs '<url>?p=0.5'`, without
+   `--at`, shoots where the page puts itself). The state must match.
 3. **Phone, 375 by 812, then 375 by 667.** Walk every section. Check for:
    - the phone story in place of each scene (`phones-a11y.md`);
    - no empty gaps and nothing sideways;
@@ -103,7 +104,7 @@ reports:
 - images without alt text, and oversized images;
 - canvases and decorative SVGs not hidden from assistive tech;
 - heading order and the h1 count;
-- the title, description, canonical, Open Graph and JSON-LD, with their lengths;
+- the title, description, Open Graph and JSON-LD, with their lengths, and the canonical link once the page has an address;
 - layout shift, with the elements that moved (largest first), and the largest paint so far;
 - external links missing `rel="noopener"`.
 
@@ -130,8 +131,8 @@ seconds, and prints what misses the budget:
 | Draw calls a second at rest | 0 | 0 | The loop never stops, or something keeps waking it (`engine.js`, `rest`) |
 | Textures and buffers on a third scroll | none more | none more | Something is made again on every pass and never disposed |
 
-When the script says the computer was busy with other work, its times are too long and its counts hold: judge the counts, and
-measure the times again when it is quiet. The phone profile slows the processor, not the graphics chip: a scene over the draw
+Counts (draw calls, triangles, shaders, bytes, leaks) are the same on every run; times are not. Take the middle of three runs
+before you believe a time or a cure for it, and more when the script says the computer was busy with other work. The phone profile slows the processor, not the graphics chip: a scene over the draw
 or triangle budget is slow on a real phone even when the frame times here look fine. Where the browser has no GPU the script
 says so, and its frame times mean nothing.
 
@@ -141,7 +142,7 @@ the screen, or one where scrolling changes nothing, and writes the page's rhythm
 **Contrast.** Run `scripts/contrast.mjs --css .depthsmith/palette.css` for the palette roles, and sample the rendered objects
 (`palette.md`). For words over the canvas or a photograph, `shoot.mjs --legible` measures every line at every stop against
 what is really behind it, and names the ones under 4.5 (3 when large). Give it the joins as well as the chapters. The cure,
-in this order: move the object or the words, put the text in ink, darken or lighten that part of the scene. A plate behind
+in this order (a product frame keeps the product's own colours, and is listed apart: tell the user): move the object or the words, put the text in ink, darken or lighten that part of the scene. A plate behind
 the words is the last one.
 
 ## SEO

@@ -6,7 +6,9 @@ gives it a reason and the page looks better with it, shot both ways at the same 
 pages that look alike, the skill has failed.
 
 The brand is settled before this step (`identity.md`): every concept wears the palette, the type voice and the mark
-the user chose, and is built in the quality of the reference route they picked. What differs is the idea.
+the user chose, and is built in the quality of the reference route they picked. What differs is the idea. Where a concept
+brings colours of its own (a form that is printed on three papers), add them as one more palette (`identity.md`, section 3)
+and show that study in both: the user decides.
 
 Read the niche, write three concepts in `.depthsmith/concepts.md`, and show them as three directions: the first
 screen of each, built for real (Directions, below). Recommend one, and build only the one chosen
@@ -231,8 +233,12 @@ Show the three concepts as rendered first screens before building any of them:
    written for its bet (`copy.md`); the object in its world under its light; the composition, in the chosen palette
    (`palette.css`) and type, at 1440 and at 375. Every colour in the scene is bound to its role with `theme.js`, never
    typed as a hex, so the board can show the study in any palette. Matter that is no role (timber, sand, steel, stone) is a
-   mix of two of them, made with `theme.js`: it stays in the family, and follows the palette. Leave out the other sections, the signatures and the vignettes. A study is a
-   direction, not a page: about 250 lines, made from the blocks. The three do not depend on each other: build them at
+   mix of two of them (`theme.mix()`): it stays in the family, and follows the palette. A thing with one true colour (a lemon, a
+   brick, a warning light) takes it from the palette's `extra` (`identity.md`, section 3). Leave out the other sections, the signatures and the vignettes. A study is a
+   direction, not a page: about 250 lines, made from the blocks. Two of the three will never be seen again, so stop when the
+   picture makes its case at 1440 and nothing is covered or cut at 375. The detail pass is for the one that is chosen.
+   Decide first where its canvas lives, pinned in one section or fixed behind the page (`three.md`, "Where the canvas
+   lives"): it is the one thing that is expensive to change later. The three do not depend on each other: build them at
    the same time if you have subagents, each given `brief.md`, `brand.md` and its own concept.
 2. Shoot each one (`shoot.mjs <study> --widths 1440,375 --sheet`) and fix what reads wrong. Copy
    `templates/directions.html` to `.depthsmith/directions.html`, fill in its data, and shoot it at 1440 with

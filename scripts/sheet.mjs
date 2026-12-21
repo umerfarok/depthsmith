@@ -7,7 +7,7 @@
 //   --height    the height every picture is drawn at. Their shapes are kept
 //   --crop-top  takes this many pixels off the top of each picture first: the navigation, whose logo gives a page away
 //   --names     the label over each picture, in order. File names without it; for a blind test give letters
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch } from './chrome.mjs';
@@ -49,6 +49,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (names.length !== files.length) { console.error(`--names: ${names.length} names for ${files.length} pictures.`); process.exit(1); }
   const type = { '.png': 'png', '.jpg': 'jpeg', '.jpeg': 'jpeg', '.webp': 'webp' };
   const sources = files.map((f) => {
+    if (!existsSync(f)) { console.error(`There is no picture ${f}.`); process.exit(1); }
     const kind = type[extname(f).toLowerCase()];
     if (!kind) { console.error(`${f} is not a png, jpg or webp.`); process.exit(1); }
     return `data:image/${kind};base64,${readFileSync(f).toString('base64')}`;

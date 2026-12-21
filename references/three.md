@@ -27,10 +27,23 @@ keeps what goes wrong. `craft.md` says what the scene must reach.
   browser allows about 16 on a page, so a single-page app that forgets loses its oldest scenes.
 - When you replace the environment, dispose the old one first. It holds a megabyte or more on the graphics chip.
 
+## Where the canvas lives
+
+Decide it with the first study: moving it later means building the page again.
+
+- **Pinned in its section** (`position: sticky`), when the scene belongs to one stretch of the page and the rest is paper.
+- **Fixed behind the whole page,** when the scene comes back further down, or has several places. Each section then either
+  paints its own ground over the canvas or leaves a window onto it.
+  - A sticky or a transformed parent keeps everything inside it on its own level: words in a pinned section are either all
+    above the canvas or all below it. For words that stand behind an object, use `type-stage.js`, or put that layer outside
+    the pin.
+  - Words that scroll over a scene which stands still pass from one ground to another on the way. Where that hurts, let the
+    words stand still too and open the section over them: `clip-path: inset(0)` on the section, `position: fixed` on its words.
+
 ## Several scenes on one page
 
-A story often has more than one place: a doorstep, a workbench, a wall. They share one renderer and one canvas, fixed
-behind the page or pinned; a second renderer costs a second context and compiles every shader again.
+A story often has more than one place: a doorstep, a workbench, a wall. They share one renderer and one canvas; a second
+renderer costs a second context and compiles every shader again.
 
 - `stage.layer({ scene, camera, section })` adds a scene. With a `section`, it shows only inside that element's box, so two
   scenes meet on the line where their sections meet and scroll with it. Without one, it is drawn over the scene before it,
@@ -79,6 +92,8 @@ The presets (glass, satin, clay, metal, pearl, edges) are starting points; tune 
   glass turns to milk on a dark page. Set `scene.background` to the ground's colour, or stand a set behind it.
 - Thick glass refracts what is behind it, so dark letters behind it smear into a stain. Lower `thickness`,
   or keep letters out from behind the thick parts.
+- A clearcoat draws a broken black line round a glossy object, where its smoothed normals turn past the edge. The presets
+  are cured of it; give a glossy material of your own the same with `coated(material)`.
 - A rounded box has no sharp edges, so `materials.edges` draws nothing on it. Outline a plain
   `BoxGeometry` of the same size instead.
 
@@ -165,9 +180,10 @@ A harbour, a field, a street, a slope. `examples/outdoors.html` is its test benc
   page ground unless the concept shows the place itself.
 - Draw labels, stamps and signs as canvas textures, in the page's own font; a piece of the product's interface
   (its badge, its message card) in the kit's font and values; a whole screen as the kit's HTML (Product screens
-  in the world, below). Draw it in a
-  `theme.onChange(draw, { text: true })`, so it is drawn again when the font arrives (Budget, below), use the story's data, draw at twice the size shown,
-  and keep text out of the bevel.
+  in the world, below). Use the story's data, draw at twice the size shown, and keep text out of the bevel.
+- **Whatever draws words draws them twice.** The scene never waits for a web font, so the first drawing is in the fallback
+  face: put the drawing in `theme.onChange(draw, { text: true })`, and call `theme.retype()` and `engine.wake()` on the
+  `loadingdone` event of `document.fonts`.
 
 ## The object shows the product's state
 
@@ -303,8 +319,9 @@ The page sells the thing itself, so the thing must look like itself:
 - The numbers are in `verify.md` (Performance), and `scripts/perf.mjs` measures them.
 - Build the scene in short steps, with `await breathe()` between its parts (`slices()` in `engine.js`): one long task while
   the page loads leaves a phone deaf to the first tap.
-- Under about 100k triangles on screen, a handful of draw calls per canvas, and textures at most 2048px. Detail hides in
-  small things: a rounded box at 6 segments has 2,000 triangles, and fifty bricks, rivets or keys of it are the whole
+- Under about 100k triangles and 100 draw calls on screen, and textures at most 2048px. Share it out before modelling, since
+  every light that casts a shadow counts each thing again: a hero 20k triangles and 6 materials, every other thing 3k and 3.
+  Write the count beside each builder and check it as it is made. Detail hides in small things: a rounded box at 6 segments has 2,000 triangles, and fifty bricks, rivets or keys of it are the whole
   budget, half as many where they cast a shadow. Give small parts 1 or 2 segments, draw repeated ones with `InstancedMesh`, and
   merge a set's still parts into one draw call a material with `mergeStatic(group, { keep })`. Two costs show in no count: a
   material shared by single and instanced meshes, and a mirror pass with lights of its own. Both make three.js choose the
@@ -314,16 +331,13 @@ The page sells the thing itself, so the thing must look like itself:
 - three.js loads only on pages that use it, after the first paint, with a dynamic import. It never blocks
   the text.
 - The scene shows soon after the words. Name its modules in `<link rel="modulepreload">`, or each import waits for the one
-  before it. Never hold the scene for a web font: draw text textures in a
-  `theme.onChange(draw, { text: true })`, in whatever face the page shows at that moment, and call `theme.retype()` on the
-  `loadingdone` event of `document.fonts`. `perf.mjs` prints when
-  the scene shows.
+  before it. Never hold it for a web font (Models and real assets, above). `perf.mjs` prints when the scene shows.
 - `Object3D.clone()` copies `userData` through JSON. A material or a mesh kept in there turns every one of its textures into
   text, and stalls the page: keep such references in your own object.
 - Draw each texture once. Four knives share one drawing of steel, and noise at 512px looks like noise at 1024px in a
   quarter of the time.
 - Build every object the page will show before the first frame, hidden until its chapter, pose the first frame, then
-  `await stage.warm()` behind the poster, and draw only after it. It compiles the scene as it stands: a colour, a light or
+  `await stage.warm()` behind the poster, then `engine.wake()`. `stage.render()` draws nothing before that. It compiles the scene as it stands: a colour, a light or
   a texture first set in the frame loop is another shader, and the page stops for it. Warmed, no chapter stalls the first
   time it appears and no control waits on a shader to answer (INP, `verify.md`).
 - Every mix of features (a map, a bump, a clearcoat, both sides, fog) is a shader of its own, once for each set of lights,
@@ -343,7 +357,10 @@ The page sells the thing itself, so the thing must look like itself:
 ## Stills (`stills.js`)
 
 `stills.js` renders a scene at a given progress to a WebP of a chosen size, for phones, reduced motion and
-social images, so they match the desktop exactly.
+social images, so they match the desktop exactly. To save them as files (the poster, the social image, a phone's stills),
+write a small `stills.html` that builds the scenes and offers a function which returns `{ 'hero.webp': <data URL>, ... }`,
+and run `shoot.mjs <its url> --widths 1440 --eval 'stills()' --out .depthsmith/stills`. Save them again whenever the scene
+changes: a poster that differs from the scene jumps when it goes.
 
 Under reduced motion, the page can make them itself at load. For each beat:
 

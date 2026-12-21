@@ -12,13 +12,14 @@ description: >-
 
 # depthsmith
 
-Agent-built 3D landing pages fail in six ways:
+Agent-built 3D landing pages fail in seven ways:
 
 - an object that means nothing (a glossy blob, an orb) and could sell anything;
 - a redesign that loses the old page's plans, numbers, questions and links;
 - a page that keeps everything and still looks simple: one object on a flat ground, then section after
   section of cards;
 - devices carried from one project to the next, so different products get the same page;
+- a first screen that belongs to the product, and under it the same sections every website has;
 - one design decided in text, so the user never sees the directions it beat;
 - colours and a look the user was never asked about, so a finished page is rebuilt for its palette.
 
@@ -175,7 +176,7 @@ Each rule has one home, which says how:
 
 | File | What it does |
 | --- | --- |
-| `scripts/shoot.mjs` | Headless shots at any width, page position or chapter progress. `--sheet` writes a contact sheet, `--clip` shoots one element, `--styles` prints computed styles, `--audit` runs the audit, `--content` captures the inventory, `--sample` reads rendered colour, `--legible` measures every line of words against what is behind it, `--eval` runs a control, `--walk` puts the whole page on one picture and finds empty stretches, `--no-words` hides the words for the trade test, `--no-3d` loads the page without WebGL; `--clean` and `--wheel` are for other people's sites |
+| `scripts/shoot.mjs` | Headless shots at any width, page position or chapter progress. `--sheet` writes a contact sheet, `--clip` shoots one element, `--styles` prints computed styles, `--audit` runs the audit, `--content` captures the inventory, `--sample` reads rendered colour, `--legible` measures every line of words against what is behind it, `--eval` runs a control or saves the page's own stills, `--walk` puts the whole page on one picture and finds empty stretches, `--no-words` hides the words for the trade test, `--no-3d` loads the page without WebGL; `--clean` and `--wheel` are for other people's sites |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet: the studies together, or ours beside the bar |
 | `scripts/perf.mjs` | What the page costs a visitor on a throttled phone and a desktop: load, when the scene shows, scroll frames, draw calls, how fast controls answer, redraws at rest, leaks. `scripts/chrome.mjs` is the browser both scripts share |
 | `scripts/tokens.mjs` | The product's theme from its source: colours by use, theme variables per theme, type, radii, shadows, motion, icons and UI primitives |
