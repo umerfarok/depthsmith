@@ -26,14 +26,17 @@ const fade = 'float fade(vec2 uv) { return 1.0 - vignette * smoothstep(0.35, 0.8
 // material's toneMapped: false is ignored and fog no longer matches the page. Use bloom only with a set that
 // fills the frame (world.js), on a stage with one scene, and it does not keep alpha.
 export function createPost(stage, { grain = 0.04, vignette = 0.22, bloom = null } = {}) {
-  const draw = bloom ? composed(stage, grain, vignette, bloom) : overlaid(stage, grain, vignette);
+  const pass = bloom ? composed(stage, grain, vignette, bloom) : overlaid(stage, grain, vignette);
+  let last = 0;
+  const frame = (seed) => { last = seed; pass.frame(seed); };
+  stage.over({ compile: pass.compile, draw: () => frame(last), dispose: pass.dispose });
   return {
     // Grain moves only when seed changes; pass a still seed under reduced motion.
     render(seed = 0) {
-      if (stage.ready()) draw.frame(seed);
+      if (stage.ready()) frame(seed);
     },
     // A still drawn while the canvas may be off screen: read it with canvas.toDataURL() in the same task.
-    still(seed = 0) { draw.frame(seed); },
+    still: (seed = 0) => frame(seed),
   };
 }
 
@@ -55,7 +58,6 @@ function overlaid(stage, grain, vignette) {
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   quad.frustumCulled = false;
   const over = new THREE.Scene().add(quad), still = new THREE.Camera();
-  stage.over({ compile() { renderer.compile(over, still); return linked(renderer); }, dispose() { quad.geometry.dispose(); material.dispose(); } });
   return {
     frame(seed) {
       stage.draw();
@@ -66,6 +68,8 @@ function overlaid(stage, grain, vignette) {
       renderer.render(over, still);
       renderer.autoClear = autoClear;
     },
+    compile() { renderer.compile(over, still); return linked(renderer); },
+    dispose() { quad.geometry.dispose(); material.dispose(); },
   };
 }
 
@@ -106,8 +110,6 @@ function composed(stage, grain, vignette, { strength = 0.5, radius = 0.4, thresh
       stage.light();
       composer.render();
     },
-  };
-  stage.over({
     // Once with every pass, into one pixel.
     async compile() {
       await compileInto(renderer, scene, camera);
@@ -117,6 +119,6 @@ function composed(stage, grain, vignette, { strength = 0.5, radius = 0.4, thresh
       renderer.setScissorTest(false);
     },
     dispose() { bloomPass.dispose(); composer.dispose(); target.dispose(); },
-  });
+  };
   return pass;
 }

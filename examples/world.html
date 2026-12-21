@@ -38,9 +38,7 @@ import { cyclorama, lightRig, haze, dust, noiseTexture } from '../templates/bloc
 import { createPost } from '../templates/blocks/post.js';
 
 const engine = createEngine();
-const stage = createStage(document.getElementById('stage'), { fov: 30, keyLight: 0, shadows: false, environmentIntensity: 0.25 });
-stage.renderer.shadowMap.enabled = true;
-stage.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const stage = createStage(document.getElementById('stage'), { fov: 30, keyLight: 0, shadows: true, environmentIntensity: 0.25 });
 
 const ground = '#d9d4ca';
 stage.scene.background = new THREE.Color(ground);

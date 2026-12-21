@@ -10,24 +10,34 @@
     const s = getComputedStyle(el);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
   };
-  const label = (el) => `${el.tagName.toLowerCase()} "${(el.innerText || el.getAttribute('aria-label') || el.getAttribute('href') || '').trim().slice(0, 40)}"`;
+  const label = (el) => `${el.tagName.toLowerCase()} "${(el.innerText || el.getAttribute('aria-label') || el.labels?.[0]?.innerText || el.getAttribute('href') || '').replace(/\s+/g, ' ').trim().slice(0, 40)}"`;
 
   const small = [];
   for (const el of document.querySelectorAll('a[href], button, [role="button"], summary, input, select, textarea')) {
-    if (!visible(el)) continue;
-    const r = el.getBoundingClientRect();
-    if (r.height < 44) small.push(`${label(el)} ${Math.round(r.height)}px`);
+    if (!visible(el) || el.closest('[inert]')) continue;
+    // A control is pressed through its label too: a radio button in a tall row is as tall as the row.
+    const r = el.getBoundingClientRect(), height = Math.max(r.height, ...[...el.labels ?? []].map((l) => l.getBoundingClientRect().height));
+    // One pixel large, or beside the page until it has the focus: a link for the keyboard, which no finger looks for.
+    if (height <= 1 || r.right <= 0 || r.bottom + scrollY <= 0) continue;
+    if (height < 44) small.push(`${label(el)} ${Math.round(height)}px`);
   }
 
   const imagesNoAlt = [...document.images].filter((i) => !i.hasAttribute('alt')).map((i) => i.currentSrc || i.src);
   // One file counts once, at the largest size it is shown. A phone's screen has three dots to the pixel, a desktop's one or two.
   const dots = Math.max(vw < 768 ? 3 : 2, devicePixelRatio);
   const shown = new Map();
+  // Under a srcset an image gives its width divided by the density the browser chose it for. The file on its own gives its own.
+  const pixels = async (i) => {
+    if (!i.srcset && !i.closest('picture')) return i.naturalWidth;
+    const file = Object.assign(new Image(), { src: i.currentSrc });
+    await file.decode();
+    return file.naturalWidth;
+  };
   for (const i of document.images) {
     // A vector costs the same at any size. The laid out width, not the box on screen, which a rotation narrows.
     if (!i.complete || !i.naturalWidth || !i.offsetWidth || !visible(i) || /\.svg([?#]|$)|^data:image\/svg/.test(i.currentSrc || i.src)) continue;
     const src = i.currentSrc || i.src;
-    shown.set(src, { has: i.naturalWidth, at: Math.max(shown.get(src)?.at ?? 0, i.offsetWidth) });
+    shown.set(src, { has: await pixels(i), at: Math.max(shown.get(src)?.at ?? 0, i.offsetWidth) });
   }
   const oversized = [...shown].filter(([, { has, at }]) => has > at * dots * 1.25)
     .map(([src, { has, at }]) => `${src.startsWith('data:') ? 'inline image' : src} ${has}px shown at ${at}px`);

@@ -34,24 +34,23 @@ function printWords(g, host, scale, offsetX, offsetY) {
   g.restore();
 }
 
-export async function createHero({ renderer, theme, words, lane, breathe }) {
+export async function createHero({ theme, words, lane, breathe }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 60);
   const key = new THREE.DirectionalLight('#ffffff', 2.1);
   key.position.set(-3.4, 5, 5.6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5;
   Object.assign(key.shadow.camera, { left: -4.6, right: 4.6, top: 3.6, bottom: -3.6, near: 1, far: 16 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.01;
   scene.add(key);
-  theme.onChange(() => {
-    scene.environment?.dispose();
+  const light = (renderer) => {
     const [paper, object, ground] = ['paper', 'object', 'ground'].map(theme.get);
-    scene.environment = studioEnvironment(renderer, { ambient: paper, ambientPower: 0.42, blur: 0.02, panels: [
+    return studioEnvironment(renderer, { ambient: paper, ambientPower: 0.42, blur: 0.02, panels: [
       { at: [0.5, 6, 3], size: [9, 2.6], color: '#ffffff', power: 5 }, { at: [-5, -1.6, 5], size: [5, 1.4], color: '#ffffff', power: 5.5 },
       { at: [6, 2, 1], size: [1.6, 8], color: object, power: 6 }, { at: [2, 1, 9], size: [5, 7], color: '#ffffff', power: 1.6 },
       { at: [-3.5, 2, 8], size: [2.6, 9], color: ground, power: 0.5 },
       { at: [0, -4.6, 7.6], size: [18, 2.4], color: '#ffffff', power: 7 }, { at: [-5, 7, 1], size: [7, 5], color: '#ffffff', power: 3.2 }, { at: [-9, 1, -3], size: [6, 9], color: '#ffffff', power: 2.2 },
       { at: [-1.6, -6, -2.6], size: [3.2, 2.2], color: '#ffffff', power: 2 },    // what the blade shows while it cuts
     ] });
-  });
+  };
   await breathe();
   const knife = buildKnife(theme, undefined, { fine: true });
   await breathe();
@@ -101,5 +100,5 @@ export async function createHero({ renderer, theme, words, lane, breathe }) {
     const gone = p >= 0.995;
     scene.visible = !gone;
   }
-  return { scene, camera, layout, pose, knife, get ready() { return !!sheet; } };
+  return { scene, camera, light, layout, pose, knife, get ready() { return !!sheet; } };
 }

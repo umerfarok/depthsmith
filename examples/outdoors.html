@@ -33,7 +33,7 @@ import * as THREE from 'three';
 import { createEngine, range, lerp } from '../templates/blocks/engine.js';
 import { createStage } from '../templates/blocks/stage.js';
 import { noiseTexture } from '../templates/blocks/world.js';
-import { copies, sun, weather } from '../templates/blocks/outdoors.js';
+import { copies, copiesOf, sun, weather } from '../templates/blocks/outdoors.js';
 
 const engine = createEngine();
 const stage = createStage(document.getElementById('stage'), { far: 400, keyLight: 0, shadows: true, environmentIntensity: 0.5 });
@@ -67,7 +67,10 @@ const places = Array.from({ length: 2000 }, () => {
 });
 const wood = air(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 }));
 const post = (sides, open) => new THREE.CylinderGeometry(0.12, 0.16, 2.4, sides, 1, open).translate(0, 1.2, 0);
-scene.add(copies(post(9, false), wood, places.filter((p) => p.z > -30)));
+// The near ones are an object of two parts, as a model is: a post and its cap.
+const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.26, 9), air(new THREE.MeshStandardMaterial({ color: '#6b7a86', roughness: 0.6 })));
+cap.position.y = 2.5;
+scene.add(copiesOf(new THREE.Group().add(new THREE.Mesh(post(9, false), wood), cap), places.filter((p) => p.z > -30)));
 scene.add(copies(post(4, true), wood, places.filter((p) => p.z <= -30), { cast: false })); // too far to see its sides, or its shadow
 
 const light = sun(scene, { from: [5, 3, 4], target: [0, 0, -8], box: [34, 7, 26], color: '#fff1d6', intensity: 3.4 });

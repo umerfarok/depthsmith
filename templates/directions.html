@@ -137,7 +137,7 @@ fetch(DIRECTIONS.palettes).then((r) => { if (!r.ok) throw new Error(`${DIRECTION
   for (const p of palettes) {
     const label = el('label'), radio = el('input');
     Object.assign(radio, { type: 'radio', name: 'palette', checked: p.id === DIRECTIONS.palette });
-    radio.addEventListener('change', () => { roles = p.roles; frames.forEach(tell); });
+    radio.addEventListener('change', () => { roles = { ...p.roles, ...p.extra }; frames.forEach(tell); });
     const chips = ['paper', 'ground', 'action', 'object'].map((r) => { const i = el('i'); i.style.background = p.roles[r]; return i; });
     label.append(radio, ...chips, `${p.id}. ${p.name}`);
     $('palettes').append(label);

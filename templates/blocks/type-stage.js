@@ -76,10 +76,11 @@ export function createTypeStage(host, stage, { fill = 0.92, tall = 0.62, spacing
     }
     place();
   };
+  let gone = false; // the visitor may leave before the web font arrives
   const observer = new ResizeObserver(measure);
   observer.observe(host);
   measure();
-  document.fonts?.ready.then(measure);
+  document.fonts?.ready.then(() => { if (!gone) measure(); });
 
   return {
     count: items.length,
@@ -97,6 +98,7 @@ export function createTypeStage(host, stage, { fill = 0.92, tall = 0.62, spacing
     // draw(i) poses word i's object and renders the stage. It waits for the web font, which sets the letters' places.
     async freeze(draw) {
       await document.fonts.ready;
+      if (gone) return;
       observer.disconnect();
       measure();
       // Every still first: drawing one word moves and hides the others, so the layers are laid out only afterwards.
@@ -124,6 +126,6 @@ export function createTypeStage(host, stage, { fill = 0.92, tall = 0.62, spacing
       host.style.height = 'auto';
       host.append(...panels);
     },
-    dispose() { observer.disconnect(); layer.remove(); },
+    dispose() { gone = true; observer.disconnect(); layer.remove(); },
   };
 }

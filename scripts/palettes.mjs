@@ -18,7 +18,8 @@
 //             paper, ground, action and object are needed; ink, light, muted, muted-dark and action-ink are worked out
 //             when missing. "lead" says which ground the page opens on: "paper" (the default) or "ground". "fixed"
 //             roles are never moved: a fixed action that fails on one ground gets its own variant there
-//             (action-dark, action-border) instead. "extra" holds the colours the trade brings besides the roles: its
+//             (action-dark, action-border) instead. A seed that gives "action-dark" or "object-dark" itself has one colour for
+//             each ground: "action" and "object" then need to read on the paper only. "extra" holds the colours the trade brings besides the roles: its
 //             code (a red stamp for overdue), a second paper, the one colour a real material has. They are never moved;
 //             what may stand on each, and where each may stand, is printed. At the top of the file it goes into every palette.
 //   --pick    writes the chosen palette's roles as palette.css, ready to import, and prints them.
@@ -56,7 +57,8 @@ const seeds = flag('seeds') ? JSON.parse(readFileSync(resolve(flag('seeds')), 'u
 if (!brand.length && !seeds.palettes?.length) fail('Give --brand <hex>, --seeds <file.json>, or both.');
 
 // ---------- palettes from the brand's own colour, one per job it can do ----------
-const norm = (h) => `#${String(h).replace('#', '').toLowerCase()}`;
+// Always six digits: model.py reads palette.css too, and knows no others.
+const norm = (h) => `#${hexToRgb(h).map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
 const derived = () => {
   if (!brand.length) return [];
   const lead = norm(brand[0]);
@@ -132,8 +134,10 @@ function solve(seed) {
   };
   const labelled = (c) => meets(roles['action-ink'] ?? labelFor(c), c, LABEL_NEED);
   const onPaper = (c) => meets(c, roles.paper, 2.5), onGround = (c) => meets(c, roles.ground, 3);
+  const two = !!roles['action-dark']; // the seed has a button for each ground
   const darkVariant = () => {
-    if (!roles['action-dark']) {
+    if (two) move('action-dark', (c) => onGround(c) && meets(roles['action-ink-dark'] ?? labelFor(c), c, LABEL_NEED), 'reads on the ground and carries its label');
+    else {
       roles['action-dark'] = nearest(roles.action, (c) => onGround(c) && meets(labelFor(c), c, LABEL_NEED));
       changes.push(`action-dark ${roles['action-dark']}: the same hue, set to read on the ground`);
     }
@@ -141,18 +145,20 @@ function solve(seed) {
   };
   // One lightness that serves both grounds can cost a loud colour its voice: a clear yellow turns olive. Past a small move it
   // is kept as it is instead, the way a brand's own colour is.
-  const both = fixed.has('action') ? null : nearest(roles.action, (c) => onPaper(c) && onGround(c) && labelled(c));
-  const muddied = both && deltaE(both, roles.action) > 12;
-  if (muddied) changes.push(`action ${roles.action} kept: one shade for both grounds would be ${both}, a different colour`);
+  const where = two ? 'the paper' : 'both grounds';
+  const reads = (c) => onPaper(c) && (two || onGround(c)) && labelled(c);
+  const shade = fixed.has('action') ? null : nearest(roles.action, reads);
+  const muddied = shade && deltaE(shade, roles.action) > 12;
+  if (muddied) changes.push(`action ${roles.action} kept: the shade that reads on ${where} would be ${shade}, a different colour`);
   if (fixed.has('action') || muddied) {
     // A brand colour stays as it is. Where one ground swallows it, that ground gets a variant of the same hue.
     if (!onPaper(roles.action)) { roles['action-border'] ??= roles.ink; changes.push(`action-border ${roles['action-border']}: draws the edge ${roles.action} lacks on the paper`); }
-    if (!onGround(roles.action)) darkVariant();
-  } else if (!move('action', (c) => onPaper(c) && onGround(c) && labelled(c), 'reads on both grounds and carries its label')) {
+    if (two || !onGround(roles.action)) darkVariant();
+  } else if (!move('action', reads, `reads on ${where} and carries its label`)) {
     // No single lightness serves both grounds: one for each.
     move('action', (c) => onPaper(c) && labelled(c), 'reads on the paper and carries its label');
     darkVariant();
-  }
+  } else if (two) darkVariant();
   roles['action-ink'] ??= labelFor(roles.action);
   // The object reads on the ground and stands apart from the action: by lightness where that is enough, else by turning
   // its hue the shortest way out of the action's neighbourhood.
@@ -164,11 +170,13 @@ function solve(seed) {
   } else {
     // Lightness alone must not bleach it: a chromatic object keeps most of its strength, or its hue turns instead.
     const strength = chroma(roles.object) < NEUTRAL ? 0 : chroma(roles.object) * 0.6;
-    const stands = (c) => meets(c, roles.ground, 4.5) && chroma(c) >= strength && apart(roles.action, c).pass;
+    if (roles['object-dark']) move('object-dark', (c) => meets(c, roles.ground, 4.5), 'reads on the ground');
+    const lifted = (c) => !!roles['object-dark'] || meets(c, roles.ground, 4.5);
+    const stands = (c) => lifted(c) && chroma(c) >= strength && apart(roles.action, c).pass;
     if (!move('object', stands, 'reads on the ground, apart from the action')) {
       const o = toLch(roles.object), a = hue(roles.action);
       const turned = [a + 64, a - 64].map((h) => (h + 360) % 360).sort((x, y) => hueGap(x, o.h) - hueGap(y, o.h))[0];
-      const next = nearest(fromLch({ l: o.l, c: Math.max(o.c, 0.07), h: turned }), (c) => meets(c, roles.ground, 4.5) && apart(roles.action, c).pass);
+      const next = nearest(fromLch({ l: o.l, c: Math.max(o.c, 0.07), h: turned }), (c) => lifted(c) && apart(roles.action, c).pass);
       if (next) { changes.push(`object ${roles.object} ==> ${next}: its hue stood too close to the action's. If ${roles.object} is a real material (wood, brass, clay), put it in "extra", which is never moved, and give another colour of the thing as the object`); roles.object = next; }
     }
   }
@@ -183,12 +191,14 @@ function solve(seed) {
   }
   const label = ratio(roles['action-ink'], roles.action);
   if (label < LABEL_NEED) failing.push(`button label ${label.toFixed(2)}:1, needs ${LABEL_NEED}:1`);
+  const night = roles['action-dark'] ? ratio(roles['action-ink-dark'], roles['action-dark']) : Infinity;
+  if (night < LABEL_NEED) failing.push(`button label on the ground ${night.toFixed(2)}:1, needs ${LABEL_NEED}:1`);
   const distance = apart(roles.action, roles.object);
-  if (!distance.pass) failing.push(`action and object merge (${distance.test === 'hue' ? `${distance.hueDegrees} degrees apart` : `deltaE ${distance.deltaE}`})`);
+  if (!distance.pass) failing.push(`action and object merge (${distance.test === 'hue' ? `${distance.hueDegrees} degrees apart` : `deltaE ${distance.deltaE}`})${fixed.has('action') && fixed.has('object') ? '. A brand with one strong colour gives it to one of the two; the other takes a neutral' : ''}`);
   if (!['paper', 'ground', undefined].includes(seed.lead)) fail(`Palette "${seed.name}": lead is "paper" or "ground".`);
   const extra = Object.fromEntries(Object.entries({ ...seeds.extra, ...seed.extra }).map(([name, hex]) => {
     if (ORDER.includes(name)) fail(`Palette "${seed.name}": "${name}" is a role, not an extra colour.`);
-    hexToRgb(hex);
+    if (!/^[\w-]+$/.test(name)) fail(`Palette "${seed.name}": "${name}" becomes the CSS variable --${name}: letters, digits and hyphens only.`);
     return [name, norm(hex)];
   }));
   return { name: seed.name, from: seed.from ?? '', lead: seed.lead ?? 'paper', extra, roles: Object.fromEntries(ORDER.filter((r) => roles[r]).map((r) => [r, roles[r]])),

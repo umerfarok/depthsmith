@@ -38,10 +38,11 @@ const studioOf = (renderer) => {
 // material has several when one object is drawn once and another in copies: the page would stand still for the rest.
 // Then it asks each one for its uniforms, which three.js does at the first draw. The answer waits for everything sent to the
 // graphics chip before the question, and by then that is every texture of the scene.
+// A graphics context that is taken away takes its shaders with it, and three.js starts a new list when it comes back: so the list
+// is read each time, and nothing is asked while the context is gone.
 export async function linked(renderer) {
-  const { programs } = renderer.info;
-  while (programs.some((program) => !program.isReady())) await new Promise((r) => setTimeout(r, 10));
-  for (const program of programs) program.getUniforms();
+  while (renderer.info.programs.some((program) => !program.isReady())) await new Promise((r) => setTimeout(r, 10));
+  if (!renderer.getContext().isContextLost()) for (const program of renderer.info.programs) program.getUniforms();
 }
 
 // Compiles a scene beside the page, for drawing into a texture: there a material is another shader than on the canvas.

@@ -22,7 +22,7 @@ if (files.length !== 2) {
 }
 const after = JSON.parse(readFileSync(files[1], 'utf8'));
 const facts = /\.(txt|md)$/i.test(files[0])
-  ? readFileSync(files[0], 'utf8').split('\n').map((l) => l.replace(/^[\s*-]+/, '').trim()).filter((l) => l && !l.startsWith('#'))
+  ? readFileSync(files[0], 'utf8').split('\n').map((l) => l.trim().replace(/^(?:[*+-]+|\d{1,3}[.)])\s+/, '')).filter((l) => l && !l.startsWith('#'))
   : null;
 const figures = (s) => s.match(/\d+(?:[.,:]\d+)*/g) ?? [];
 const before = facts

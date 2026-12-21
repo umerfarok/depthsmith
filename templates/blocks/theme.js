@@ -8,11 +8,8 @@
 //   theme.mix(shelf, 'paper', 'ink', 0.4);                  // 40% of the way from --paper to --ink: matter in the family
 //   theme.shade(floor.material, 'paper');                    // a ShadowMaterial leaves --paper with less light on it,
 //                                                           // whatever its opacity: about 0.4 lets words under it through
-//   theme.onChange(() => {
-//     scene.environment?.dispose();
-//     scene.environment = studioEnvironment(renderer, { ambient: theme.get('ground') });
-//     engine.wake();                                        // the loop may be at rest (engine.js)
-//   });
+//   const stage = createStage(el, { environment: (renderer) => studioEnvironment(renderer, { ambient: theme.get('ground') }) });
+//   theme.onChange(() => { stage.relight(); engine.wake(); });   // its light too; the loop may be at rest (engine.js)
 //
 // A role with no variable is an error, never a silent black. onChange(fn) runs fn now, then on every change.
 // onChange(fn, { text: true }) marks one that draws words into a texture: retype() runs those alone. Call it when the web
@@ -63,10 +60,13 @@ export function createTheme({ root = document.documentElement, accept = false } 
     bound.forEach(paint);
     for (const fn of listeners) fn();
   };
+  let last = {};
   const set = (roles) => {
-    // The variants belong to one palette: clear the last one's before setting the next.
-    for (const role of ['action-dark', 'action-ink-dark', 'action-border', 'object-dark']) root.style.removeProperty(`--${role}`);
+    for (const role of Object.keys(last)) root.style.removeProperty(`--${role}`);
+    // The variants belong to one palette. The one in palette.css may have some that this one lacks: they count as not given.
+    for (const role of ['action-dark', 'action-ink-dark', 'action-border', 'object-dark']) root.style.setProperty(`--${role}`, 'initial');
     for (const [role, hex] of Object.entries(roles)) root.style.setProperty(`--${role}`, hex);
+    last = roles;
     refresh();
   };
   if (accept) {

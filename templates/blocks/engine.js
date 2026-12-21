@@ -37,11 +37,12 @@ export function slices(ms = 10) {
 const CONTEXT = { alpha: true, antialias: true, powerPreference: 'high-performance' };
 let context = null;
 export const canRender3D = () => !!(context ??= document.createElement('canvas').getContext('webgl2', CONTEXT));
-// For stage.js: what its renderer starts from.
+// For stage.js: what its renderer starts from. A phone may have taken the context away while three.js was fetched (the visitor
+// looked at another app): then the renderer opens one of its own.
 export const takeContext = () => {
   const made = context;
   context = null;
-  return made ? { ...CONTEXT, context: made, canvas: made.canvas } : CONTEXT;
+  return made && !made.isContextLost() ? { ...CONTEXT, context: made, canvas: made.canvas } : CONTEXT;
 };
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -71,7 +72,7 @@ export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)'
 //   ?p=0.42 in the URL scrolls to 42% of the page after load (for screenshots and tests).
 export function createEngine({ rest = 8 } = {}) {
   const chapters = [];
-  const frames = [];
+  const frames = new Set();
   let vh = innerHeight;
   let max = 1;
   let page = 0;
@@ -166,7 +167,7 @@ export function createEngine({ rest = 8 } = {}) {
       return progress;
     },
     page: () => page,
-    onFrame(fn) { frames.push(fn); wake(); return () => frames.splice(frames.indexOf(fn), 1); },
+    onFrame(fn) { frames.add(fn); wake(); return () => frames.delete(fn); },
     measure,
     wake,
     signal,

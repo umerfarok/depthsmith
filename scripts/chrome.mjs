@@ -9,7 +9,7 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // An error about the page (an address nobody answers, a page that stopped drawing) ends the script with its sentence. A fault
 // in the script itself keeps its stack.
-const aboutThePage = (message) => Object.assign(new Error(message), { page: true });
+export const aboutThePage = (message) => Object.assign(new Error(message), { page: true });
 process.on('uncaughtException', (error) => { console.error(error.page ? error.message : error); process.exit(1); });
 
 const candidates = [
@@ -37,15 +37,19 @@ const discard = (folder) => {
 export async function launch({ software = false, no3d = false } = {}) {
   const needs = (message) => { console.error(message); process.exit(1); };
   if (typeof WebSocket === 'undefined') needs('This script needs Node 22 or newer (built-in WebSocket).');
+  const asked = process.env.CHROME_PATH;
+  if (asked && !existsSync(asked)) needs(`CHROME_PATH is ${asked}, and there is nothing there.`);
   const browserPath = candidates.find((p) => existsSync(p));
   if (!browserPath) needs('No Chrome, Edge or Chromium found. Set CHROME_PATH.');
 
-  // A run that was stopped halfway leaves its profile behind. One of a day ago belongs to nobody.
+  // A run that was stopped halfway leaves its profile behind. One of a day ago belongs to nobody. Only names this script gives:
+  // a copy of the skill in the same folder is somebody's work. Another run may take one away between the list and the look.
   for (const name of readdirSync(tmpdir())) {
-    const left = join(tmpdir(), name);
-    if (name.startsWith('depthsmith-') && Date.now() - statSync(left).mtimeMs > 864e5) discard(left);
+    if (!/^depthsmith-profile-\w{6}$/.test(name)) continue;
+    const left = join(tmpdir(), name), made = statSync(left, { throwIfNoEntry: false })?.mtimeMs;
+    if (made && Date.now() - made > 864e5) discard(left);
   }
-  const profile = mkdtempSync(join(tmpdir(), 'depthsmith-'));
+  const profile = mkdtempSync(join(tmpdir(), 'depthsmith-profile-'));
   const portFile = join(profile, 'DevToolsActivePort');
   const chrome = spawn(browserPath, [
     '--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
@@ -56,8 +60,10 @@ export async function launch({ software = false, no3d = false } = {}) {
     '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', ...(software ? ['--use-angle=swiftshader'] : []),
     ...(no3d ? ['--disable-3d-apis'] : []),
     '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
-  ], { stdio: 'ignore' });
+  ], { stdio: ['ignore', 'ignore', 'pipe'] });
   const exited = new Promise((done) => chrome.once('exit', done));
+  let complaint = '';
+  chrome.stderr.on('data', (chunk) => { complaint = (complaint + chunk).slice(-1500); });
   // If the script dies early, do not leave a headless Chrome behind.
   process.on('exit', () => { if (chrome.exitCode === null) chrome.kill(); });
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(130));
@@ -67,6 +73,8 @@ export async function launch({ software = false, no3d = false } = {}) {
     for (let i = 0; i < 100; i++) {
       const written = existsSync(portFile) ? readFileSync(portFile, 'utf8').split('\n')[0] : '';
       if (written) return written;
+      // Chrome refuses some machines (root in a container, without its sandbox) and says why.
+      if (chrome.exitCode) { discard(profile); needs(`${browserPath} ended with code ${chrome.exitCode} instead of starting.\n${complaint.trim()}`); }
       await sleep(100);
     }
     throw new Error('Chrome did not start its debugging endpoint');
@@ -97,12 +105,15 @@ export async function launch({ software = false, no3d = false } = {}) {
   // A page that stops drawing (a scene too heavy for this machine) would hold the run open for ever, so every call has a
   // limit.
   const LIMIT = 45000;
+  const lost = (method) => aboutThePage(`${method} got no answer: the browser has closed`);
+  ws.onclose = () => { for (const { method, fail } of pending.values()) fail(lost(method)); };
   const send = (method, params = {}) => new Promise((ok, fail) => {
+    if (ws.readyState !== WebSocket.OPEN) { fail(lost(method)); return; }
     const i = ++id;
     const timer = setTimeout(() => { pending.delete(i); fail(aboutThePage(`${method} got no answer in ${LIMIT / 1000} s: the page has stopped drawing`)); }, LIMIT);
     timer.unref();
     const done = (fn) => (value) => { clearTimeout(timer); fn(value); };
-    pending.set(i, { ok: done(ok), fail: done(fail) });
+    pending.set(i, { method, ok: done(ok), fail: done(fail) });
     ws.send(JSON.stringify({ id: i, method, params }));
   });
   const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, new Set()); listeners.get(method).add(fn); return () => listeners.get(method).delete(fn); };
@@ -127,14 +138,18 @@ export async function launch({ software = false, no3d = false } = {}) {
   // exits, where killing the browser process leaves them to notice on their own; the retries cover the moment Windows
   // takes to release the files.
   const close = async () => {
+    const running = ws.readyState === WebSocket.OPEN; // one that crashed is ending by itself
+    ws.onclose = null;
     ws.close();
-    const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
-    const browser = new WebSocket(webSocketDebuggerUrl);
-    await new Promise((ok, fail) => { browser.onopen = ok; browser.onerror = fail; });
-    browser.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
-    await Promise.race([exited, sleep(5000)]);
-    if (chrome.exitCode === null) chrome.kill();
+    if (running) {
+      const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+      const browser = new WebSocket(webSocketDebuggerUrl);
+      await new Promise((ok, fail) => { browser.onopen = ok; browser.onerror = fail; });
+      browser.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+    }
+    const late = setTimeout(() => chrome.kill(), 5000);
     await exited;
+    clearTimeout(late);
     discard(profile);
   };
   return { send, on, once, open, evaluate, close };

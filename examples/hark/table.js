@@ -1,7 +1,7 @@
 // The kitchen table: the cloth that is a hearing chart, the things on it, the window's light, and the camera that rises
 // from a chair to straight above. Every state is a pure function of the numbers given to pose().
 import * as THREE from 'three';
-import { openStudio, studioEnvironment } from '../../templates/blocks/studio.js';
+import { studioEnvironment } from '../../templates/blocks/studio.js';
 import { ease, lerp, range, slices } from '../../templates/blocks/engine.js';
 import { mergeStatic } from '../../templates/blocks/shapes.js';
 import * as P from './props.js';
@@ -9,23 +9,24 @@ import { EXAMPLE, LETTERS, ORDER, PITCHES, TESTED, THINGS, heard, xOf, zOf } fro
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+// The morning through the window, for the table and the street alike: the stage's environment.
+export const morning = (theme) => (renderer) => studioEnvironment(renderer, {
+  ambient: theme.get('paper'), ambientPower: 0.62, blur: 0.012,
+  panels: [
+    { at: [4.5, 4.2, -7], size: [3.6, 4.4], color: theme.get('china'), power: 11 },
+    { at: [-7, 4, 3], size: [3, 6], color: theme.get('paper'), power: 1.5 },
+    { at: [0, 7, 3], size: [9, 5], color: theme.get('china'), power: 1.1 },
+  ],
+});
+
 export async function createTable(stage, theme) {
   // A phone, or a tablet held upright: the chart has the whole width and the note lies under it. page.css has the same rule.
   const upright = () => stage.size.width < 768 || stage.size.width <= stage.size.height * 0.9;
-  const { scene, camera, renderer } = stage, breathe = slices(), kit = P.createKit(theme);
+  const { scene, camera } = stage, breathe = slices(), kit = P.createKit(theme);
   const items = new Map(), faces = [], grounds = [], room = new THREE.Group();
 
-  await openStudio(renderer);
   // ---------- the room: tiles in the page's green, a sash window, the cloth, and the morning behind it ----------
   scene.background = kit.col('paper');
-  scene.environment = studioEnvironment(renderer, {
-    ambient: theme.get('paper'), ambientPower: 0.62, blur: 0.012,
-    panels: [
-      { at: [4.5, 4.2, -7], size: [3.6, 4.4], color: theme.get('china'), power: 11 },
-      { at: [-7, 4, 3], size: [3, 6], color: theme.get('paper'), power: 1.5 },
-      { at: [0, 7, 3], size: [9, 5], color: theme.get('china'), power: 1.1 },
-    ],
-  });
   scene.environmentIntensity = 0.92;
   const WALL = -3.1, WINDOW = { x0: 5.75, x1: 11.15, y0: 2.45, y1: 7.6, z: WALL + 0.2 };
   const wall = P.tiles(kit); wall.position.set(1.5, 7.2, WALL); wall.receiveShadow = false; scene.add(wall);

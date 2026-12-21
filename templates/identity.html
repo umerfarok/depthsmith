@@ -222,10 +222,12 @@ for (const t of IDENTITY.types) {
   $('types').append(card);
 }
 
+if (!IDENTITY.routes.length) $('routes-section').remove();
 for (const r of IDENTITY.routes) {
   const card = option('route', r, IDENTITY.routes.length === 1);
   const shots = el('span', 'shots');
-  for (const s of r.sites) { const f = el('span', 'shot'); const img = el('img'); img.src = s.image; img.alt = `${s.name}'s first screen`; f.append(img, s.name); shots.append(f); }
+  // A site that would not be shot stands with its name alone.
+  for (const s of r.sites) { const f = el('span', 'shot'); if (s.image) f.append(Object.assign(el('img'), { src: s.image, alt: `${s.name}'s first screen` })); f.append(s.name); shots.append(f); }
   const takes = el('p'); takes.append(el('b', '', 'We take: '), r.takes);
   card.append(shots, el('p', '', r.why), takes);
   $('routes').append(card);
@@ -281,7 +283,8 @@ if (!IDENTITY.marks.length) throw new Error('IDENTITY.marks needs at least one m
       mini.append(band);
     }
     const swatches = el('span', 'swatches');
-    for (const role of ['paper', 'ink', 'ground', 'action', 'action-dark', 'object', 'object-dark'].filter((r) => p.roles[r])) { const s = el('span'); const i = el('s'); i.style.background = p.roles[role]; s.append(i, `${role} ${p.roles[role]}`); swatches.append(s); }
+    const colours = { ...p.roles, ...p.extra };
+    for (const role of ['paper', 'ink', 'ground', 'action', 'action-dark', 'object', 'object-dark', ...Object.keys(p.extra)].filter((r) => colours[r])) { const s = el('span'); const i = el('s'); i.style.background = colours[role]; s.append(i, `${role} ${colours[role]}`); swatches.append(s); }
     card.append(mini, el('p', '', `${p.from[0]?.toUpperCase() ?? ''}${p.from.slice(1)}.`), swatches);
     $('palettes').append(card);
   }

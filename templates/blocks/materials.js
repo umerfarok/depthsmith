@@ -5,12 +5,17 @@ import * as THREE from 'three';
 // the coat, which mirrors most there, mirrors nothing: a broken black line round every glossy object. Here the normal stops
 // just short of the edge. The presets below have it; wrap a glossy material of your own.
 export function coated(material) {
-  material.onBeforeCompile = (shader) => {
+  const { onBeforeCompile } = material, own = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    onBeforeCompile.call(material, shader, renderer); // its own change stays: touched(), or a coat it already has
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-      vec3 toEye = normalize( vViewPosition );
-      normal = normalize( normal + toEye * max( 0.0, 0.12 - dot( normal, toEye ) ) );
-      nonPerturbedNormal = normal;`);
+      {
+        vec3 toEye = normalize( vViewPosition );
+        normal = normalize( normal + toEye * max( 0.0, 0.12 - dot( normal, toEye ) ) );
+        nonPerturbedNormal = normal;
+      }`);
   };
+  material.customProgramCacheKey = () => `coated ${own}`;
   return material;
 }
 

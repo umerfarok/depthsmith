@@ -19,7 +19,7 @@ const base = (fov) => ({ scene: new THREE.Scene(), camera: new THREE.Perspective
 const LAMP = '#ffead6';            // tungsten: a light source, not a palette role
 
 // ---------- the doorstep: 8 pm to 7 am ----------
-export async function createStep({ renderer, theme, breathe }) {
+export async function createStep({ theme, breathe }) {
   const { scene, camera } = base(32);
   const set = buildDoorstep(theme); await breathe();
   const box = buildBox(theme); await breathe();
@@ -38,10 +38,9 @@ export async function createStep({ renderer, theme, breathe }) {
   const sky = new THREE.HemisphereLight('#fff', '#000', 0);
   scene.add(set.group, box.group, lamp, lamp.target, sun, sun.target, sky);
   scene.background = new THREE.Color();
+  const light = (renderer) => studioEnvironment(renderer, { ambient: theme.get('ground'), rim: theme.get('object') });
   let night, dawn;
   theme.onChange(() => {
-    scene.environment?.dispose();
-    scene.environment = studioEnvironment(renderer, { ambient: theme.get('ground'), rim: theme.get('object') });
     night = new THREE.Color(theme.get('ground')); dawn = new THREE.Color(theme.get('paper'));
     sun.color.copy(hexMix(theme.get('light'), theme.get('paper'), 0.35)); sky.color.copy(dawn); sky.groundColor.copy(hexMix(theme.get('ground'), theme.get('object'), 0.4));
   });
@@ -49,7 +48,7 @@ export async function createStep({ renderer, theme, breathe }) {
   const cast = () => { for (const l of [lamp, sun]) l.shadow.autoUpdate = l.intensity > 0; };   // a light that is off draws no shadows
   const aim = (p, t) => { camera.position.set(...p); camera.lookAt(...t); };
   return {
-    scene, camera, inside, box,
+    scene, camera, light, inside, box,
     layout(w, h) { view.phone = w < 768; view.aspect = w / h; camera.aspect = w / h; camera.fov = view.phone ? 38 : 32; camera.updateProjectionMatrix(); },
     // 8 pm: lid shuts, the wheels turn, the camera comes in on the lock
     evening(p) {
@@ -75,7 +74,7 @@ export async function createStep({ renderer, theme, breathe }) {
 }
 
 // ---------- the bench: three stones and a strop under one lamp ----------
-export async function createBench({ renderer, theme, breathe }) {
+export async function createBench({ theme, breathe }) {
   const { scene, camera } = base(30);
   const GAP = 3.3;
   const grain = noiseTexture({ size: 1024, scale: 7, contrast: 0.55, seed: 23 }); grain.repeat.set(0.13, 1.6); await breathe();
@@ -109,17 +108,16 @@ export async function createBench({ renderer, theme, breathe }) {
   shade.add(shell, bulb, cord); scene.add(shade, lamp, lamp.target);
   await breathe();
   const knife = buildKnife(theme); scene.add(knife); await breathe();
+  const light = (renderer) => studioEnvironment(renderer, { ambient: theme.get('ground'), ambientPower: 0.7, rim: theme.get('object'), panels: [
+    { at: [0, 7, 1.5], size: [5, 3], color: LAMP, power: 6 }, { at: [-6, 2, 2], size: [1.4, 7], color: theme.get('object'), power: 3 }, { at: [5, 2.4, -5], size: [3, 6], color: theme.get('paper'), power: 3 }, { at: [0.6, 6.5, -4.6], size: [5, 2.6], color: theme.get('light'), power: 4.5 }] });
   theme.onChange(() => {
-    scene.environment?.dispose();
-    scene.environment = studioEnvironment(renderer, { ambient: theme.get('ground'), ambientPower: 0.7, rim: theme.get('object'), panels: [
-      { at: [0, 7, 1.5], size: [5, 3], color: LAMP, power: 6 }, { at: [-6, 2, 2], size: [1.4, 7], color: theme.get('object'), power: 3 }, { at: [5, 2.4, -5], size: [3, 6], color: theme.get('paper'), power: 3 }, { at: [0.6, 6.5, -4.6], size: [5, 2.6], color: theme.get('light'), power: 4.5 }] });
     scene.background = hexMix(theme.get('ground'), theme.get('paper'), 0.04);
     scene.fog = new THREE.Fog(scene.background, 9, 24);
   });
   scene.environmentIntensity = 0.95;
   const view = { phone: false };
   return {
-    scene, camera, stones, lamp,
+    scene, camera, light, stones, lamp,
     layout(w, h) { view.phone = w < 768; camera.aspect = w / h; camera.fov = view.phone ? 36 : 30; camera.updateProjectionMatrix(); },
     // p runs over four stations: 0 to 3 are the stones, 3 to 4 the strop. Each holds, then the camera moves on.
     pose(p) {
@@ -145,7 +143,7 @@ export async function createBench({ renderer, theme, breathe }) {
 }
 
 // ---------- the test: a sheet on a line, and one knife ----------
-export async function createTest({ renderer, theme, breathe }) {
+export async function createTest({ theme, breathe }) {
   const { scene, camera } = base(30);
   const H = 3.1, W = 2.35;
   const turn = new THREE.Group(); scene.add(turn);
@@ -179,13 +177,12 @@ export async function createTest({ renderer, theme, breathe }) {
   const knife = buildKnife(theme); knife.rotation.y = Math.PI / 2; turn.add(knife); await breathe();
   const key = new THREE.DirectionalLight('#fff', 2.5); key.position.set(-3.5, 5.5, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6;
   Object.assign(key.shadow.camera, { left: -6, right: 6, top: 5, bottom: -5, near: 1, far: 20 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02; scene.add(key);
-  theme.onChange(() => {
-    scene.environment?.dispose();
-    const [object, light, ground, paper] = ['object', 'light', 'ground', 'paper'].map(theme.get);
-    scene.environment = studioEnvironment(renderer, { ambient: object, ambientPower: 0.55, panels: [
-      { at: [0, 7, 3], size: [9, 3], color: light, power: 4 }, { at: [6, 0.6, 5], size: [2.4, 9], color: light, power: 5 }, { at: [8, -1, 0], size: [3, 8], color: ground, power: 0.6 }, { at: [-6, 1, 5], size: [4, 7], color: paper, power: 2 }] });
-    scene.background = new THREE.Color(object);
-  });
+  const light = (renderer) => {
+    const [object, white, ground, paper] = ['object', 'light', 'ground', 'paper'].map(theme.get);
+    return studioEnvironment(renderer, { ambient: object, ambientPower: 0.55, panels: [
+      { at: [0, 7, 3], size: [9, 3], color: white, power: 4 }, { at: [6, 0.6, 5], size: [2.4, 9], color: white, power: 5 }, { at: [8, -1, 0], size: [3, 8], color: ground, power: 0.6 }, { at: [-6, 1, 5], size: [4, 7], color: paper, power: 2 }] });
+  };
+  theme.onChange(() => { scene.background = new THREE.Color(theme.get('object')); });
   await breathe();
   theme.onChange(() => {
     const paper = theme.get('paper');
@@ -211,7 +208,7 @@ export async function createTest({ renderer, theme, breathe }) {
     }
   }
   return {
-    scene, camera,
+    scene, camera, light,
     layout(w, h) { view.phone = w < 768; view.aspect = w / h; camera.aspect = w / h; camera.fov = 30; camera.updateProjectionMatrix(); },
     // v: how far the knife has been drawn, 0 to 1. sharp: 15 degrees a side, or 25.
     pose(v, sharp) {

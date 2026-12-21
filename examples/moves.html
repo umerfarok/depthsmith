@@ -67,16 +67,11 @@ const theme = createTheme({ accept: true });
 document.querySelectorAll('[data-palette]').forEach((b) => b.addEventListener('click', () => theme.set(PALETTES[b.dataset.palette])));
 
 const engine = createEngine();
-const studio = (stage, room) => theme.onChange(() => {
-  stage.scene.environment?.dispose();
-  stage.scene.environment = studioEnvironment(stage.renderer, { ambient: theme.get(room), rim: theme.get('object') });
-  engine.wake();
-});
+const studio = (room) => (renderer) => studioEnvironment(renderer, { ambient: theme.get(room), rim: theme.get('object') });
 
 // Words with an object between their letters. The two paths are one mark in two parts.
 const PATHS = ['M10 0H50A10 10 0 0 1 60 10V50A10 10 0 0 1 50 60H10A10 10 0 0 1 0 50V10A10 10 0 0 1 10 0Z', 'M80 30A30 30 0 1 0 140 30A30 30 0 1 0 80 30Z M98 30A12 12 0 1 1 122 30A12 12 0 1 1 98 30Z'];
-const wordStage = createStage(document.querySelector('#words .canvas'), { environment: false });
-studio(wordStage, 'paper');
+const wordStage = createStage(document.querySelector('#words .canvas'), { environment: studio('paper') });
 const type = createTypeStage(document.querySelector('#words .pin'), wordStage);
 const objects = extrudeParts(PATHS, { depth: 22, bevel: 7, size: 1 }).map(({ geometry }) => {
   geometry.computeBoundingBox();
@@ -103,8 +98,8 @@ await wordStage.warm();
 if (engine.reduced) await type.freeze(drawWords);
 
 // The mark: a wire that becomes a solid with a face and a rim.
-const markStage = createStage(document.querySelector('#mark .canvas'), { environment: false });
-studio(markStage, 'ground');
+const markStage = createStage(document.querySelector('#mark .canvas'), { environment: studio('ground') });
+theme.onChange(() => { wordStage.relight(); markStage.relight(); engine.wake(); });
 const solidGeometry = extrudeSvg(PATHS, { depth: 26, bevel: 5, size: 3 });
 const solid = new THREE.Mesh(solidGeometry, [pearl(), theme.bind(satin({ roughness: 0.2 }), 'object')]);
 const wire = createWire(extrudeSvg(PATHS, { depth: 36, bevel: 0, size: 3 }), { width: 1.6, order: 'across' });

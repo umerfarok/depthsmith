@@ -219,9 +219,9 @@ export function mergeStatic(group, { keep = [] } = {}) {
   const toGroup = group.matrixWorld.clone().invert();
   const kinds = new Map();
   const visit = (o) => {
-    if (keep.includes(o)) return;
+    if (keep.includes(o) || (!o.visible && o !== group)) return; // what is hidden has its own moment, with all that hangs from it
     o.children.forEach(visit);
-    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.visible || o.children.length) return;
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.children.length) return;
     const at = toGroup.clone().multiply(o.matrixWorld);
     if (at.determinant() < 0) return; // mirrored: its faces would turn inside out
     const key = [o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder].join();

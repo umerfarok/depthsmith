@@ -44,7 +44,10 @@ export function sun(scene, { from = [4, 6, 3], target = [0, 0, 0], box = [30, 8,
 //   scene.add(copies(postGeometry, wood, places));
 // A thing made of several materials is one copies() a part, all from the same places. Every copy costs its triangles, once
 // more in the shadow pass: give the far ones a simpler geometry and cast: false.
-export function copies(geometry, material, places, { cast = true, receive = true } = {}) {
+// A whole object made of parts, such as loadModel()'s, is copiesOf(): one draw call a part. scale is then times its own size.
+//   scene.add(copiesOf((await loadModel('chair.glb', { height: 0.9 })).object, places));
+// Count first: a model of 4,000 triangles, a hundred times, with a shadow, is 800,000, and a page has 100,000 in all.
+export function copies(geometry, material, places, { cast = true, receive = true, part = new THREE.Matrix4() } = {}) {
   const mesh = new THREE.InstancedMesh(geometry, material, places.length);
   const dummy = new THREE.Object3D(), tone = new THREE.Color();
   const coloured = places.some((p) => p.color != null);
@@ -54,12 +57,24 @@ export function copies(geometry, material, places, { cast = true, receive = true
     dummy.rotation.set(tilt, turn, 0);
     if (Array.isArray(scale)) dummy.scale.set(...scale); else dummy.scale.setScalar(scale);
     dummy.updateMatrix();
-    mesh.setMatrixAt(i, dummy.matrix);
+    mesh.setMatrixAt(i, dummy.matrix.multiply(part));
     if (coloured) mesh.setColorAt(i, tone.set(color ?? '#ffffff'));
   });
   mesh.castShadow = cast;
   mesh.receiveShadow = receive;
   return mesh;
+}
+
+export function copiesOf(object, places, options) {
+  object.updateMatrixWorld(true);
+  const group = new THREE.Group(), toObject = object.matrixWorld.clone().invert();
+  object.traverse((o) => {
+    if (!o.isMesh) return;
+    const part = toObject.clone().multiply(o.matrixWorld);
+    if (part.determinant() < 0) throw new Error(`copiesOf: "${o.name}" is mirrored, and three.js draws a mirrored copy inside out. Apply its scale in the model`);
+    group.add(copies(o.geometry, o.material, places, { ...options, part }));
+  });
+  return group;
 }
 
 // One weather for the whole place: mist that lies in a valley, water that colours whatever is under it, dust that thickens

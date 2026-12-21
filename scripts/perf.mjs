@@ -32,7 +32,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
-import { launch, sleep } from './chrome.mjs';
+import { aboutThePage, launch, sleep } from './chrome.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
@@ -261,13 +261,18 @@ try {
     await sleep(10000);
     const resting = await evaluate(`(async () => { const d = window.__perf; d.draws = 0; await new Promise((r) => setTimeout(r, 1500)); return Math.round(d.draws / 1.5); })()`);
 
+    // A scene that failed to build draws nothing, and nothing is well within every budget.
+    const missing = third.contexts > 0 && !await evaluate('window.__perf.sceneAt');
+
     let trips = null;
     if (away) {
       const thrown = [], off = on('Runtime.exceptionThrown', ({ exceptionDetails: x }) => thrown.push((x.exception?.description ?? x.text).split('\n')[0]));
       await send('Runtime.enable');
-      const page = await evaluate('window.__perf.page = Math.random()');
-      const visits = [await evaluate(trip(2500)), await evaluate(trip(150)), await evaluate(trip(1500))];
-      if (await evaluate('window.__perf.page') !== page) throw new Error('--away: this link loads a new page, so nothing can be left behind. It is for apps that change pages without loading them');
+      const visits = [];
+      for (const wait of [2500, 150, 1500]) visits.push(await evaluate(trip(wait)).catch((error) => {
+        if (!/navigated/.test(error.message)) throw error;
+        throw aboutThePage('--away: this link loads a new page, so nothing can be left behind. It is for apps that change pages without loading them');
+      }));
       off();
       trips = { first: visits[0], third: visits[2], thrown: [...new Set(thrown)] };
     }
@@ -275,6 +280,7 @@ try {
     const b = p.budget;
     const software = /swiftshader|llvmpipe|software/i.test(load.gpu);
     const problems = [
+      missing && 'the page opened a graphics context and never drew on the screen: its scene failed or was never asked for. shoot.mjs prints what the console says',
       load.lcp > b.lcp && `largest paint ${Math.round(load.lcp)} ms (${b.lcp} at most) on ${load.lcpOf}`,
       load.sceneAt > b.scene && `the scene shows after ${Math.round(load.sceneAt)} ms (${b.scene} at most)`,
       load.blocked > b.blocked && `the main thread is blocked for ${Math.round(load.blocked)} ms while loading (${b.blocked} at most); the longest task is ${Math.round(load.longest)} ms`,

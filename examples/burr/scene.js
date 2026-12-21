@@ -3,22 +3,19 @@
 import * as THREE from 'three';
 import { createStage } from '../../templates/blocks/stage.js';
 import { createPost } from '../../templates/blocks/post.js';
-import { openStudio } from '../../templates/blocks/studio.js';
 import { range, slices } from '../../templates/blocks/engine.js';
 import { createHero } from './hero.js';
 import { createStep, createBench, createTest } from './scenes.js';
 
 export async function createScene({ container, theme, words, lane, sections }) {
-  const stage = createStage(container, { environment: false, keyLight: 0, maxDpr: innerWidth < 768 ? 1.5 : 2 });
-  const { renderer, size } = stage;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const stage = createStage(container, { environment: false, keyLight: 0, shadows: true, maxDpr: innerWidth < 768 ? 1.5 : 2 });
+  const { size } = stage;
   // Built in short steps, so the page answers a tap while the scene is made.
   const breathe = slices();
-  await openStudio(renderer);
-  const hero = await createHero({ renderer, theme, words, lane, breathe });
-  const step = await createStep({ renderer, theme, breathe });
-  const bench = await createBench({ renderer, theme, breathe });
-  const test = await createTest({ renderer, theme, breathe });
+  const hero = await createHero({ theme, words, lane, breathe });
+  const step = await createStep({ theme, breathe });
+  const bench = await createBench({ theme, breathe });
+  const test = await createTest({ theme, breathe });
   const places = [hero, step, bench, test];
 
   // the veil: the lamp goes off at the door and on at the bench, through the page's own dark
@@ -41,7 +38,8 @@ export async function createScene({ container, theme, words, lane, sections }) {
     back: [[step, () => step.morning(now.back)]],
   };
   stage.layers.shift();
-  for (const section of sections) for (const [{ scene, camera }, pose] of poses[section.id]) stage.layer({ scene, camera, section, pose, environment: false });
+  for (const section of sections) for (const [{ scene, camera, light = false }, pose] of poses[section.id]) stage.layer({ scene, camera, section, pose, environment: light });
+  theme.onChange(stage.relight);
   const post = createPost(stage, { grain: 0.025, vignette: 0.14 });
 
   const layout = () => { for (const p of places) p.layout(size.width, size.height); };

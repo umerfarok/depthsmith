@@ -150,7 +150,8 @@ export function createDrawnPath(host, buildPoints, {
   const ro = new ResizeObserver(rebuild);
   ro.observe(host);
   rebuild();
-  document.fonts?.ready.then(rebuild);
+  let gone = false; // the visitor may leave before the web font arrives
+  document.fonts?.ready.then(() => { if (!gone) rebuild(); });
 
   return {
     draw,
@@ -159,6 +160,6 @@ export function createDrawnPath(host, buildPoints, {
     get progress() { return progress; },
     rebuild,
     svg,
-    dispose() { ro.disconnect(); svg.remove(); },
+    dispose() { gone = true; ro.disconnect(); svg.remove(); },
   };
 }

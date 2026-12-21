@@ -42,8 +42,8 @@ export function createMorphPoints(targets, { size = 0.06, color = '#ffffff', opa
   if (targets.some((t) => t.length !== n)) throw new Error('createMorphPoints: targets differ in length');
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(targets[0].slice(), 3));
-  geometry.setAttribute('aFrom', new THREE.BufferAttribute(targets[0], 3));
-  geometry.setAttribute('aTo', new THREE.BufferAttribute(targets[1], 3));
+  geometry.setAttribute('aFrom', new THREE.BufferAttribute(targets[0].slice(), 3)); // written over from segment to segment
+  geometry.setAttribute('aTo', new THREE.BufferAttribute(targets[1].slice(), 3));
   const seeds = new Float32Array(n / 3).map(() => Math.random());
   geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
 
@@ -77,6 +77,7 @@ export function createMorphPoints(targets, { size = 0.06, color = '#ffffff', opa
       }`,
   });
   const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false; // three.js would judge every shape by where the first one stands
   let segment = 0;
 
   return {

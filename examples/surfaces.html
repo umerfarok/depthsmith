@@ -32,8 +32,7 @@ import { clay, metal, satin, touched } from '../templates/blocks/materials.js';
 import { studioEnvironment } from '../templates/blocks/studio.js';
 import { roundedBox } from '../templates/blocks/shapes.js';
 
-const stage = createStage(document.getElementById('stage'), { environment: false, distance: 9 });
-stage.scene.environment = studioEnvironment(stage.renderer, { ambient: '#eceee9', rim: '#2b6b55' });
+const stage = createStage(document.getElementById('stage'), { environment: (renderer) => studioEnvironment(renderer, { ambient: '#eceee9', rim: '#2b6b55' }), distance: 9 });
 const pot = new THREE.LatheGeometry(new THREE.SplineCurve([[0.001, -0.5], [0.45, -0.47], [0.6, -0.1], [0.5, 0.25], [0.3, 0.42], [0.001, 0.46]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(48), 80);
 const block = roundedBox({ width: 0.95, height: 0.8, depth: 0.5, radius: 0.09, segments: 6 });
 const SET = [

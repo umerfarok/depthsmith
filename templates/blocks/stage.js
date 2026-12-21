@@ -35,9 +35,12 @@ const texturesOf = (o) => {
 //   warm(): compiles every material and uploads every texture and geometry of every layer, visible or not. Await it once the scene is
 //     built, behind the poster, so no chapter stalls the first time it shows and no control waits on a shader. It gives true, or
 //     false when the stage was disposed of meanwhile: the visitor has left, so stop there.
+//   relight(): makes every environment light again. Call it when the palette has changed: theme.onChange(stage.relight). A light
+//     that does not exist yet is left to warm().
 //   dispose(): safe at any moment, also while the scene is still being built or warmed. The finish (post.js) goes with it.
 //   A phone may take the graphics context away (a call, a long time in the background) and give it back empty. three.js
-//     uploads its own data again; the stage makes the environment light again, or every object would come back black.
+//     uploads its own data again; the stage makes the environment lights again, or every object would come back black. It can only
+//     make those it was given as a function: set scene.environment by hand to nothing but a picture file (an HDRI).
 export function createStage(container, {
   fov = 32,
   distance = 6,
@@ -84,15 +87,22 @@ export function createStage(container, {
   };
   // The stage's own light is `true` for every layer, so the ones that share it hold one texture.
   const layers = [{ scene, camera, section: null, pose: null, environment: !!environment }];
+  const common = plain ? room : environment;
   let shared = null;
-  const relight = ({ scene: own, environment: made }) => {
-    if (made === true && environment) own.environment = shared ??= plain ? room() : environment(renderer);
-    else if (made && made !== true) own.environment = made(renderer);
-  };
+  const makerOf = (layer) => (layer.environment === true ? common && (() => (shared ??= common(renderer))) : layer.environment);
   // Made when the first frame needs it, or by warm(), which compiles its shaders beside the page. A scene the page has given
   // a light of its own by then keeps it.
-  const light = () => { for (const layer of layers) if (!layer.scene.environment) relight(layer); };
-  const restored = () => { shared = null; layers.forEach(relight); draw(); };
+  const dark = (layer) => makerOf(layer) && !layer.scene.environment;
+  const lit = (layer) => { if (dark(layer)) layer.scene.environment = makerOf(layer)(renderer); };
+  const light = () => layers.forEach(lit);
+  // A picture file a scene is lit with stays: three.js uploads that again itself.
+  const relight = () => {
+    const made = layers.filter((layer) => makerOf(layer) && layer.scene.environment?.isRenderTargetTexture);
+    shared = null;
+    for (const layer of made) { layer.scene.environment?.dispose(); layer.scene.environment = null; }
+    if (made.length) light();
+  };
+  const restored = () => { relight(); if (warm) paint(); };
   canvas.addEventListener('webglcontextrestored', restored);
   scene.environmentIntensity = environmentIntensity;
   let key = null;
@@ -108,7 +118,7 @@ export function createStage(container, {
     scene.add(key);
   }
 
-  const extras = []; // { compile, dispose } of what draws over the stage
+  const extras = []; // { compile, draw, dispose } of what draws over the stage
   const size = { width: 1, height: 1 };
   const fit = (view) => {
     if (!view.isPerspectiveCamera) return; // an orthographic camera is framed by the page
@@ -131,7 +141,7 @@ export function createStage(container, {
     const [first] = layers;
     if (layers.length === 1 && !first.section && !first.pose) { renderer.render(first.scene, first.camera); return; }
     const autoClear = renderer.autoClear;
-    const box = canvas.getBoundingClientRect();
+    const box = canvas.getBoundingClientRect(), ratio = renderer.getPixelRatio();
     renderer.setClearAlpha(renderer.getClearAlpha()); // a layer with a background colour leaves it as the clear colour
     renderer.clear();
     renderer.autoClear = false;
@@ -140,8 +150,10 @@ export function createStage(container, {
         const r = layer.section.getBoundingClientRect();
         const top = Math.max(r.top, box.top), bottom = Math.min(r.bottom, box.bottom);
         const left = Math.max(r.left, box.left), right = Math.min(r.right, box.right);
-        if (bottom - top < 0.5 || right - left < 0.5) continue;
-        renderer.setScissor(left - box.left, box.bottom - bottom, right - left, bottom - top); // measured from the bottom
+        // Measured from the bottom, and cut at whole pixels of the canvas: two sections that meet inside one would leave it empty.
+        const [x, y, x2, y2] = [left - box.left, box.bottom - bottom, right - box.left, box.bottom - top].map((v) => Math.round(v * ratio) / ratio);
+        if (x2 <= x || y2 <= y) continue;
+        renderer.setScissor(x, y, x2 - x, y2 - y);
         renderer.setScissorTest(true);
       }
       if ((!whole && layer.pose?.() === false) || !layer.scene.visible) { renderer.setScissorTest(false); continue; }
@@ -151,7 +163,10 @@ export function createStage(container, {
     }
     renderer.autoClear = autoClear;
   };
-  const ro = new ResizeObserver(resize);
+  let paint = draw; // or the finish (post.js), which draws in its place
+  // A canvas is empty once it has a new size, and this comes after the page has drawn its frame. Without a second one the scene
+  // blinks at every step of a resize, and is gone when the loop is at rest.
+  const ro = new ResizeObserver(() => { resize(); if (warm && visible) paint(); });
   ro.observe(container);
   resize();
 
@@ -202,21 +217,24 @@ export function createStage(container, {
   io.observe(container);
 
   // three.js draws shadows with materials it makes for itself, in the middle of the first frame. Their twins, made here, bring
-  // the same shaders in beside the page. Gives what to dispose of once that frame is drawn.
+  // the same shaders in beside the page. Gives what to dispose of once that frame is drawn. An object that bends in its vertex
+  // shader brings its own (customDepthMaterial), which three.js dresses in the same way.
   const compileShadows = (own, view) => {
     const lamps = new Set(), twins = new Map(), casters = new THREE.Group();
     own.traverse((o) => { if (o.isLight && o.castShadow) lamps.add(o.isPointLight ? THREE.MeshDistanceMaterial : THREE.MeshDepthMaterial); });
     const turned = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+    const dress = ({ map = null, alphaMap = null, alphaTest, displacementMap = null, side, shadowSide }) => ({ map, alphaMap, alphaTest, displacementMap, side: shadowSide ?? turned[side] });
     const twin = (m, Kind) => {
-      const { map, alphaMap, alphaTest, displacementMap } = m;
-      const made = new Kind({ map, alphaMap, alphaTest, displacementMap, side: m.shadowSide ?? turned[m.side] });
+      const made = new Kind(dress(m));
       if (made.isMeshDepthMaterial && parseInt(THREE.REVISION) < 182) made.depthPacking = THREE.RGBADepthPacking;
       return made;
     };
     own.traverse((o) => {
       if (!o.castShadow || !o.material) return;
       for (const Kind of lamps) {
+        const custom = Kind === THREE.MeshDistanceMaterial ? o.customDistanceMaterial : o.customDepthMaterial;
         const material = [o.material].flat().map((m) => {
+          if (custom) return Object.assign(custom, dress(m));
           const kinds = twins.get(m) ?? twins.set(m, new Map()).get(m);
           return kinds.get(Kind) ?? kinds.set(Kind, twin(m, Kind)).get(Kind);
         });
@@ -234,10 +252,8 @@ export function createStage(container, {
   const heat = async () => {
     if (gone) return false;
     const breathe = slices();
-    if (layers.some((layer) => layer.environment && !layer.scene.environment)) await Promise.all([openStudio(renderer), plain && compileInto(renderer, plain)]);
-    if (gone) return false;
-    light();
-    await breathe();
+    if (layers.some(dark)) await Promise.all([openStudio(renderer), plain && compileInto(renderer, plain)]);
+    for (const layer of layers) { if (gone) return false; lit(layer); await breathe(); }
     const places = [...new Map(layers.map((layer) => [layer.scene, layer])).values()];
     // The browser compiles them side by side, so the scenes wait for the slowest shader and not for the sum.
     const compiling = [], twins = [];
@@ -321,10 +337,12 @@ export function createStage(container, {
       return floor;
     },
     light,
+    relight,
     ready,
     render() { if (ready()) draw(); },
-    // What draws over the stage (post.js) is compiled by the warm-up and goes with the stage. compile() returns a promise.
-    over(extra) { extras.push(extra); },
+    // What draws over the stage (post.js) is compiled by the warm-up and goes with the stage. compile() returns a promise, draw()
+    // draws the last frame again.
+    over(extra) { extras.push(extra); paint = extra.draw; },
     warm() { return warming = heat(); },
     dispose() {
       gone = true;

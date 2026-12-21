@@ -15,7 +15,7 @@
 // Usage: node tokens.mjs <product source dir> [more dirs] [--tailwind <dir>] [--top 8] [--out product.md]
 //                        [--json product.json]
 // With --out the report goes to that file and only a summary is printed.
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -52,6 +52,7 @@ const walk = (dir) => {
   }
 };
 for (const r of roots) walk(r);
+if (!files.length) { console.error(`Nothing to read in ${roots.join(', ')}: no code, styles or JSON there. Give the folder with the product's source.`); process.exit(1); }
 const code = files.filter((f) => CODE.has(f.ext));
 const styles = files.filter((f) => STYLE.has(f.ext));
 // CSS inside components (Vue, Svelte, Astro, HTML) is parsed with the style files.
@@ -517,9 +518,10 @@ if (themeFiles.length) {
 }
 
 const report = lines.join('\n');
+const save = (file, text) => { mkdirSync(dirname(resolve(file)), { recursive: true }); writeFileSync(file, text); };
 if (flag('json')) {
   const obj = (m) => Object.fromEntries(ranked(m, 1e6));
-  writeFileSync(flag('json'), JSON.stringify({
+  save(flag('json'), JSON.stringify({
     roots: roots.map(show), tailwind: { declared: twDeclared, installed: twInstalled, dir: twDir && show(twDir) }, notes,
     variables: { base: Object.fromEntries(base), scoped: Object.fromEntries([...scoped].map(([s, m]) => [s, Object.fromEntries(m)])) },
     colours: Object.fromEntries(Object.entries(kinds).map(([k, m]) => [k, ranked(m, 1e6).map(([key, n]) => ({ key, n, hex: colourInfo.get(key)?.hex ?? null }))])),
@@ -530,7 +532,7 @@ if (flag('json')) {
   }, null, 2));
 }
 if (flag('out')) {
-  writeFileSync(flag('out'), report + '\n');
+  save(flag('out'), report + '\n');
   // The most used chromatic colours (OKLab chroma 0.06 or more, so tinted neutrals such as slate stay out), by any
   // use: the product's primary is nearly always first.
   const chromatic = new Map();

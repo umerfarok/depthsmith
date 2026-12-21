@@ -151,9 +151,9 @@ for (const [id, name] of BUTTONS) {
 const beats = $$('.beat'), world = $('#world'), TURNS = [1.95, 3.2, 4.42];
 if (live) await scenes();
 async function scenes() {
-  const [{ createStage }, { createLabels }, { createTable }, { createStreet }] = await Promise.all([import('../../templates/blocks/stage.js'), import('../../templates/blocks/labels.js'), import('./table.js'), import('./street.js')]);
+  const [{ createStage }, { createLabels }, { createTable, morning }, { createStreet }] = await Promise.all([import('../../templates/blocks/stage.js'), import('../../templates/blocks/labels.js'), import('./table.js'), import('./street.js')]);
   const theme = createTheme(), holder = $('#stage');
-  const stage = createStage(holder, { shadows: true, keyLight: 0, environment: false, maxDpr: innerWidth < 768 ? 1.5 : 2 });
+  const stage = createStage(holder, { shadows: true, keyLight: 0, environment: morning(theme), maxDpr: innerWidth < 768 ? 1.5 : 2 });
   const table = await createTable(stage, theme), labels = createLabels(stage), state = { rise: 0, test: 0, hush: 0, aids: 0, play: null };
 
   // The note sheet is as long as what is written on it.
@@ -204,10 +204,10 @@ async function scenes() {
   // A key press that reaches a control in the story brings its part of the story with it.
   $('.listen').addEventListener('focusin', () => { if (!beats[2].classList.contains('on')) scrollTo({ top: world.offsetTop + innerHeight * 4.1, behavior: 'instant' }); });
 
-  const who = $('#who'), street = createStreet(stage, theme, table.kit, stage.scene.environment), arrive = engine.chapter(who, { start: 0.7, end: 1.5, smooth: 0.12 });
+  const who = $('#who'), street = createStreet(stage, theme, table.kit), arrive = engine.chapter(who, { start: 0.7, end: 1.5, smooth: 0.12 });
   const ground = () => { street.room.ground = Math.min(0.42, ($('.people').offsetHeight + 8) / stage.size.height); };
   new ResizeObserver(ground).observe($('.people')); ground();
-  stage.layer({ scene: street.scene, camera: street.camera, section: who, environment: false, pose: () => street.pose(arrive()) });
+  stage.layer({ scene: street.scene, camera: street.camera, section: who, pose: () => street.pose(arrive()) });
   // Both scenes are made ready once, behind a poster that is the same picture as the first frame.
   await stage.warm(); engine.wake();
   requestAnimationFrame(() => holder.classList.add('ready'));

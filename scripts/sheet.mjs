@@ -8,8 +8,8 @@
 //   --crop-top  takes this many pixels off the top of each picture first: the navigation, whose logo gives a page away
 //   --on        the colour behind a picture with a clear ground, a light grey without it
 //   --names     the label over each picture, in order. File names without it; for a blind test give letters
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, extname, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch } from './chrome.mjs';
 
@@ -71,6 +71,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       })()`) });
     }
     const jpeg = await evaluate(compose(cells, flag('title', '')));
+    mkdirSync(dirname(resolve(out)), { recursive: true });
     writeFileSync(out, Buffer.from(jpeg.split(',')[1], 'base64'));
     console.log(resolve(out));
   } finally {

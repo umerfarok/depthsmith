@@ -1,8 +1,7 @@
 # State: <product>
 
 The run's memory. A new session reads this first and starts from it, instead of reading the run again. Keep it
-under about 60 lines and current: update it at the end of every step and every review round (SKILL.md, "Spend
-tokens on the page").
+under about 60 lines, and update it at the end of every step and every review round.
 
 ## Where the run is
 

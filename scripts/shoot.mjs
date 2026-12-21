@@ -181,7 +181,7 @@ const judged = new Set(), productWords = new Set(); // --legible: what was repor
 // one shows what they stand on. A letter is read against what touches it, so only the pixels beside the letters count, and
 // each line is judged by its worst stretch, about as wide as it is tall. A scroll script fades words through the style
 // attribute: words part of the way through such a fade are left out. Two more things a reader would trip over: words that
-// were on the screen and could not be seen at any stop, and words of one element lying across another's. Words that are
+// were on the screen and could not be seen at any stop, or ran off its side at every one, and words of one text lying across another's. Words that are
 // aria-hidden and fainter than 1.5 are a texture, and are left out.
 const wordsOn = `(() => {
   const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
@@ -215,7 +215,14 @@ const wordsOn = `(() => {
     }
     return cuts.get(e);
   };
-  const owners = [], lines = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  // Letters and words set in elements of their own are still one text, and may lean on each other: a tilted headline, a split one.
+  const textOf = (e) => {
+    const block = e.closest('h1, h2, h3, h4, h5, h6, p');
+    if (block) return block;
+    while (e.parentElement && (getComputedStyle(e).display.startsWith('inline') || e.textContent.trim().length < 3)) e = e.parentElement;
+    return e;
+  };
+  const owners = [], texts = [], lines = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode());) {
     const e = n.parentElement;
     if (!n.data.trim() || e.closest('script, style, noscript, template, :disabled, [aria-disabled="true"]')) continue;
@@ -224,6 +231,8 @@ const wordsOn = `(() => {
     const [r, gr, b, a] = rgba(e instanceof SVGElement ? s.fill : s.webkitTextFillColor);
     if (!a) continue;
     if (!owners.includes(e)) owners.push(e);
+    const block = textOf(e);
+    if (!texts.includes(block)) texts.push(block);
     const range = document.createRange();
     range.selectNodeContents(n);
     for (const box of range.getClientRects()) {
@@ -234,7 +243,7 @@ const wordsOn = `(() => {
       while (y < end && covered(e, x + w / 2, y + 1)) y += 2;
       while (end > y && covered(e, x + w / 2, end - 1)) end -= 2;
       const h = end - y;
-      if (w > 4 && h > 4) lines.push({ of: owners.indexOf(e), hidden: !!e.closest('[aria-hidden="true"]'), whole: whole && h > box.height - 1, still: !bars(e), product: !!e.closest('[class^="ui-"], [class*=" ui-"]'), text: n.data.trim().replace(/\\s+/g, ' ').slice(0, 40), x, y, w, h, ink: [r, gr, b], alpha: a / 255 * opacity(e), needs: size >= 24 || (size >= 18.66 && s.fontWeight >= 700) ? 3 : 4.5 });
+      if (w > 4 && h > 4) lines.push({ of: owners.indexOf(e), block: texts.indexOf(block), hidden: !!e.closest('[aria-hidden="true"]'), whole: whole && h > box.height - 1, off: box.left < -2 || box.right > innerWidth + 2, still: !bars(e), product: !!e.closest('[class^="ui-"], [class*=" ui-"]'), text: n.data.trim().replace(/\\s+/g, ' ').slice(0, 40), x, y, w, h, ink: [r, gr, b], alpha: a / 255 * opacity(e), needs: size >= 24 || (size >= 18.66 && s.fontWeight >= 700) ? 3 : 4.5 });
     }
   }
   return lines;
@@ -249,7 +258,7 @@ const judgeWords = (loud, clear, lines) => `(async () => {
   const [loud, clear] = [await pixels(await ${decoded(loud)}), await pixels(await ${decoded(clear)})];
   const light = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   const luminance = (r, g, b) => 0.2126 * light(r) + 0.7152 * light(g) + 0.0722 * light(b);
-  const lines = ${JSON.stringify(lines)}, low = [], seen = [], unseen = [], crossed = [];
+  const lines = ${JSON.stringify(lines)}, low = [], seen = [], unseen = [], crossed = [], fits = [], cut = [];
   for (const l of lines) {
     // A page a little wider than the screen has a taller window than the picture shows.
     l.w = Math.min(l.w, loud.canvas.width - l.x);
@@ -276,19 +285,20 @@ const judgeWords = (loud, clear, lines) => `(async () => {
       if (ratios.length < 12) continue; // no letter here, or something covers it
       worst = Math.min(worst, ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.15)]);
     }
-    l.texture = l.hidden && worst < 1.5; // kept from a screen reader and barely there: a pattern made of words
+    l.texture = l.hidden && (worst < 1.5 || worst === Infinity); // kept from a screen reader and barely there: a pattern made of words
     if (worst < l.needs && !l.texture) low.push({ product: l.product, text: '"' + l.text + '" ' + worst.toFixed(1) + ' (needs ' + l.needs + ')' });
     l.letters = letters;
+    if (letters > 12 && !l.hidden) (l.off ? cut : fits).push(l.text);
     if (letters > 12) seen.push(l.text); else if (l.whole && /\\p{L}{3}/u.test(l.text)) unseen.push(l.text);
   }
   // The box of a line is taller than its letters, so only the middle of it counts.
   const core = (l) => ({ x: l.x, r: l.x + l.w, y: l.y + l.h * 0.28, b: l.y + l.h * 0.78 });
   lines.forEach((a, i) => lines.slice(i + 1).forEach((b) => {
-    if (a.of === b.of || a.text === b.text || !a.still || !b.still || !(a.letters > 12) || !(b.letters > 12) || a.texture || b.texture) return;
+    if (a.block === b.block || a.text === b.text || !a.still || !b.still || !(a.letters > 12) || !(b.letters > 12) || a.texture || b.texture) return;
     const [p, q] = [core(a), core(b)];
     if (Math.min(p.r, q.r) - Math.max(p.x, q.x) > 6 && Math.min(p.b, q.b) - Math.max(p.y, q.y) > 3) crossed.push('"' + a.text + '" and "' + b.text + '" lie across each other');
   }));
-  return { low, seen, unseen, crossed };
+  return { low, seen, unseen, crossed, fits, cut };
 })()`;
 // A shot as 32 by 20 grey levels, to tell whether two stops show the same picture.
 const thumb = (png) => `(async () => {
@@ -300,7 +310,8 @@ const thumb = (png) => `(async () => {
   const d = g.getImageData(0, 0, 32, 20).data;
   return Array.from({ length: 640 }, (_, i) => Math.round((d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3));
 })()`;
-const same = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length < 1.5;
+// Counted in parts of the picture: a few words on a plain page change little in all, and a loader's own wheel turns in a part or two.
+const same = (a, b) => a.filter((v, i) => Math.abs(v - b[i]) >= 6).length < 5;
 
 // --walk: the page in steps of a fifth of a screen. A frame is empty when no two neighbouring parts of it differ (a plain
 // ground, a gradient, a vignette), below the 80px a header takes; it stands still when no part of it changed.
@@ -492,7 +503,8 @@ try {
     if (walk) await walkDown(w, h);
     const seen = [];
     const lateType = new Set();
-    const legibleWords = new Set(), hidden = new Map(); // --legible: the words that were seen, and where the others should have been
+    // --legible: the words that were seen, and where the others should have been; those that were whole, and where the others were cut
+    const legibleWords = new Set(), hidden = new Map(), wholeWords = new Set(), cutWords = new Map();
     for (const stop of stops) {
       const top = stop.id
         ? `(() => { const el = document.getElementById(${JSON.stringify(stop.id)});
@@ -522,6 +534,8 @@ try {
         const read = await evaluate(judgeWords(...shots, lines));
         read.seen.forEach((text) => legibleWords.add(text));
         read.unseen.forEach((text) => hidden.set(text, hidden.get(text) ?? stop.label));
+        read.fits.forEach((text) => wholeWords.add(text));
+        read.cut.forEach((text) => cutWords.set(text, cutWords.get(text) ?? stop.label));
         for (const text of read.crossed) report('words', `${stop.label}: ${text}`);
         for (const { product, text } of read.low) {
           if (product) productWords.add(text);
@@ -537,6 +551,7 @@ try {
       if (sheet) sheetCells.push({ w, name: `w${w} ${stop.label}`, src: await evaluate(shrink(data, scale)) });
     }
     for (const [text, at] of hidden) if (!legibleWords.has(text)) report('words', `${at}: "${text}" is on the screen and cannot be seen: something lies over it`);
+    for (const [text, at] of cutWords) if (!wholeWords.has(text)) report('words', `${at}: "${text}" runs off the side of the screen, at this and every other stop`);
     if (lateType.size) report('type', `never loaded, so the shots show a fallback face: ${[...lateType].join(', ')}`);
     // A page that never left its loader, or scrolls by its own script, gives the same picture at every stop.
     if (seen.length > 2 && seen.every((s) => same(s, seen[0]))) {

@@ -73,9 +73,9 @@ function van(kit) {
   return { group, body, wheels, draw };
 }
 
-export function createStreet(stage, theme, kit, environment) {
+export function createStreet(stage, theme, kit) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 1, 80), set = new THREE.Group();
-  scene.environment = environment; scene.environmentIntensity = 0.62;
+  scene.environmentIntensity = 0.62;
   scene.background = kit.mix('ground', 'ink', 0.25);   // the road, on down past the frame
   const plain = (role, b, t, o) => kit.matte(b ? kit.mix(role, b, t) : kit.col(role), undefined, { roughness: 0.9, ...o });
   const stone = plain('linen', 'steel', 0.35), frame = plain('china'), pane = kit.glaze(kit.mix('ground', 'steel', 0.38), undefined, { roughness: 0.12 }), net = plain('china', 'steel', 0.3);

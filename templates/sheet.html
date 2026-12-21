@@ -82,7 +82,7 @@
 </section>
 
 <script>
-// EDIT: the example, its palette roles (references/palette.md), the before and category screenshots, the
+// EDIT: the example, its palette file, the before and category screenshots, the
 // bar rows (references/craft.md), the contrast and coverage output pasted as text, and the two concepts not
 // built. Grey placeholders on purpose.
 const EXAMPLE = {
@@ -90,9 +90,9 @@ const EXAMPLE = {
   name: 'Concept name',
   idea: 'One sentence: the product truth and the metaphor, and why this concept over the other two.',
   path: 'example.html',
-  palette: { paper: '#eeeeee', ink: '#111111', action: '#555555', object: '#999999' },
+  palette: 'palette.css',
   before: 'before/w1440-p000.png',
-  category: [{ name: 'Competitor', image: 'category/competitor.png' }],
+  category: [{ name: 'Competitor', image: 'category/competitor/w1440-p000.png' }],
   // One row per scroll position: our shot, its layer count, and the bar's shots at the same position.
   bar: [{ position: '0.25', ours: 'after/w1440-p025.png', layers: 'ground, structure, words, product, detail',
           theirs: [{ name: 'Best-in-class site', image: 'bar/site/w1440-p025.png' }] }],
@@ -141,8 +141,10 @@ for (const r of EXAMPLE.bar) {
 $('desktop').querySelector('iframe').src = EXAMPLE.path;
 $('phone').querySelector('iframe').src = EXAMPLE.path;
 $('open').href = EXAMPLE.path;
-$('swatches').innerHTML = Object.entries(EXAMPLE.palette)
-  .map(([k, v]) => `<span><i style="background:${v}"></i>${k} ${v}</span>`).join('');
+fetch(EXAMPLE.palette).then((r) => { if (!r.ok) throw new Error(`${EXAMPLE.palette}: ${r.status}`); return r.text(); }).then((css) => {
+  $('swatches').innerHTML = [...css.matchAll(/--([\w-]+)\s*:\s*(#[0-9a-f]{3,8})\b/gi)]
+    .map(([, k, v]) => `<span><i style="background:${v}"></i>${k} ${v}</span>`).join('');
+});
 $('contrast').textContent = EXAMPLE.contrast;
 $('coverage').textContent = EXAMPLE.coverage;
 for (const a of EXAMPLE.alternatives) {
