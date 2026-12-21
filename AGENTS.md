@@ -13,7 +13,7 @@ When working on the skill itself:
 - Scripts stay zero-dependency Node.
 - Run `node scripts/check-skill.mjs` before every commit. It fails on frontmatter an agent cannot read, a file that is
   named but missing, and a syntax error.
-- After changing a block, shoot its bench (`examples/blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`) and the samples, and look.
+- After changing a block, shoot its bench (`examples/blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`) and the samples, and look.
 - Test a change on more than one fictional product (see `examples/`) before claiming it works.
 - Keep the "nothing lost" guarantee: a change to the run must still inventory the current page and check the
   new one against it with `scripts/content-diff.mjs`.

@@ -44,6 +44,9 @@ empty gap: gaps where 3D used to be are the most common phone failure.
   negative margin, so the target grows and the layout does not.
 - Test at 375 by 812, 390 by 844 and a short phone, 375 by 667. An upright tablet (820 by 1180) is neither a phone nor a
   desktop: a wide scene shows a slice of itself there. Look at the first screen on it.
+- Choose a pinned scene's composition by the screen's shape, not its width: words beside the picture where the screen is
+  wide, words under it where it is upright, whatever its size. In CSS `(max-width: 767px), (max-aspect-ratio: 9/10)`, and the
+  same rule in the scene. By width alone, an upright tablet gets the desktop's composition with a third of it empty.
 
 ## Reduced motion
 

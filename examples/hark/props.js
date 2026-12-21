@@ -54,14 +54,14 @@ export const add = (group, geometry, material, at, turn) => {
   group.add(m);
   return m;
 };
-const turned = (profile, segments = 56) => new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(Math.max(r, 0.0001), y)), segments);
+const turned = (profile, segments = 44) => new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(Math.max(r, 0.0001), y)), segments);
 // A profile rounded through its points, so a pot has curves and not facets.
-const flow = (points, n = 48) => new THREE.SplineCurve(points.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(Math.ceil(n * 0.55)).map((p) => [Math.max(p.x, 0.0001), p.y]);
+const flow = (points, n = 48) => new THREE.SplineCurve(points.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(Math.ceil(n * 0.36)).map((p) => [Math.max(p.x, 0.0001), p.y]);
 const curveOf = (points) => new THREE.CatmullRomCurve3(points.map((p) => V(...p)));
 const wire = (points, radius, n = 48, sides = 8) => new THREE.TubeGeometry(curveOf(points), n, radius, sides);
 
 // A tube whose section changes along its way: a spout, a banana. shape(t, a) is the radius at t along it, at angle a.
-function sweep(curve, shape, { along = 72, around = 28 } = {}) {
+function sweep(curve, shape, { along = 48, around = 20 } = {}) {
   const pos = [], uv = [], idx = [];
   const frames = curve.computeFrenetFrames(along, false);
   for (let i = 0; i <= along; i++) {
@@ -127,7 +127,7 @@ export function cloth(kit, { width = 19, near = 9.2, far = -1.7, left = -6.5, gr
   const bump = crossing(32, (h) => [h * 255, h * 255, h * 255, 255]); bump.repeat.set(threads / 2, threads / 2);
   // The cloth lies on the table and falls over the far edge; a slow swell keeps it from being a board.
   const depth = near - far, drop = 2.2;
-  const geometry = new THREE.PlaneGeometry(width, depth + drop, 64, 96);
+  const geometry = new THREE.PlaneGeometry(width, depth + drop, 20, 88);
   geometry.rotateX(-Math.PI / 2);
   const p = geometry.attributes.position, uv = geometry.attributes.uv;
   const swell = (x, z) => 0.012 * Math.sin(x * 1.7 + z * 0.6) + 0.01 * Math.sin(z * 2.3 - x * 0.9) - 0.022;
@@ -158,18 +158,18 @@ export function cup(kit) {
   add(group, turned([[0.522, 0.1315], [0.49, 0.1205]]), band);
   const outer = [[0.13, 0.05], [0.15, 0.08], [0.23, 0.16], [0.29, 0.28], [0.32, 0.42], [0.335, 0.55]];
   const side = new THREE.SplineCurve(outer.map(([x, y]) => new THREE.Vector2(x, y)));
-  const wall = side.getPoints(18).map((q) => [q.x, q.y]);
-  const inside = side.getPoints(12).reverse().map((q) => [Math.max(q.x - 0.022, 0.0001), Math.max(q.y, 0.1)]);
+  const wall = side.getPoints(12).map((q) => [q.x, q.y]);
+  const inside = side.getPoints(8).reverse().map((q) => [Math.max(q.x - 0.022, 0.0001), Math.max(q.y, 0.1)]);
   add(group, turned([[0, 0.05], ...wall, [0.33, 0.558], [0.32, 0.558], ...inside, [0, 0.1]]), china);
   for (const [a, b] of [[0.56, 0.66], [0.72, 0.76]]) add(group, turned(side.getPoints(50).slice(a * 50, b * 50 + 1).map((q) => [q.x + 0.0035, q.y])), band);
   add(group, new THREE.CircleGeometry(0.303, 48), kit.glaze(kit.col('tea'), quiet, { roughness: 0.12 }), [0, 0.49, 0], [-Math.PI / 2, 0, 0]);
-  add(group, wire([[0.3, 0.46, 0], [0.42, 0.485, 0], [0.505, 0.41, 0], [0.47, 0.28, 0], [0.36, 0.2, 0], [0.255, 0.21, 0]], 0.03, 50), china);
+  add(group, wire([[0.3, 0.46, 0], [0.42, 0.485, 0], [0.505, 0.41, 0], [0.47, 0.28, 0], [0.36, 0.2, 0], [0.255, 0.21, 0]], 0.03, 26), china);
   const s = new THREE.Group();
   s.position.set(-0.05, 0.13, 0.44); s.rotation.set(0, 0.32, 0.03);
   const bowl = new THREE.SphereGeometry(0.1, 28, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
   bowl.scale(1.45, 0.42, 1);
   add(s, bowl, kit.steel(quiet, { side: THREE.DoubleSide }), [0.47, 0.05, 0]);
-  const handle = sweep(curveOf([[0.34, 0.09, 0], [0.18, 0.12, 0], [-0.2, 0.07, 0], [-0.5, 0.06, 0]]), (t) => (t < 0.15 ? 0.03 - 0.08 * t : 0.018 + 0.022 * t ** 2.4) * (t > 0.97 ? 0.6 : 1), { along: 40, around: 14 });
+  const handle = sweep(curveOf([[0.34, 0.09, 0], [0.18, 0.12, 0], [-0.2, 0.07, 0], [-0.5, 0.06, 0]]), (t) => (t < 0.15 ? 0.03 - 0.08 * t : 0.018 + 0.022 * t ** 2.4) * (t > 0.97 ? 0.6 : 1), { along: 27, around: 10 });
   add(s, handle, kit.steel(quiet), [0, 0.01, 0]).scale.y = 0.45;
   group.add(s);
   return { group, quiet };
@@ -179,17 +179,17 @@ export function cup(kit) {
 export function kettle(kit) {
   const quiet = { value: 0 }, group = new THREE.Group();
   const enamel = kit.glaze(kit.mix('ground', 'object', 0.16), quiet, { roughness: 0.3 }), rim = kit.glaze(kit.col('soot'), quiet), steel = kit.steel(quiet);
-  add(group, turned(flow([[0, 0], [0.62, 0], [0.72, 0.05], [0.8, 0.22], [0.79, 0.45], [0.68, 0.7], [0.5, 0.86], [0.4, 0.92]], 64), 72), enamel);
-  add(group, new THREE.TorusGeometry(0.66, 0.02, 6, 64), rim, [0, 0.025, 0], [Math.PI / 2, 0, 0]);
-  add(group, new THREE.TorusGeometry(0.4, 0.019, 8, 60), rim, [0, 0.925, 0], [Math.PI / 2, 0, 0]);
+  add(group, turned(flow([[0, 0], [0.62, 0], [0.72, 0.05], [0.8, 0.22], [0.79, 0.45], [0.68, 0.7], [0.5, 0.86], [0.4, 0.92]], 64), 56), enamel);
+  add(group, new THREE.TorusGeometry(0.66, 0.02, 6, 48), rim, [0, 0.025, 0], [Math.PI / 2, 0, 0]);
+  add(group, new THREE.TorusGeometry(0.4, 0.019, 6, 48), rim, [0, 0.925, 0], [Math.PI / 2, 0, 0]);
   add(group, turned(flow([[0.385, 0.925], [0.36, 0.965], [0.24, 1.01], [0.1, 1.03], [0, 1.032]], 30)), enamel);
-  add(group, turned(flow([[0.03, 1.02], [0.035, 1.07], [0.08, 1.1], [0.09, 1.145], [0.06, 1.18], [0, 1.185]], 24), 40), rim);
+  add(group, turned(flow([[0.03, 1.02], [0.035, 1.07], [0.08, 1.1], [0.09, 1.145], [0.06, 1.18], [0, 1.185]], 24), 24), rim);
   const pour = curveOf([[0.6, 0.36, 0], [0.86, 0.46, 0], [1, 0.68, 0], [1.14, 0.9, 0], [1.27, 0.98, 0]]);
-  add(group, sweep(pour, (t, a) => (0.215 - 0.135 * t ** 0.8) * (1 + 0.1 * (1 - t) * Math.cos(2 * a)), { along: 28, around: 22 }), kit.glaze(kit.mix('ground', 'object', 0.16), quiet, { roughness: 0.3, side: THREE.DoubleSide }));
-  add(group, new THREE.TorusGeometry(0.08, 0.014, 8, 36), rim, [1.27, 0.98, 0], [0, Math.PI / 2, 0]);
+  add(group, sweep(pour, (t, a) => (0.215 - 0.135 * t ** 0.8) * (1 + 0.1 * (1 - t) * Math.cos(2 * a)), { along: 19, around: 16 }), kit.glaze(kit.mix('ground', 'object', 0.16), quiet, { roughness: 0.3, side: THREE.DoubleSide }));
+  add(group, new THREE.TorusGeometry(0.08, 0.014, 6, 24), rim, [1.27, 0.98, 0], [0, Math.PI / 2, 0]);
   for (const x of [-0.5, 0.5]) add(group, roundedBox({ width: 0.05, height: 0.16, depth: 0.12, radius: 0.02, segments: 2 }), enamel, [x * 0.98, 0.9, 0], [0, 0, x * -0.9]);
-  add(group, wire([[-0.51, 0.93, 0], [-0.6, 1.2, 0], [-0.42, 1.5, 0], [0, 1.6, 0], [0.42, 1.5, 0], [0.6, 1.2, 0], [0.51, 0.93, 0]], 0.022, 80), steel);
-  const grip = sweep(curveOf([[-0.36, 1.53, 0], [-0.18, 1.588, 0], [0, 1.603, 0], [0.18, 1.588, 0], [0.36, 1.53, 0]]), (t) => 0.05 + 0.02 * Math.sin(t * Math.PI), { along: 30, around: 18 });
+  add(group, wire([[-0.51, 0.93, 0], [-0.6, 1.2, 0], [-0.42, 1.5, 0], [0, 1.6, 0], [0.42, 1.5, 0], [0.6, 1.2, 0], [0.51, 0.93, 0]], 0.022, 44), steel);
+  const grip = sweep(curveOf([[-0.36, 1.53, 0], [-0.18, 1.588, 0], [0, 1.603, 0], [0.18, 1.588, 0], [0.36, 1.53, 0]]), (t) => 0.05 + 0.02 * Math.sin(t * Math.PI), { along: 20, around: 13 });
   add(group, grip, kit.matte(kit.mix('wood', 'tea', 0.35), quiet, { roughness: 0.5, touch: { size: [0.8, 0.028, 0.028], drift: 0.3, wear: 0.16, waver: 0.0015 } }));
   return { group, quiet };
 }
@@ -209,7 +209,7 @@ export function timer(kit) {
   });
   add(group, new THREE.CircleGeometry(0.325, 64), kit.matte(0xffffff, quiet, { map: face, roughness: 0.35 }), [0, 0.202, 0], [-Math.PI / 2, 0, 0]);
   const knob = new THREE.Group(); knob.position.y = 0.2; knob.rotation.y = -0.9; group.add(knob);
-  add(knob, turned(flow([[0.12, 0], [0.125, 0.05], [0.115, 0.1], [0.09, 0.115], [0, 0.118]], 20), 48), body);
+  add(knob, turned(flow([[0.12, 0], [0.125, 0.05], [0.115, 0.1], [0.09, 0.115], [0, 0.118]], 20), 28), body);
   add(knob, roundedBox({ width: 0.05, height: 0.1, depth: 0.27, radius: 0.022, segments: 2 }), body, [0, 0.12, -0.03]);
   add(knob, roundedBox({ width: 0.012, height: 0.006, depth: 0.12, radius: 0.003, segments: 1 }), kit.matte(kit.col('ink'), quiet), [0, 0.172, -0.09]);
   return { group, quiet, knob, faces: [face] };
@@ -221,8 +221,7 @@ export function remote(kit) {
   const shell = kit.matte(kit.col('soot'), quiet, { roughness: 0.42 }), key = kit.matte(kit.mix('steel', 'soot', 0.35), quiet, { roughness: 0.5 });
   const pale = kit.matte(kit.col('china'), quiet, { roughness: 0.4 });
   add(group, roundedBox({ width: 0.4, height: 0.13, depth: 1.45, radius: 0.055, segments: 4 }), shell, [0, 0.07, 0]);
-  const keys = new THREE.InstancedMesh(turned(flow([[0.038, 0], [0.038, 0.014], [0.03, 0.022], [0, 0.024]], 8), 18), key, 18), m = new THREE.Matrix4();
-  keys.castShadow = true;
+  const keys = new THREE.InstancedMesh(turned(flow([[0.038, 0], [0.038, 0.014], [0.03, 0.022], [0, 0.024]], 8), 12), key, 18), m = new THREE.Matrix4();
   let i = 0;
   for (let c = -1; c <= 1; c++) for (const z of [-0.12, 0.06, 0.16, 0.26, 0.36, 0.52]) keys.setMatrixAt(i++, m.makeTranslation(c * 0.105, 0.132, z));
   group.add(keys);
@@ -273,7 +272,7 @@ export function banana(kit) {
     const r = t < 0.15 ? THREE.MathUtils.lerp(stem, Math.max(body, stem), THREE.MathUtils.smoothstep(t, 0.055, 0.15)) : Math.max(body, 0.035);
     return r * (1 + 0.055 * Math.cos(5 * a));
   };
-  add(group, sweep(curve, shape, { along: 64, around: 30 }), kit.matte(0xffffff, quiet, { map: skin, roughness: 0.46 }), [0, 0.19, 0]);
+  add(group, sweep(curve, shape, { along: 44, around: 22 }), kit.matte(0xffffff, quiet, { map: skin, roughness: 0.46 }), [0, 0.19, 0]);
   for (const t of [0, 1]) { const c = curve.getPointAt(t); add(group, new THREE.SphereGeometry(t ? 0.036 : 0.07, 12, 8), kit.matte(kit.col('soot'), quiet), [c.x, 0.19, c.z]); }
   return { group, quiet };
 }
@@ -295,9 +294,9 @@ export function biscuit(kit, letter, seed = 1) {
   const relief = canvasTexture(256, 256, (g, w) => {
     g.fillStyle = '#bbb'; g.fillRect(0, 0, w, w); g.strokeStyle = '#555'; g.lineWidth = 7; g.beginPath(); g.arc(128, 128, 104, 0, 7); g.stroke(); g.fillStyle = '#000'; word(g);
   }, { colour: false });
-  add(group, turned(flow([[0, 0], [0.2, 0], [0.225, 0.02], [0.23, 0.045], [0.215, 0.07], [0.2, 0.078]], 16), 48), kit.matte(kit.mix('biscuit', 'tea', 0.3), quiet, { roughness: 0.85, touch: { size: 0.05, drift: 0.14, wear: 0.06, waver: 0.003 } }));
+  add(group, turned(flow([[0, 0], [0.2, 0], [0.225, 0.02], [0.23, 0.045], [0.215, 0.07], [0.2, 0.078]], 16), 32), kit.matte(kit.mix('biscuit', 'tea', 0.3), quiet, { roughness: 0.85, touch: { size: 0.05, drift: 0.14, wear: 0.06, waver: 0.003 } }));
   const turn = (seeded(seed * 41 + 7)() - 0.5) * 0.5;
-  add(group, new THREE.CircleGeometry(0.202, 40), kit.matte(0xffffff, quiet, { map: top, bumpMap: relief, bumpScale: 1.6, roughness: 0.82 }), [0, 0.0785, 0], [-Math.PI / 2, 0, turn]).castShadow = false;
+  add(group, new THREE.CircleGeometry(0.202, 32), kit.matte(0xffffff, quiet, { map: top, bumpMap: relief, bumpScale: 1.6, roughness: 0.82 }), [0, 0.0785, 0], [-Math.PI / 2, 0, turn]).castShadow = false;
   return { group, quiet, faces: [top, relief] };
 }
 
@@ -306,12 +305,12 @@ export function biscuit(kit, letter, seed = 1) {
 export function headphones(kit) {
   const group = new THREE.Group(), pad = kit.matte(kit.col('soot'), NONE, { roughness: 0.78 }), steel = kit.steel();
   const flat = (w, k) => (t, a) => w(t) / Math.sqrt((Math.cos(a) * k) ** 2 + Math.sin(a) ** 2);
-  add(group, sweep(curveOf([[-0.62, 0.36, 0.04], [-0.74, 0.36, -0.5], [-0.5, 0.36, -1.05], [0, 0.36, -1.28], [0.5, 0.36, -1.05], [0.74, 0.36, -0.5], [0.62, 0.36, 0.04]]), flat(() => 0.1, 5.5), { along: 56, around: 14 }), steel);
-  add(group, sweep(curveOf([[-0.52, 0.36, -0.98], [-0.28, 0.36, -1.18], [0, 0.36, -1.25], [0.28, 0.36, -1.18], [0.52, 0.36, -0.98]]), flat((t) => 0.13 * Math.sin(Math.PI * (0.04 + 0.92 * t)) ** 0.3, 2), { along: 28, around: 16 }), pad);
+  add(group, sweep(curveOf([[-0.62, 0.36, 0.04], [-0.74, 0.36, -0.5], [-0.5, 0.36, -1.05], [0, 0.36, -1.28], [0.5, 0.36, -1.05], [0.74, 0.36, -0.5], [0.62, 0.36, 0.04]]), flat(() => 0.1, 5.5), { along: 38, around: 10 }), steel);
+  add(group, sweep(curveOf([[-0.52, 0.36, -0.98], [-0.28, 0.36, -1.18], [0, 0.36, -1.25], [0.28, 0.36, -1.18], [0.52, 0.36, -0.98]]), flat((t) => 0.13 * Math.sin(Math.PI * (0.04 + 0.92 * t)) ** 0.3, 2), { along: 19, around: 12 }), pad);
   for (const [s, role] of [[-1, 'ear-r'], [1, 'ear-l']]) {
     const ear = new THREE.Group(); ear.position.set(s * 0.55, 0.36, 0.06); ear.rotation.z = s * Math.PI / 2; group.add(ear);
-    add(ear, new THREE.TorusGeometry(0.2, 0.115, 12, 36), pad, [0, 0.12, 0], [Math.PI / 2, 0, 0]);
-    add(ear, turned(flow([[0, -0.15], [0.27, -0.14], [0.33, -0.08], [0.33, 0], [0.29, 0.06]], 24), 56), kit.glaze(kit.col(role)));
+    add(ear, new THREE.TorusGeometry(0.2, 0.115, 12, 30), pad, [0, 0.12, 0], [Math.PI / 2, 0, 0]);
+    add(ear, turned(flow([[0, -0.15], [0.27, -0.14], [0.33, -0.08], [0.33, 0], [0.29, 0.06]], 24), 44), kit.glaze(kit.col(role)));
     add(ear, new THREE.CylinderGeometry(0.06, 0.06, 0.05, 24), steel, [0, -0.16, 0]);
   }
   return { group };
@@ -333,9 +332,8 @@ export function audiometer(kit) {
   });
   add(deck, roundedBox({ width: 0.98, height: 0.03, depth: 0.36, radius: 0.012, segments: 2 }), kit.matte(kit.col('soot')), [0, 0.012, -0.25]);
   add(deck, new THREE.PlaneGeometry(0.88, 0.28), kit.matte(0x000000, NONE, { touch: null, emissive: 0xffffff, emissiveMap: lcd, emissiveIntensity: 0.9, roughness: 0.2 }), [0, 0.03, -0.25], [-Math.PI / 2, 0, 0]).castShadow = false;
-  const cap = roundedBox({ width: 0.17, height: 0.06, depth: 0.1, radius: 0.025, segments: 2 }), dial = turned(flow([[0.13, 0], [0.13, 0.07], [0.11, 0.1], [0, 0.105]], 14), 40);
+  const cap = roundedBox({ width: 0.17, height: 0.06, depth: 0.1, radius: 0.025, segments: 2 }), dial = turned(flow([[0.13, 0], [0.13, 0.07], [0.11, 0.1], [0, 0.105]], 14), 28);
   const keys = new THREE.InstancedMesh(cap, kit.matte(kit.mix('steel', 'soot', 0.55)), 10), m = new THREE.Matrix4();
-  keys.castShadow = true;
   let i = 0;
   for (let c = -2; c <= 2; c++) for (const z of [0.12, 0.3]) keys.setMatrixAt(i++, m.makeTranslation(c * 0.24, 0.028, z));
   deck.add(keys);
@@ -355,7 +353,7 @@ export function button(kit) {
 // A cable from here to there, lying on the cloth.
 export function cable(kit, points, radius = 0.022) {
   const group = new THREE.Group();
-  add(group, wire(points, radius, 110, 6), kit.matte(kit.col('soot')));
+  add(group, wire(points, radius, 72, 6), kit.matte(kit.col('soot')));
   return { group };
 }
 
@@ -463,7 +461,7 @@ export function contact(w, d, strength = 0.42) {
 export function aid(kit, role) {
   const group = new THREE.Group(), shell = kit.glaze(kit.mix('steel', 'soot', 0.62), NONE, { roughness: 0.34 });
   const back = curveOf([[-0.3, 0.13, 0.26], [-0.34, 0.14, 0.02], [-0.22, 0.14, -0.22], [0.02, 0.13, -0.32]]);
-  const body = add(group, sweep(back, (t, a) => (0.05 + 0.085 * Math.sin(Math.PI * Math.min(1, 0.16 + t * 0.8)) ** 0.8) * (1 + 0.12 * Math.cos(2 * a)), { along: 34, around: 18 }), shell);
+  const body = add(group, sweep(back, (t, a) => (0.05 + 0.085 * Math.sin(Math.PI * Math.min(1, 0.16 + t * 0.8)) ** 0.8) * (1 + 0.12 * Math.cos(2 * a)), { along: 23, around: 13 }), shell);
   for (const t of [0, 1]) { const c = back.getPointAt(t); add(group, new THREE.SphereGeometry(t ? 0.062 : 0.088, 20, 14), shell, [c.x, c.y, c.z]); }
   add(group, roundedBox({ width: 0.05, height: 0.03, depth: 0.15, radius: 0.013, segments: 2 }), kit.matte(kit.mix('steel', 'soot', 0.4)), [-0.305, 0.262, -0.02], [0, 0.25, 0]);
   add(group, new THREE.CylinderGeometry(0.028, 0.028, 0.014, 20), kit.glaze(kit.col(role)), [-0.245, 0.262, -0.17]);

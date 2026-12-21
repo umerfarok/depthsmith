@@ -8,52 +8,47 @@ beside it. Most redesigns also lose things: the old page's plans, numbers, quest
 behind a beautiful hero. depthsmith starts from your product instead. It researches what your product really
 does and who buys it, records everything your current page says, and settles the brand with you: it keeps the
 colours, logo and type you have, and offers finished palettes, reference sites and type voices for what you do not.
-Then it invents three concepts that differ in kind and shows you the first screen of each, then builds the one you choose as a complete, polished example page
-that keeps every claim, number and link, and ports it into your own stack as a fast, search-friendly page.
+Then it invents three concepts that differ in kind, shows you the first screen of each, builds the one you choose as a
+complete, polished example page that keeps every claim, number and link, and ports it into your own stack as a fast,
+search-friendly page.
 
-It has no house style. A knife sharpener, a bakery, a log-search tool and a soil sensor get four different pages, because the
-design comes from each product's own truths.
+It has no house style. A knife sharpener, two audiologists with a van and a maker of weighbridge software get three pages
+that could not be swapped, because each is made of its own trade's things.
 
-## A whole page, from a README
+## Three products, three pages
 
-**Burr**, overnight knife sharpening in Leeds. An agent got a fictional business as a one-page README, with no logo, no colours
-and no page, and this skill. The promise nobody else makes is that every knife must cut a sheet of newspaper with no
-push, so the page is that newspaper: scrolling draws the knife through it, and the night shows behind the cut. The
-visitor then runs the test, lays knives on the price, and cuts out the booking slip.
+Each began as a one-page README for a fictional business, handed to an agent with this skill: no logo, no photographs, no
+page (Tare also had two product screens). Every object in them is drawn in code. The faults they showed were then fixed in
+the pages and in the skill.
+
+**Hark**, hearing tests at your kitchen table. A hearing chart is ruled in squares, and so is a checked tablecloth. The page
+rises from a chair to look straight down, and the breakfast things turn out to lie on the chart where their sounds lie: the
+kettle low and loud, the sparrow high and soft. The test draws its line, and what lies beyond it goes quiet. Press the egg
+timer to hear it, then hear it as she would. Type a sentence and see which of its letters are lost.
+([concepts](examples/hark/concepts.md), [trade notes](examples/hark/trade.md), [page](examples/hark/sample.html))
+
+![Hark sample: a checked tablecloth that is a hearing chart, with a kettle, letter biscuits and headphones on it](docs/hark.jpg)
+
+**Tare**, weighbridge software for quarries. The page is a weigh ticket, and the sum on it is done with lorries: the full one,
+less the empty one, leaves the stone. Then eleven lorries queue at two bridges against one clock, a driver tips off the
+overload while the axle weights follow, and a day's tickets make a bar code.
+([concepts](examples/tare/concepts.md), [trade notes](examples/tare/trade.md), [page](examples/tare/sample.html))
+
+![Tare sample: a yellow weigh ticket with lorries seen from above as the rows of a subtraction](docs/tare.jpg)
+
+**Burr**, overnight knife sharpening. The promise nobody else makes is that every knife must cut a sheet of newspaper with no
+push, so the page is that newspaper: scrolling draws the knife through it, and the night shows behind the cut. The visitor
+runs the test, lays knives on the price, and cuts out the booking slip.
 ([concepts](examples/burr/concepts.md), [page](examples/burr/sample.html))
 
 ![Burr sample: a pink newspaper page cut open by a knife, a doorstep at night, a sharpening bench and the paper test](docs/burr.jpg)
 
-Its scenes are code, not photographs. The heaviest frame is 71 draw calls and 96,000 triangles. On a first visit the words show in a
-quarter of a second on a desktop and never wait for the scene, which follows some four seconds in, once its 35 shaders are
-compiled: later than the skill's own budget of three.
-
-## Three more products, three more looks
-
-Earlier and smaller: each is a study of the first screen and one chapter for a fictional product, from the same unstyled
-scaffold, to show how far apart the looks are. They share no ground, type voice or button colour. The concepts behind
-them are in `examples/`.
-
-**Strata**, log search for SRE teams: telemetry kept like rock layers. Hot data is a thick top band, cold data
-is pressed thin, and "follow the request" splits the core to a vein that runs down to the root cause.
-([concepts](examples/strata/concepts.md), [sample](examples/strata/sample.html))
-
-![Strata sample: a core of rock layers on a paper ground, at desktop and phone widths](docs/strata.jpg)
-
-**Kettle & Crumb**, a bakery pre-order app: a wall of oak pigeonholes at 06:59. Shelves light up only where
-someone ordered, the camera travels to yours, and your 4-digit shelf code fills in one digit per chapter.
-([concepts](examples/kettle-and-crumb/concepts.md), [sample](examples/kettle-and-crumb/sample.html))
-
-![Kettle & Crumb sample: a wall of lit bakery shelves, at desktop and phone widths](docs/kettle-and-crumb.jpg)
-
-**Verdant Probe**, a soil sensor that texts farmers: a cut slab of soil with the probe pushed in. Its three
-depth rings light with water as you scroll, then the 6:00 text arrives.
-([concepts](examples/verdant-probe/concepts.md), [sample](examples/verdant-probe/sample.html))
-
-![Verdant Probe sample: a soil cross-section with the probe, at desktop and phone widths](docs/verdant-probe.jpg)
+What they cost, on a first visit with nothing cached: the words show first and never wait for the scene. The scene follows
+three to six seconds in, once its 28 to 35 shaders are compiled, which is later than the skill's own budget of three
+seconds. After that they scroll at 60 frames a second. Their heaviest frames draw 96,000 to 113,000 triangles.
 
 To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
-`http://127.0.0.1:4477/examples/burr/sample.html`.
+`http://127.0.0.1:4477/examples/hark/sample.html`.
 
 ## How it works
 
@@ -70,7 +65,9 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    headline with your logo in 3D, and already passes its contrast checks. In the same message it asks the few facts
    only you know. You answer with one line, such as "route A, palette 4, type 1", or just "go".
 3. **Three directions you can see.** It reads your niche first: who buys, what they doubt, what convinces
-   them, what they already find beautiful, their market and their phones. Each concept then bets on a
+   them, what they already find beautiful, their market and their phones. Then it reads the trade itself: its tools, papers,
+   charts, signs and words, from the makers and handbooks that serve it. The page becomes one of those things at work, and
+   its sections take the trade's own forms. Each concept then bets on a
    different reason that buyer would choose you, and runs a chain: product truth ==> metaphor ==> 3D object
    ==> scroll story ==> composition. All three wear the identity you chose; a variety guard keeps them
    different in kind (composition, story structure and 3D technique), and at least one invents a form no catalogue lists. Each
@@ -152,10 +149,11 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 | `templates/identity.html` | The brand board: reference routes, palettes with your logo in 3D, type voices, a mark where you have none, and the one-line answer |
 | `templates/brand.md` | The identity you chose, and what each part of it is for |
 | `templates/directions.html` | The three directions side by side: each first screen live at desktop and phone width, with its bet and composition, in any of your palettes, beside the bar |
+| `templates/type.html` | The type bench: your real headline in every face on the shortlist, on your ground, before one is chosen |
 | `templates/sheet.html` | The review sheet: the example at desktop and phone width, before and after, palette, coverage |
-| `templates/blocks/` | Small ES modules: scroll engine, stage (with shader warm-up, adaptive resolution and several scenes on one canvas), the page's palette for the scene, studio light, materials, shapes (your SVG logo as a bevelled solid with its own face and rim), outlines drawn by scroll, giant words with objects between their letters, a horizontal track and stacked cards, drawn paths, particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise), the finish (grain, vignette, bloom), text that arrives line by line or word by word, and pre-rendered frame sequences for a photoreal product |
+| `templates/blocks/` | Small ES modules: scroll engine, stage (with shader warm-up, adaptive resolution and several scenes on one canvas), the page's palette for the scene, studio light, materials (with surfaces that look handled: wood grain, brushed steel, poured enamel, no picture files), shapes (your SVG logo as a bevelled solid with its own face and rim), outlines drawn by scroll, giant words with objects between their letters, a horizontal track and stacked cards, drawn paths, particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise), the finish (grain, vignette, bloom), text that arrives line by line or word by word, and pre-rendered frame sequences for a photoreal product |
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
-| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, the audit report, the content inventory, rendered-colour sampling, element clips and computed styles for checking product screens against the real ones, and a run without WebGL. It also shoots other people's sites with their pop-ups hidden, and those that scroll by their own script |
+| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, a walk down the whole page on one sheet, the contrast of every line of words against what is really behind it, the page with its words hidden, the audit report, the content inventory, rendered-colour sampling, element clips and computed styles for checking product screens against the real ones, and a run without WebGL. It also shoots other people's sites with their pop-ups hidden, and those that scroll by their own script |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet, to compare them in one look |
 | `scripts/perf.mjs` | A performance check on a throttled phone and a desktop: load, blocked time, when the scene shows, scroll frames, draw calls, shaders, how fast controls answer, redraws at rest and memory leaks, each against a budget, on a true first visit |
 | `scripts/tokens.mjs` | Your product's theme read from its source: the colours its screens use, ranked, theme variables for every theme, type, radii, shadows, motion, icons and UI primitives |
@@ -166,7 +164,7 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 | `scripts/palettes.mjs` | Turns your brand colour, and colours from your product's world, into complete palettes that pass every contrast rule |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, how far apart the action and object colours are, and whether the page's colours are your product's own or clearly different |
 | `scripts/check-skill.mjs` | For work on the skill itself: checks its frontmatter, the files it names and its syntax |
-| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`), a whole page (`burr/`), and first-screen studies, with their concepts, for fictional products. They show the mechanics; the level of finish comes from the bar each run sets (`references/craft.md`) |
+| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`), and three whole pages with their concepts, for fictional businesses (`hark/`, `tare/`, `burr/`) |
 
 ## Requirements
 
@@ -185,6 +183,7 @@ and it takes its own recommendation at each. Then it ports the page into your pr
   you choose before anything expensive is built.
 - **You choose from pixels, not descriptions.** Three directions are built far enough to see, then one is
   finished.
+- **The page passes without its words.** Hide the text and the picture alone must still say what trade this is.
 - **Nothing is lost.** Everything your current page says is on the new one; dropping anything is your call.
 - **The product looks like the product.** Its screens on the page are built from its own colours, type and
   components, read from its code and checked against the real screens.

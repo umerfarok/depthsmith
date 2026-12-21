@@ -47,7 +47,7 @@ Every step below exists to stop one of them.
 - Settle the cheap things first. A colour changed on the identity board costs a minute; changed on a finished
   page, it costs a day.
 - Read each reference when its step starts (the table below), once.
-- Read only the test benches in `examples/` (`blocks.html`, `world.html`, `moves.html`), and only for a block you are
+- Read only the test benches in `examples/` (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`), and only for a block you are
   about to use. The other folders are samples for people; they show neither the level nor devices to reuse.
 - Keep `.depthsmith/state.md` (from `templates/state.md`) current: the step, the last review's score and open
   fixes, the user's decisions and rules, and what comes next. Update it at the end of every step and every review

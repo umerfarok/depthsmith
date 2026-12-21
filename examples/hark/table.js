@@ -10,6 +10,8 @@ import { EXAMPLE, LETTERS, ORDER, PITCHES, TESTED, THINGS, heard, xOf, zOf } fro
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export async function createTable(stage, theme) {
+  // A phone, or a tablet held upright: the chart has the whole width and the note lies under it. page.css has the same rule.
+  const upright = () => stage.size.width < 768 || stage.size.width <= stage.size.height * 0.9;
   const { scene, camera, renderer } = stage, breathe = slices(), kit = P.createKit(theme);
   const items = new Map(), faces = [], grounds = [], room = new THREE.Group();
 
@@ -102,9 +104,9 @@ export async function createTable(stage, theme) {
   place('phone', P.phone(kit), thing('phone'), 0.2); await breathe();
   for (const [i, l] of LETTERS.entries()) { place(l.id, P.biscuit(kit, l.id, i + 1), l); await breathe(); }
 
-  // What came in the case: off the chart, at the side; on a phone the headphones lie in front, or its first screen would show a
+  // What came in the case: off the chart, at the side; on an upright screen the headphones lie in front, or its first screen would show a
   // kitchen and no test.
-  const small = stage.size.width < 768;
+  const small = upright();
   const set = (made, x, z, turn = 0, foot) => { if (foot) grounds.push([made.group, ...foot]); made.group.position.set(x, 0, z); made.group.rotation.y = turn; room.add(made.group); faces.push(...(made.faces ?? [])); return made; };
   set(P.audiometer(kit), 9.0, 1.7, -0.28, [2.9, 2.1]);
   set(P.headphones(kit), small ? 3.35 : 7.55, small ? 6.15 : 4.1, small ? 0.3 : 0.42, [1.9, 1.3]);
@@ -146,21 +148,21 @@ export async function createTable(stage, theme) {
 
   // ---------- the camera ----------
   // Where the words leave room, as shares of the screen (set by the page): `left` is what the note sheet takes beside the
-  // chart, `seat` the band under the opening's words on a phone, `above` the band over the sheet on a phone.
+  // chart, `seat` the band under the opening's words on an upright screen, `above` the band over the sheet there.
   const view = { left: 0, seat: [0, 1], above: [0, 1] };
   const aim = V(0, 0, 0), from = V(0, 0, 0);
   function frame(rise) {
-    const { width, height } = stage.size, phone = width < 768, e = ease.inOutSine(rise);
+    const { width, height } = stage.size, tallScreen = upright(), e = ease.inOutSine(rise);
     // The picture is composed inside this band, and carries on past it to the edges of the screen.
-    const top = phone ? lerp(view.seat[0], view.above[0], e) : 0, share = phone ? lerp(view.seat[1], view.above[1], e) - top : 1;
+    const top = tallScreen ? lerp(view.seat[0], view.above[0], e) : 0, share = tallScreen ? lerp(view.seat[1], view.above[1], e) - top : 1;
     const band = share * height, wide = width / band;
     // Seated: the far edge of the table on the picture's middle, the kettle and the headphones cut by the frame.
-    const seat = phone ? { at: V(3.72, 4.1, 13.2), to: V(3.72, 0.5, 1.2), fov: 30.5 } : { at: V(4.3, 3.75, 11.9), to: V(4.75, 1.95, 0.6), fov: 34 };
+    const seat = tallScreen ? { at: V(3.72, 4.1, 13.2), to: V(3.72, 0.5, 1.2), fov: 30.5 } : { at: V(4.3, 3.75, 11.9), to: V(4.75, 1.95, 0.6), fov: 34 };
     // Above: the whole chart in the room the words leave.
-    const fov = 20, need = phone ? { w: 7.7, h: 5.7 } : { w: 8.1, h: 6.8 };
-    const room = phone ? wide : wide * (1 - view.left);
+    const fov = 20, need = tallScreen ? { w: 7.7, h: 5.7 } : { w: 8.1, h: 6.8 };
+    const room = tallScreen ? wide : wide * (1 - view.left);
     const tall = Math.max(need.h, need.w / room), up = tall / 2 / Math.tan((fov / 2) * Math.PI / 180);
-    const cx = phone ? 3.05 : 3.3 - (tall * wide * view.left) / 2, cz = phone ? 1.95 : 2.3;
+    const cx = tallScreen ? 3.05 : 3.3 - (tall * wide * view.left) / 2, cz = tallScreen ? 1.95 : 2.3;
     aim.set(lerp(seat.to.x, cx, e), lerp(seat.to.y, 0, e), lerp(seat.to.z, cz, e));
     const lean = 0.13;
     from.set(lerp(seat.at.x, cx, e), lerp(seat.at.y, up * Math.cos(lean), ease.inOutCubic(rise)), lerp(seat.at.z, cz + up * Math.sin(lean), e));

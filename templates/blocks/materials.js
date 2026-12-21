@@ -25,10 +25,11 @@ export function coated(material) {
 // Not on a lit screen, a printed face or glass: those are even. Look at it at full size beside a photograph. If you can see patches, it is too much.
 const NOISE = `
 uniform vec3 uTouch; varying vec3 vOwn;
-float touchHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float touchAt(vec3 p) { vec3 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f);
-  return mix(mix(mix(touchHash(i), touchHash(i + vec3(1, 0, 0)), f.x), mix(touchHash(i + vec3(0, 1, 0)), touchHash(i + vec3(1, 1, 0)), f.x), f.y),
-    mix(mix(touchHash(i + vec3(0, 0, 1)), touchHash(i + vec3(1, 0, 1)), f.x), mix(touchHash(i + vec3(0, 1, 1)), touchHash(i + vec3(1, 1, 1)), f.x), f.y), f.z) * 2.0 - 1.0; }`;
+// Whole numbers: two cells that share a corner must agree on it to the last bit, or the surface jumps there and sparkles.
+float touchHash(ivec3 p) { uvec3 q = uvec3(p) * uvec3(1597334673u, 3812015801u, 2798796415u); return float((q.x ^ q.y ^ q.z) * 1597334673u) / 4294967295.0; }
+float touchAt(vec3 p) { vec3 f = p - floor(p); ivec3 i = ivec3(floor(p)); f *= f * (3.0 - 2.0 * f);
+  return mix(mix(mix(touchHash(i), touchHash(i + ivec3(1, 0, 0)), f.x), mix(touchHash(i + ivec3(0, 1, 0)), touchHash(i + ivec3(1, 1, 0)), f.x), f.y),
+    mix(mix(touchHash(i + ivec3(0, 0, 1)), touchHash(i + ivec3(1, 0, 1)), f.x), mix(touchHash(i + ivec3(0, 1, 1)), touchHash(i + ivec3(1, 1, 1)), f.x), f.y), f.z) * 2.0 - 1.0; }`;
 export function touched(material, { size = 0.3, drift = 0.04, wear = 0.12, waver = 0 } = {}) {
   const { onBeforeCompile } = material, own = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {

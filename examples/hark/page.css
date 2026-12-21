@@ -222,6 +222,10 @@ footer { position: relative; z-index: 1; background: var(--ground); color: var(-
 
 /* ---------- narrower ---------- */
 @media (max-width: 1180px) { .site nav { display: none; } .site .brand { margin-right: auto; } .site .action { margin-left: 0; } }
+/* A tablet held upright: the chart has the whole width, and the note lies under it. table.js has the same rule */
+@media (min-width: 768px) and (max-aspect-ratio: 9/10) {
+  .pin { align-items: end; padding: 0 var(--edge) 32px; } .sheet { width: auto; } .opening .words { right: var(--edge); }
+}
 @media (max-width: 767px) {
   body { font-size: 18px; } html { scroll-padding-top: 70px; }
   .site { min-height: 62px; padding-block: 6px; gap: 14px; } .brand { font-size: 28px; } .brand svg { width: 19px; height: 19px; } .site .tel { font-size: 19px; } .site .action { min-height: 44px; padding: 0 14px; margin-left: -76px; } .site .action span { display: none; } .site.solid { gap: 12px; }
