@@ -11,16 +11,28 @@ colours, logo and type you have, and offers finished palettes, reference sites a
 Then it invents three concepts that differ in kind and shows you the first screen of each, then builds the one you choose as a complete, polished example page
 that keeps every claim, number and link, and ports it into your own stack as a fast, search-friendly page.
 
-It has no house style. A bakery, a log-search tool and a soil sensor get three different pages, because the
+It has no house style. A knife sharpener, a bakery, a log-search tool and a soil sensor get four different pages, because the
 design comes from each product's own truths.
 
-## Three products, three looks
+## A whole page, from a README
 
-Each of these studies was made by an agent following the skill for a fictional product, from the same
-unstyled scaffold: the first screen and one chapter, to show how far apart the looks are. The finish a
-full page is held to comes from the bar each run sets. They share no ground, type voice or button colour: warm paper, pre-dawn night and a
-morning sky; a grotesk, condensed shelf-plate capitals and a rounded sans; cobalt, raspberry and field green.
-The concepts behind them are in `examples/`.
+**Burr**, overnight knife sharpening in Leeds. An agent got a fictional business as a one-page README, with no logo, no colours
+and no page, and this skill. The promise nobody else makes is that every knife must cut a sheet of newspaper with no
+push, so the page is that newspaper: scrolling draws the knife through it, and the night shows behind the cut. The
+visitor then runs the test, lays knives on the price, and cuts out the booking slip.
+([concepts](examples/burr/concepts.md), [page](examples/burr/sample.html))
+
+![Burr sample: a pink newspaper page cut open by a knife, a doorstep at night, a sharpening bench and the paper test](docs/burr.jpg)
+
+Its scenes are code, not photographs. With the performance check's findings fixed, the words show in about 0.3 seconds and the
+scene in under 2 on a desktop, at 71 draw calls and 96,000 triangles in the heaviest frame. On a slowed phone the scene
+shows in about 5, and loading still blocks the page for longer than the budget allows.
+
+## Three more products, three more looks
+
+Earlier and smaller: each is a study of the first screen and one chapter for a fictional product, from the same unstyled
+scaffold, to show how far apart the looks are. They share no ground, type voice or button colour. The concepts behind
+them are in `examples/`.
 
 **Strata**, log search for SRE teams: telemetry kept like rock layers. Hot data is a thick top band, cold data
 is pressed thin, and "follow the request" splits the core to a vein that runs down to the root cause.
@@ -41,7 +53,7 @@ depth rings light with water as you scroll, then the 6:00 text arrives.
 ![Verdant Probe sample: a soil cross-section with the probe, at desktop and phone widths](docs/verdant-probe.jpg)
 
 To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
-`http://127.0.0.1:4477/examples/strata/sample.html`.
+`http://127.0.0.1:4477/examples/burr/sample.html`.
 
 ## How it works
 
@@ -54,7 +66,7 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    first) and writes down what makes each screen of theirs finished.
 2. **One brand board, one answer.** It checks what your brand already has. What is fixed stays. For the rest it puts one
    page in front of you: three routes made of real reference sites, four or five palettes (your own colour in different
-   jobs, and two or three taken from your product's world), and two or three type voices. Every palette is shown on your real
+   jobs, and two or three taken from your product's world), two or three type voices, and a drawn mark if you have none. Every palette is shown on your real
    headline with your logo in 3D, and already passes its contrast checks. In the same message it asks the few facts
    only you know. You answer with one line, such as "route A, palette 4, type 1", or just "go".
 3. **Three directions you can see.** It reads your niche first: who buys, what they doubt, what convinces
@@ -78,7 +90,7 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
 5. **Port.** It moves the example into your stack (React, Next.js, Vue, Svelte, Astro or plain HTML)
    without changing what it says or how it looks.
 6. **Verify and critique.** It checks the page in a real browser: nothing lost, frame rate, phones at 375px,
-   reduced motion, contrast, 44px touch targets, WCAG 2.2 AA, Core Web Vitals, the page without WebGL and SEO,
+   reduced motion, contrast, 44px touch targets, WCAG 2.2 AA, load and scroll cost on a throttled phone, the page without WebGL and SEO,
    then checks that the port matches the example.
 
 ## Install
@@ -154,7 +166,7 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 | `scripts/palettes.mjs` | Turns your brand colour, and colours from your product's world, into complete palettes that pass every contrast rule |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, how far apart the action and object colours are, and whether the page's colours are your product's own or clearly different |
 | `scripts/check-skill.mjs` | For work on the skill itself: checks its frontmatter, the files it names and its syntax |
-| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`), and first-screen studies with their concepts for fictional products. They show the mechanics; the level of finish comes from the bar each run sets (`references/craft.md`) |
+| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`), a whole page (`burr/`), and first-screen studies, with their concepts, for fictional products. They show the mechanics; the level of finish comes from the bar each run sets (`references/craft.md`) |
 
 ## Requirements
 
