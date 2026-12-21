@@ -1,5 +1,5 @@
 // What the page does. Everything on the canvas is posed from `state`; everything in `state` comes from the scroll or a control.
-import { createEngine, clamp, lerp, range, ease, damp } from '../../templates/blocks/engine.js';
+import { canRender3D, createEngine, clamp, lerp, range, ease, damp } from '../../templates/blocks/engine.js';
 import { createTheme } from '../../templates/blocks/theme.js';
 import { LOADS, kg, QUEUE, clock, DAY, PRICE } from './data.js';
 
@@ -304,7 +304,6 @@ new ResizeObserver(() => { layout(); engine.wake(); }).observe(document.body);
 document.fonts.addEventListener('loadingdone', () => { layout(); engine.wake(); });
 engine.onFrame(frame);
 
-const { canRender3D } = await import('../../templates/blocks/stage.js');
 if (canRender3D()) {
   const { createScene } = await import('./scene.js');
   stage = await createScene({ el: $('stage'), theme, state, els });

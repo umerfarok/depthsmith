@@ -54,15 +54,20 @@ async function build(root, engine, stage) {
 
 - Every listener the page adds to `window`, `document` or a control takes `{ signal: engine.signal }`, and every other block with a
   `dispose()` is called too.
-- Install the three.js the example ran on, exactly (`npm install --save-exact three@0.170.0`). A project that already has a
-  newer one keeps it (`three.md`, The version): compare the scene with the example, since shadows, glass and light changed
-  between versions.
+- Install the three.js the example ran on, exactly (`npm install --save-exact three@0.170.0`), unless the project has its own
+  (`three.md`, The version).
+- The app's own style sheet reaches into the page: a rule for `header`, `footer` or `section h2` written for the old one still
+  applies. Give what the page starts from one root class, move the old page's rules out of the global sheet, keep there what the
+  other pages use, and look at those pages again.
 - Then measure it: `perf.mjs <url> --away '<a link to another page of the app>'` (`verify.md`).
 
 **React or Next.js**
 - One client component (`"use client"`) with `useEffect(() => mount(ref.current), [])`. The server never touches WebGL, and the
   words stay in server components around it. In development, strict mode mounts everything twice: a page that breaks there has a
   cleanup that is not whole.
+- The scene's files start with the HTML and not when the page mounts: call `preload('/thing.glb', { as: 'fetch', crossOrigin:
+  'anonymous', fetchPriority: 'low' })` from `react-dom` while the component renders, and `import('./scene.js')` where its module
+  loads, outside the effect. On a phone that is half a second.
 - Text that a block takes apart (`splitText`, `type-stage.js`) never changes from React afterwards: give it a `key`, so a new
   text is a new element.
 - Scroll state lives outside React (a plain module with the progress values); components read it in their

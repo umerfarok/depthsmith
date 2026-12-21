@@ -2,18 +2,8 @@
 // resolution, disposal. See references/three.md.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { slices } from './engine.js';
-import { compileInto, openStudio } from './studio.js';
-
-// False on a machine without WebGL 2 (a locked-down browser, an old phone, a disabled GPU). Check it before
-// createStage: such a page shows its stills and every word, and its controls still work (references/port.md).
-export function canRender3D() {
-  if (typeof WebGL2RenderingContext === 'undefined') return false;
-  const gl = document.createElement('canvas').getContext('webgl2');
-  // A browser allows about 16 contexts on a page and then drops the oldest scene, so the test gives its own back.
-  gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  return !!gl;
-}
+import { slices, takeContext } from './engine.js';
+import { compileInto, linked, openStudio } from './studio.js';
 
 const texturesOf = (o) => {
   const m = o.material;
@@ -64,7 +54,7 @@ export function createStage(container, {
 } = {}) {
   if (!container) throw new Error('createStage: container not found');
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer(takeContext());
   renderer.setPixelRatio(Math.min(devicePixelRatio, maxDpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = toneMapping;
@@ -138,7 +128,8 @@ export function createStage(container, {
   // picture, as its maker posed it.
   const draw = ({ whole = false } = {}) => {
     light();
-    if (layers.length === 1 && layers[0].scene === scene && !layers[0].section) { renderer.render(scene, camera); return; }
+    const [first] = layers;
+    if (layers.length === 1 && !first.section && !first.pose) { renderer.render(first.scene, first.camera); return; }
     const autoClear = renderer.autoClear;
     const box = canvas.getBoundingClientRect();
     renderer.setClearAlpha(renderer.getClearAlpha()); // a layer with a background colour leaves it as the clear colour
@@ -210,6 +201,35 @@ export function createStage(container, {
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; pause(); }, { rootMargin: '200px' });
   io.observe(container);
 
+  // three.js draws shadows with materials it makes for itself, in the middle of the first frame. Their twins, made here, bring
+  // the same shaders in beside the page. Gives what to dispose of once that frame is drawn.
+  const compileShadows = (own, view) => {
+    const lamps = new Set(), twins = new Map(), casters = new THREE.Group();
+    own.traverse((o) => { if (o.isLight && o.castShadow) lamps.add(o.isPointLight ? THREE.MeshDistanceMaterial : THREE.MeshDepthMaterial); });
+    const turned = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+    const twin = (m, Kind) => {
+      const { map, alphaMap, alphaTest, displacementMap } = m;
+      const made = new Kind({ map, alphaMap, alphaTest, displacementMap, side: m.shadowSide ?? turned[m.side] });
+      if (made.isMeshDepthMaterial && parseInt(THREE.REVISION) < 182) made.depthPacking = THREE.RGBADepthPacking;
+      return made;
+    };
+    own.traverse((o) => {
+      if (!o.castShadow || !o.material) return;
+      for (const Kind of lamps) {
+        const material = [o.material].flat().map((m) => {
+          const kinds = twins.get(m) ?? twins.set(m, new Map()).get(m);
+          return kinds.get(Kind) ?? kinds.set(Kind, twin(m, Kind)).get(Kind);
+        });
+        casters.children.push(Object.create(o, { material: { value: material }, children: { value: [] } }));
+      }
+    });
+    const { fog } = own;
+    own.fog = null; // a shadow is drawn without it
+    compileInto(renderer, casters, view, own);
+    own.fog = fog;
+    return [...twins.values()].flatMap((kinds) => [...kinds.values()]);
+  };
+
   // three.js still asks after a shader it is compiling, so a stage that is gone waits for the ones it started and starts no more.
   const heat = async () => {
     if (gone) return false;
@@ -220,17 +240,22 @@ export function createStage(container, {
     await breathe();
     const places = [...new Map(layers.map((layer) => [layer.scene, layer])).values()];
     // The browser compiles them side by side, so the scenes wait for the slowest shader and not for the sum.
-    const compiling = [];
-    for (const { scene: own, camera: view } of places) { if (gone) break; compiling.push(renderer.compileAsync(own, view)); await breathe(); }
+    const compiling = [], twins = [];
+    for (const { scene: own, camera: view } of places) {
+      if (gone) break;
+      renderer.compile(own, view);
+      if (renderer.shadowMap.enabled) twins.push(...compileShadows(own, view));
+      await breathe();
+    }
     for (const { compile } of extras) { if (gone) break; compiling.push(compile()); await breathe(); }
-    await Promise.all(compiling);
+    await Promise.all([linked(renderer), ...compiling]);
     for (const { scene: own, camera: view } of places) {
       const textures = new Set();
       own.traverse((o) => texturesOf(o).forEach((t) => textures.add(t)));
       for (const t of textures) { if (gone) return false; renderer.initTexture(t); await breathe(); }
       if (gone) return false;
       // One frame with everything in it, drawn into a single pixel: it uploads the geometry of the chapters still hidden
-      // or out of view, and compiles the shadow pass.
+      // or out of view.
       const changed = [];
       own.traverse((o) => {
         if (o.isLight || (o.visible && !o.frustumCulled)) return;
@@ -245,6 +270,12 @@ export function createStage(container, {
       for (const [o, shown, culled] of changed) { o.visible = shown; o.frustumCulled = culled; }
       await breathe();
     }
+    twins.forEach((m) => m.dispose());
+    // The page is ahead of the graphics chip by now. A scene shown before the chip has caught up stalls at the first scroll.
+    const gl = renderer.getContext(), sent = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    while (!gone && !gl.isContextLost() && gl.getSyncParameter(sent, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((r) => setTimeout(r, 10));
+    gl.deleteSync(sent);
     return warm = !gone;
   };
   const release = () => {

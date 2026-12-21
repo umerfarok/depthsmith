@@ -1,11 +1,13 @@
 // The page: its controls first (they work with no scene at all), then the table and the street behind it.
-import { clamp, createEngine, damp, range } from '../../templates/blocks/engine.js';
+import { canRender3D, clamp, createEngine, damp, range } from '../../templates/blocks/engine.js';
 import { createTheme } from '../../templates/blocks/theme.js';
 import { EXAMPLE, FINE, LETTERS, ORDER, PITCHES, TESTED, THINGS, heard, threshold, xOf } from './data.js';
 import { play } from './sounds.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const live = !document.documentElement.classList.contains('flat');
+const root = document.documentElement;
+if (!root.classList.contains('flat') && !canRender3D()) root.classList.add('flat');
+const live = !root.classList.contains('flat');
 const engine = createEngine();
 const pounds = (n) => `£${n.toLocaleString('en-GB')}`;
 const press = (buttons, on) => buttons.forEach((b) => b.setAttribute('aria-pressed', String(on(b))));

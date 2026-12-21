@@ -31,6 +31,19 @@ export function slices(ms = 10) {
   };
 }
 
+// False on a machine without WebGL 2 (a locked-down browser, an old phone, a disabled GPU). Ask it once the words are painted,
+// before three.js is fetched: such a page shows its stills and every word, and its controls still work (references/port.md).
+// Opening a graphics context holds the page for 100 ms or more, so the one made to find out is the one the stage draws with.
+const CONTEXT = { alpha: true, antialias: true, powerPreference: 'high-performance' };
+let context = null;
+export const canRender3D = () => !!(context ??= document.createElement('canvas').getContext('webgl2', CONTEXT));
+// For stage.js: what its renderer starts from.
+export const takeContext = () => {
+  const made = context;
+  context = null;
+  return made ? { ...CONTEXT, context: made, canvas: made.canvas } : CONTEXT;
+};
+
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // createEngine() owns the one animation loop of the page.

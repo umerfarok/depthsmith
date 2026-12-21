@@ -1,12 +1,10 @@
 // Burr: the page. Motion is a function of the scroll; the controls own what the visitor touches.
-import { createEngine, range, ease, clamp } from '../../templates/blocks/engine.js';
+import { canRender3D, createEngine, range, ease, clamp } from '../../templates/blocks/engine.js';
 import { createTheme } from '../../templates/blocks/theme.js';
 import { quote, message, PHONE, PRICE } from './data.js';
 
 const $ = (id) => document.getElementById(id);
-// Asked once, after the first paint: opening a graphics context takes a phone a quarter of a second.
-const gl = typeof WebGL2RenderingContext !== 'undefined' && document.createElement('canvas').getContext('webgl2');
-if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext(); else document.documentElement.classList.add('flat');
+if (!canRender3D()) document.documentElement.classList.add('flat');
 const flat = document.documentElement.classList.contains('flat');
 const engine = createEngine();
 const chapter = (id, o) => engine.chapter($(id), { smooth: 0.1, ...o });
@@ -189,4 +187,4 @@ engine.onFrame(({ time, dt, still }) => {
   front.style.opacity = heroP > 0.001 ? 0 : 1; front.style.pointerEvents = heroP > 0.06 ? 'none' : '';
   scene.render({ hero: heroP, night: nightP, cut: trial.cut, sharp: trial.sharp, back: at.back(), time, still });
 });
-if (gl) requestAnimationFrame(() => setTimeout(start, 0));
+if (!flat) requestAnimationFrame(() => setTimeout(start, 0));

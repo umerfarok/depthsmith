@@ -17,8 +17,9 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Solway:wght@400;500;700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Solway:wght@400;500;700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400&display=swap"></noscript>
 <script>
-  // Without WebGL, or where less motion is asked for, the page stays flat: the same words with a picture for every scene.
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && document.createElement('canvas').getContext('webgl2')) document.documentElement.classList.remove('flat');
+  // Without scripts, or where less motion is asked for, the page stays flat: the same words with a picture for every scene.
+  // page.js makes it flat again where there is no WebGL.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.remove('flat');
 </script>
 <link rel="stylesheet" href="palette.css">
 <link rel="stylesheet" href="page.css">

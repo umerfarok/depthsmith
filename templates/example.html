@@ -189,72 +189,16 @@
 </footer>
 
 <script type="module">
-import * as THREE from 'three';
-import { createEngine, range } from './blocks/engine.js';
-import { createStage } from './blocks/stage.js';
-import { createTheme } from './blocks/theme.js';
+import { canRender3D, createEngine, range } from './blocks/engine.js';
 
-// The scene's colours are the page's roles. accept: true lets directions.html recolour a study; drop it when porting.
-const theme = createTheme({ accept: true });
 const engine = createEngine();
-const stage = createStage(document.getElementById('stage'));
 const opening = engine.chapter(document.getElementById('opening'), { start: 0, end: 0, reducedAt: 0 });
 const chapter = engine.chapter(document.getElementById('chapter'));
 const beats = [...document.querySelectorAll('.beat')];
-
-// CONCEPT: build the hero object from the concept's metaphor, with the blocks you need:
-//   blocks/shapes.js     extruded SVG marks, rounded boxes, tubes, lathed profiles
-//   blocks/materials.js  glass, satin, pearl, clay, metal, emissive, edges
-//   blocks/studio.js     softboxes in the palette's temperature, for anything glossy: createStage's environment
-//   blocks/type-stage.js giant words with objects between their letters
-//   blocks/wire.js       an outline drawn by progress: the thing before it is built, or the mark at the close
-//   blocks/moves.js      a horizontal track, a stack of cards
-//   blocks/points.js     particles sampled from shapes, morphing on the GPU
-//   blocks/path-draw.js  a line through layout anchors: drawn by progress in a section, or by the reading line
-//                        down the page when the concept earns it (references/motion.md)
-//   blocks/sequence.js   frames rendered offline, scrubbed by progress, for a photoreal physical product
-//   blocks/labels.js     HTML labels pinned to points on 3D objects
-//   blocks/world.js      the set it lives in: backdrop, light rig, haze, dust, surface noise
-//   blocks/post.js       the finish: grain, vignette, bloom on lights
-// An object alone on the page ground is not finished (references/craft.md, section 3).
-// This grey wireframe cube is a placeholder that must not survive into the example.
-function buildObject() {
-  const geometry = new THREE.BoxGeometry(1.4, 1.4, 1.4);
-  const object = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), theme.bind(new THREE.LineBasicMaterial(), 'object'));
-  stage.scene.add(object);
-  return object;
-}
-const object = buildObject();
-// Everything the page will show is built by now: ready it before the first frame, so no chapter stalls on arrival.
-await stage.warm();
-// A palette set from outside changes the scene while the loop may be at rest.
-theme.onChange(engine.wake);
-
-// CONCEPT: the object's state for the opening and the chapter, as a pure function of progress.
-// Frame it for the box it is in, read from stage.size: on a phone the stage is the top half. still is the
-// centred framing for the beats' pictures under reduced motion.
-function pose({ out, p, still = false }) {
-  object.rotation.set(0.4 + out * 0.3, p * Math.PI * 2, 0);
-  const phone = stage.size.width < 768;
-  object.scale.setScalar(phone || still ? 1 : 0.8);
-  object.position.y = phone || still ? 0 : 0.85 - out * 0.3;
-}
-
-// Reduced motion: each beat gets a still of its own moment from the same scene; the stage then holds the
-// opening frame. Without this the middle of the story is missing.
-if (engine.reduced) {
-  beats.forEach((el, i) => {
-    pose({ out: 0, p: (i + 0.6) / beats.length, still: true });
-    stage.renderer.render(stage.scene, stage.camera);
-    const img = el.querySelector('.still');
-    img.src = stage.canvas.toDataURL('image/webp', 0.85);
-    img.hidden = false;
-  });
-}
+let scene = null; // the words and the controls work before it is there, and where it never comes
 
 engine.onFrame(({ reduced }) => {
   const p = chapter();
-  pose({ out: opening(), p });
   // Each beat owns an equal share of the chapter and is fully readable through it; it fades out just
   // before its share ends and the next fades in just after, so two beats never overlap.
   const n = beats.length;
@@ -266,8 +210,72 @@ engine.onFrame(({ reduced }) => {
     const fadeOut = i === n - 1 ? 1 : 1 - range(p, b - fade, b);
     el.style.opacity = reduced ? 1 : Math.min(fadeIn, fadeOut);
   });
-  stage.render();
+  scene?.draw({ out: opening(), p });
 });
+
+// three.js is fetched once the words are on the page, and only where it can draw.
+if (canRender3D()) {
+  scene = await createScene(document.getElementById('stage'));
+  engine.wake();
+}
+
+// The scene knows the page's progress and nothing else of it. Move it to scene.js when it grows.
+async function createScene(container) {
+  const [THREE, { createStage }, { createTheme }] = await Promise.all([import('three'), import('./blocks/stage.js'), import('./blocks/theme.js')]);
+  // The scene's colours are the page's roles. accept: true lets directions.html recolour a study; drop it when porting.
+  const theme = createTheme({ accept: true });
+  const stage = createStage(container);
+
+  // CONCEPT: build the hero object from the concept's metaphor. Where it comes from decides how good it can look
+  // (references/three.md, "Where the object comes from"). The blocks you need:
+  //   blocks/model.js      a real model: the product's own, or one built with Blender (scripts/model.mjs)
+  //   blocks/shapes.js     extruded SVG marks, rounded boxes, tubes, lathed profiles
+  //   blocks/materials.js  glass, satin, pearl, clay, metal, emissive, edges
+  //   blocks/studio.js     softboxes in the palette's temperature, for anything glossy: createStage's environment
+  //   blocks/type-stage.js giant words with objects between their letters
+  //   blocks/wire.js       an outline drawn by progress: the thing before it is built, or the mark at the close
+  //   blocks/moves.js      a horizontal track, a stack of cards
+  //   blocks/points.js     particles sampled from shapes, morphing on the GPU
+  //   blocks/path-draw.js  a line through layout anchors: drawn by progress in a section, or by the reading line
+  //                        down the page when the concept earns it (references/motion.md)
+  //   blocks/sequence.js   frames rendered offline, scrubbed by progress, for a photoreal physical product
+  //   blocks/labels.js     HTML labels pinned to points on 3D objects
+  //   blocks/world.js      the set it lives in: backdrop, light rig, haze, dust, surface noise
+  //   blocks/outdoors.js   ground, sky, weather and water, for a place in the open
+  //   blocks/post.js       the finish: grain, vignette, bloom on lights
+  // An object alone on the page ground is not finished (references/craft.md, section 3).
+  // This grey wireframe cube is a placeholder that must not survive into the example.
+  const object = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.4, 1.4, 1.4)), theme.bind(new THREE.LineBasicMaterial(), 'object'));
+  stage.scene.add(object);
+
+  // Everything the page will show is built by now: ready it before the first frame, so no chapter stalls on arrival.
+  await stage.warm();
+  // A palette set from outside changes the scene while the loop may be at rest.
+  theme.onChange(engine.wake);
+
+  // CONCEPT: the object's state for the opening and the chapter, as a pure function of progress.
+  // Frame it for the box it is in, read from stage.size: on a phone the stage is the top half. still is the
+  // centred framing for the beats' pictures under reduced motion.
+  const pose = ({ out, p, still = false }) => {
+    object.rotation.set(0.4 + out * 0.3, p * Math.PI * 2, 0);
+    const phone = stage.size.width < 768;
+    object.scale.setScalar(phone || still ? 1 : 0.8);
+    object.position.y = phone || still ? 0 : 0.85 - out * 0.3;
+  };
+
+  // Reduced motion: each beat gets a still of its own moment from the same scene; the stage then holds the
+  // opening frame. Without this the middle of the story is missing.
+  if (engine.reduced) {
+    beats.forEach((el, i) => {
+      pose({ out: 0, p: (i + 0.6) / beats.length, still: true });
+      stage.renderer.render(stage.scene, stage.camera);
+      const img = el.querySelector('.still');
+      img.src = stage.canvas.toDataURL('image/webp', 0.85);
+      img.hidden = false;
+    });
+  }
+  return { draw(progress) { pose(progress); stage.render(); } };
+}
 </script>
 </body>
 </html>

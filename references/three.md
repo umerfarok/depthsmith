@@ -27,9 +27,10 @@ keeps what goes wrong. `craft.md` says what the scene must reach.
   unmount (`stage.dispose()`): geometries, materials, textures, the environment, the renderer, and the context itself. A
   browser allows about 16 on a page, so a single-page app that forgets loses its oldest scenes. `stage.dispose()` and
   `engine.dispose()` are safe at any moment, also while the scene is still loading (`port.md`, "Mounting").
-- **The version.** three.js 0.170, through the import map. The blocks run on newer ones too, for a project that has one, at a cost:
-  0.175 to 0.180 fill the holes of a mark (`shapes.js` says so), and from 0.181 every page that makes its own light (`studio.js`,
-  a room, an HDRI) stands still for about half a second more on a first visit.
+- **The version.** three.js 0.170, through the import map. A project that already has a newer one keeps it: put that version in
+  the import map before the first study, since shadows, glass and light changed between versions. 0.175 to 0.180 fill the holes of
+  a mark (`shapes.js` says so). From 0.181 the first light a page makes (`studio.js`, a room, an HDRI) holds it still for about
+  100 ms on a desktop and 500 on a phone, against 30 and 100: that is the library's own cost, so report it and do not chase it.
 - When you replace the environment, dispose the old one first. It holds a megabyte or more on the graphics chip.
 
 ## Where the canvas lives
@@ -198,12 +199,14 @@ want to touch").
    catches first, and no material hides them.
 2. Build the silhouette from few parts, each with a name the page can use (`lid`, `door`, `blade`): turned profiles, a curve with
    a thickness, a box cut by another. Parts that move on the page are objects of their own.
-3. Run it with `--look` after every change and look at the four pictures. Fix the outline before any detail.
+3. Run it with `--look` after every change and look at the four pictures. Fix the outline before any detail. `--without lid`
+   takes a part away, to see what it hides.
 4. Give every edge a bevel through `finish()`, a millimetre or two on a thing you can hold, and then the details of `craft.md`.
 5. Three to five materials, named for what they are. Their colours are `role()`s of the palette where the page's colour belongs,
    and the real matter's elsewhere.
 6. `--glb` prints the triangles by part: keep the hero to its share (Budget, below). Load it with `loadModel()` and put
-   `touched()` materials on it by name.
+   `touched()` materials on it by name. Something sticks out to one side (a key, a handle)? Name the body in `about`, or it
+   swings round as it turns.
 7. Take the photographs from the same file, `--on` the role they lie on. Light, lens and shadow colour match the stage, so a
    still can stand where the live scene was.
 
@@ -392,7 +395,7 @@ The page sells the thing itself, so the thing must look like itself:
   every material's shader, so a change recompiles them all mid-scroll.
 - The stage lowers its pixel ratio by steps when frames run long for about a second, and never raises it
   again (`adaptive`). A phone that cannot hold its frames at 2x usually can at 1.5x.
-- Without WebGL (`canRender3D()` is false: a locked-down machine, an old phone, a disabled GPU), the page shows
+- Without WebGL (`canRender3D()` in `engine.js` is false: a locked-down machine, an old phone, a disabled GPU), the page shows
   its stills and every word, and every control that does not need the scene still works (`port.md`).
 - Phones get a simplified live scene when it holds the frame budget; otherwise, stills
   (`phones-a11y.md`).

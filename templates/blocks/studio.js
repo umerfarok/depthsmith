@@ -34,14 +34,25 @@ const studioOf = (renderer) => {
   return studios.get(renderer);
 };
 
+// Waits for the shaders the browser is compiling. three.js's own compileAsync() waits for one shader of each material, and a
+// material has several when one object is drawn once and another in copies: the page would stand still for the rest.
+// Then it asks each one for its uniforms, which three.js does at the first draw. The answer waits for everything sent to the
+// graphics chip before the question, and by then that is every texture of the scene.
+export async function linked(renderer) {
+  const { programs } = renderer.info;
+  while (programs.some((program) => !program.isReady())) await new Promise((r) => setTimeout(r, 10));
+  for (const program of programs) program.getUniforms();
+}
+
 // Compiles a scene beside the page, for drawing into a texture: there a material is another shader than on the canvas.
-export async function compileInto(renderer, scene, camera = new THREE.Camera()) {
+// `lit` is the scene whose lights count, when that is another one.
+export function compileInto(renderer, scene, camera = new THREE.Camera(), lit = null) {
   const target = new THREE.WebGLRenderTarget(1, 1);
   renderer.setRenderTarget(target);
-  const ready = renderer.compileAsync(scene, camera);
+  renderer.compile(scene, camera, lit);
   renderer.setRenderTarget(null);
-  await ready;
   target.dispose();
+  return linked(renderer);
 }
 
 // A room's shaders, compiled beside the page. The first studioEnvironment() otherwise waits for them, and on a first visit the

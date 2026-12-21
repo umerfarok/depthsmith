@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { compileInto } from './studio.js';
+import { compileInto, linked } from './studio.js';
 
 // A hash without sin(), which loses precision at screen-sized coordinates and shows as a pattern.
 const hash = `float hash(vec2 p) {
@@ -55,7 +55,7 @@ function overlaid(stage, grain, vignette) {
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   quad.frustumCulled = false;
   const over = new THREE.Scene().add(quad), still = new THREE.Camera();
-  stage.over({ compile: () => renderer.compileAsync(over, still), dispose() { quad.geometry.dispose(); material.dispose(); } });
+  stage.over({ compile() { renderer.compile(over, still); return linked(renderer); }, dispose() { quad.geometry.dispose(); material.dispose(); } });
   return {
     frame(seed) {
       stage.draw();
