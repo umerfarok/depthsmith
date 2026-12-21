@@ -20,11 +20,17 @@
   }
 
   const imagesNoAlt = [...document.images].filter((i) => !i.hasAttribute('alt')).map((i) => i.currentSrc || i.src);
-  const oversized = [...document.images].filter((i) => i.complete && i.naturalWidth > 0 && visible(i))
-    .filter((i) => !/\.svg([?#]|$)|^data:image\/svg/.test(i.currentSrc || i.src)) // a vector costs the same at any size
-    // Its laid out width, not its box on screen, which a rotation narrows. Twice the width is right for a 2x screen.
-    .filter((i) => i.offsetWidth > 0 && i.naturalWidth > i.offsetWidth * Math.max(2, devicePixelRatio) * 1.25)
-    .map((i) => `${i.currentSrc.startsWith('data:') ? 'inline image' : i.currentSrc || i.src} ${i.naturalWidth}px shown at ${i.offsetWidth}px`);
+  // One file counts once, at the largest size it is shown. A phone's screen has three dots to the pixel, a desktop's one or two.
+  const dots = Math.max(vw < 768 ? 3 : 2, devicePixelRatio);
+  const shown = new Map();
+  for (const i of document.images) {
+    // A vector costs the same at any size. The laid out width, not the box on screen, which a rotation narrows.
+    if (!i.complete || !i.naturalWidth || !i.offsetWidth || !visible(i) || /\.svg([?#]|$)|^data:image\/svg/.test(i.currentSrc || i.src)) continue;
+    const src = i.currentSrc || i.src;
+    shown.set(src, { has: i.naturalWidth, at: Math.max(shown.get(src)?.at ?? 0, i.offsetWidth) });
+  }
+  const oversized = [...shown].filter(([, { has, at }]) => has > at * dots * 1.25)
+    .map(([src, { has, at }]) => `${src.startsWith('data:') ? 'inline image' : src} ${has}px shown at ${at}px`);
 
   const decorativeExposed = [...document.querySelectorAll('canvas, svg')]
     .filter((el) => !el.closest('[aria-hidden="true"]') && !el.getAttribute('role') && !el.querySelector?.('title'))
