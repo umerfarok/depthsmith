@@ -171,6 +171,14 @@ const wordsOn = `(() => {
   const seen = new Map();
   const opacity = (e) => { if (!e) return 1; if (!seen.has(e)) seen.set(e, getComputedStyle(e).opacity * opacity(e.parentElement)); return seen.get(e); };
   const fading = (e) => !!e && ((e.style?.opacity !== '' && e.style.opacity > 0 && e.style.opacity < 1) || fading(e.parentElement));
+  // A bar that stays on the screen covers the words scrolling under it: a line counts only where nothing opaque is over it.
+  const covered = (e, x, y) => {
+    for (const over of document.elementsFromPoint(x, y)) {
+      if (over.contains(e) || e.contains(over)) return false;
+      if (rgba(getComputedStyle(over).backgroundColor)[3] > 127) return true;
+    }
+    return false;
+  };
   const owners = [], lines = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode());) {
     const e = n.parentElement;
@@ -183,7 +191,11 @@ const wordsOn = `(() => {
     const range = document.createRange();
     range.selectNodeContents(n);
     for (const box of range.getClientRects()) {
-      const x = Math.max(0, box.left), y = Math.max(0, box.top), w = Math.min(innerWidth, box.right) - x, h = Math.min(innerHeight, box.bottom) - y;
+      const x = Math.max(0, box.left), w = Math.min(innerWidth, box.right) - x;
+      let y = Math.max(0, box.top), end = Math.min(innerHeight, box.bottom);
+      while (y < end && covered(e, x + w / 2, y + 1)) y += 2;
+      while (end > y && covered(e, x + w / 2, end - 1)) end -= 2;
+      const h = end - y;
       if (w > 4 && h > 4) lines.push({ of: owners.indexOf(e), text: n.data.trim().replace(/\\s+/g, ' ').slice(0, 40), x, y, w, h, ink: [r, gr, b], alpha: a / 255 * opacity(e), needs: size >= 24 || (size >= 18.66 && s.fontWeight >= 700) ? 3 : 4.5 });
     }
   }
@@ -398,7 +410,7 @@ try {
           shots.push((await send('Page.captureScreenshot', { format: 'png' })).data);
         }
         await evaluate(`document.getElementById('depthsmith-words').remove()`);
-        for (const line of await evaluate(judgeWords(...shots, lines))) report('contrast', `${stop.label}: ${line}`);
+        for (const line of new Set(await evaluate(judgeWords(...shots, lines)))) report('contrast', `${stop.label}: ${line}`);
       }
       const file = join(out, `w${w}-${stop.label}${clip ? '-clip' : ''}${variant}.png`);
       writeFileSync(file, Buffer.from(data, 'base64'));
