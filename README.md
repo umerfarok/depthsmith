@@ -44,8 +44,9 @@ runs the test, lays knives on the price, and cuts out the booking slip.
 ![Burr sample: a pink newspaper page cut open by a knife, a doorstep at night, a sharpening bench and the paper test](docs/burr.jpg)
 
 What they cost, on a first visit with nothing cached: the words show first and never wait for the scene. The scene follows
-three to six seconds in, once its 28 to 35 shaders are compiled, which is later than the skill's own budget of three
-seconds. After that they scroll at 60 frames a second. Their heaviest frames draw 96,000 to 113,000 triangles.
+once its 28 to 44 shaders are compiled: in the last measurements of two of them that took 1.6 to 3.3 seconds on a desktop, where
+the skill's own budget is three. It takes longer on a computer whose graphics chip is busy, and on a slow phone. After that they
+scroll at 60 frames a second. Their heaviest frames draw 96,000 to 113,000 triangles.
 
 To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
 `http://127.0.0.1:4477/examples/hark/sample.html`.
