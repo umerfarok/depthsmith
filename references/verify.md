@@ -65,7 +65,7 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
 5. **Console.** The page logs no errors or warnings.
 6. **Nothing lost.** Run `content-diff.mjs` at both widths, against the old page and, on a port, against
    the example as well:
-   - every price, count and link is kept (exit 0);
+   - every price, count and link is kept (an exit code of 2 says one is not);
    - every unmatched heading or text block is carried over in new words, listed in `content.md` as
      corrected, or dropped with the user's agreement and passed to `--ignore`.
 

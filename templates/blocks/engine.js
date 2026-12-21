@@ -39,6 +39,8 @@ export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)'
 //     end:   the viewport line the section's bottom is on when p = 1.
 //     A pinned chapter (tall section with a sticky stage) uses the defaults { start: 0, end: 1 }.
 //     A section passing through the viewport uses { start: 1, end: 0 }.
+//     over: in place of end, a length in screens, whatever the section's height. { start: 1, over: 1 } is the entry of a tall
+//     pinned section: from its top at the bottom of the screen to its top at the top.
 //     reducedAt: the progress shown under prefers-reduced-motion. 1 (the chapter's final state) by default;
 //     use 0 for an exit chapter, such as a hero's progress out of view, so its resting state shows.
 //     smooth: seconds of easing toward the scroll (0, the default, follows it exactly). Smoothed progress snaps on
@@ -93,7 +95,7 @@ export function createEngine({ rest = 8 } = {}) {
     page = clamp(y / max);
     for (const c of chapters) {
       const from = c.top - c.start * vh;
-      const to = c.top + c.height - c.end * vh;
+      const to = c.over ? from + c.over * vh : c.top + c.height - c.end * vh;
       c.p = reduced ? c.reducedAt : clamp((y - from) / Math.max(1, to - from));
       c.shown = c.smooth > 0 && dt > 0 && !jump && !reduced ? damp(c.shown, c.p, c.smooth, dt) : c.p;
       if (Math.abs(c.shown - c.p) < 1e-4) c.shown = c.p;
@@ -133,9 +135,9 @@ export function createEngine({ rest = 8 } = {}) {
   requestAnimationFrame(tick);
 
   return {
-    chapter(el, { start = 0, end = 1, reducedAt = 1, smooth = 0 } = {}) {
+    chapter(el, { start = 0, end = 1, over = 0, reducedAt = 1, smooth = 0 } = {}) {
       if (!el) throw new Error('engine.chapter: element not found');
-      const c = { el, start, end, reducedAt, smooth, top: 0, height: 1, p: 0, shown: 0 };
+      const c = { el, start, end, over, reducedAt, smooth, top: 0, height: 1, p: 0, shown: 0 };
       chapters.push(c);
       measure();
       update();

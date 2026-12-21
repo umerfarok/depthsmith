@@ -5,9 +5,10 @@
 Most visitors arrive on a phone. They get the same story, readable and fast.
 
 **The scene.** A phone gets the live scene, simplified (fewer props, a pixel ratio of 1.5, no
-transmission), when it holds p95 frames under 20ms at 375px with the CPU throttled 4x. Otherwise it gets
-stills rendered from the same scenes (`three.md`, stills). Either way, the scene sits where the stage was,
-sized for it, with no empty gap: gaps where 3D used to be are the most common phone failure.
+transmission), when it holds p95 frames under 20ms on the phone profile of `perf.mjs`: the middle one of
+three runs, on a quiet computer, since one run can fall either way. Otherwise it gets stills rendered from
+the same scenes (`three.md`, stills). Either way, the scene sits where the stage was, sized for it, with no
+empty gap: gaps where 3D used to be are the most common phone failure.
 
 **The object never rests on the words.** Do one of these:
 

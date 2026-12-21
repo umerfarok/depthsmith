@@ -306,7 +306,9 @@ The page sells the thing itself, so the thing must look like itself:
 - Under about 100k triangles on screen, a handful of draw calls per canvas, and textures at most 2048px. Detail hides in
   small things: a rounded box at 6 segments has 2,000 triangles, and fifty bricks, rivets or keys of it are the whole
   budget, half as many where they cast a shadow. Give small parts 1 or 2 segments, draw repeated ones with `InstancedMesh`, and
-  merge a set's still parts into one draw call a material with `mergeStatic(group, { keep })`.
+  merge a set's still parts into one draw call a material with `mergeStatic(group, { keep })`. Two costs show in no count: a
+  material shared by single and instanced meshes, and a mirror pass with lights of its own. Both make three.js choose the
+  shader again on every draw: give the instances a material of their own, and leave mirrors to desktops.
 - Every light that casts a shadow draws the whole scene once more, even at intensity 0. While a light is off, set its
   `shadow.autoUpdate` to false; the shader stays as it is. Let only what is seen to cast a shadow cast one.
 - three.js loads only on pages that use it, after the first paint, with a dynamic import. It never blocks

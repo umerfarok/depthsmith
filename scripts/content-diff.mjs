@@ -10,7 +10,8 @@
 //
 // Prices, percentages, counts and links must survive exactly: each one missing is a FAIL. Headings and
 // text may be rephrased, so they are matched by their content words; one that matches nothing is listed
-// to check. Exits 2 when anything is missing, so a redesign cannot pass while it quietly loses information.
+// to check. Exits 2 when a number or a link is missing, and 3 when only wording is left to check: read the list, and pass
+// what was rephrased or dropped with the user's agreement to --ignore, until it exits 0.
 import { readFileSync } from 'node:fs';
 
 const args = process.argv.slice(2);
@@ -92,11 +93,13 @@ const totals = {
   headings: before.headings.length,
   text: before.blocks.filter((b) => words(b).size >= 3).length,
 };
-const failed = Object.values(missing).some((list) => list.length);
+const lost = missing.numbers.length + missing.links.length > 0;
+const unmatched = missing.headings.length + missing.text.length > 0;
+const code = lost ? 2 : unmatched ? 3 : 0;
 
 if (args.includes('--json')) {
   console.log(JSON.stringify({ before: before.url, after: after.url, totals, missing, words: { before: before.words, after: after.words } }, null, 2));
-  process.exit(failed ? 2 : 0);
+  process.exit(code);
 }
 
 const pct = (k) => totals[k] ? Math.round(100 * (1 - missing[k].length / totals[k])) : 100;
@@ -117,7 +120,7 @@ show('Text with no match (check: rephrased, moved or lost?)', missing.text, (t) 
 if (!facts && before.words > after.words * 1.25) {
   console.log(`\nThe new page has ${after.words} words against ${before.words}: a redesign keeps the depth of the old page.`);
 }
-console.log(failed
+console.log(lost
   ? `\nSomething ${facts ? 'in the list' : 'the old page said'} is missing. Carry it over, or list it in --ignore after the user agrees to drop it.`
-  : `\nEverything ${facts ? 'in the list' : 'the old page said'} is on the new page.`);
-process.exit(failed ? 2 : 0);
+  : unmatched ? '\nEvery number and link is kept. Check the wording listed above: rephrased is fine, lost is not.' : `\nEverything ${facts ? 'in the list' : 'the old page said'} is on the new page.`);
+process.exit(code);

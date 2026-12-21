@@ -8,7 +8,8 @@
 //                       [--wheel px] [--clean] [--eval code] [--legible] [--walk] [--no-words]
 //   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
-//                     bottom at the viewport bottom for 1 (the engine's default chapter).
+//                     bottom at the viewport bottom for 1 (the engine's default chapter). A section shorter than the
+//                     screen goes from its bottom at the viewport bottom to its top at the viewport top.
 //   --out             default .depthsmith/shots/<page>, one folder per page, so shooting a.html, b.html and
 //                     c.html never overwrites each other
 //   --height          viewport height; default 900 on desktop widths and 812 below 768
@@ -436,7 +437,8 @@ try {
       const top = stop.id
         ? `(() => { const el = document.getElementById(${JSON.stringify(stop.id)});
              if (!el) throw new Error('--at: no element with id "${stop.id}"');
-             return el.getBoundingClientRect().top + scrollY + ${stop.p} * (el.offsetHeight - innerHeight); })()`
+             const room = el.offsetHeight - innerHeight;
+             return el.getBoundingClientRect().top + scrollY + (room < 0 ? 1 - ${stop.p} : ${stop.p}) * room; })()`
         : `${stop.p} * (document.documentElement.scrollHeight - innerHeight)`;
       if (wheel) await turnWheel(stop.p * wheel, w, h);
       else await evaluate(settleScroll(top));
