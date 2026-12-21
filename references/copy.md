@@ -1,21 +1,16 @@
 # Marketing and copy
 
-The 3D gets attention; the words make the sale. A landing page is a marketing argument first. Write the
-words before building, and judge the page by whether a stranger understands and acts.
+The 3D gets attention; the words make the sale. The positioning is worked out with the brief, the headline before the identity
+board (which is judged on it), and the rest of the words before the example is built.
 
-## Positioning (from the research)
-
-Fill these from the brief before writing a headline:
+## Positioning (for the brief)
 
 - **Competitive alternatives:** what customers would use if this product did not exist (including "a
   spreadsheet", "hiring someone", "doing nothing").
 - **Unique attributes:** what the product has that the alternatives lack. Real features only.
 - **Value:** what those attributes let the customer do, in outcomes (time, money, risk, growth, feeling).
 - **Best-fit customers:** who cares most about that value.
-- **Market category:** the frame that makes the value obvious ("an AI receptionist", "a CRM for clinics").
-
-The positioning statement in one line: "For <best-fit customers> who <need>, <product> is the <category>
-that <value>, unlike <alternative>."
+- **Market category:** the frame that makes the value obvious ("a payroll service", "a CRM for clinics").
 
 ## Voice
 
@@ -25,12 +20,11 @@ as the category.
 
 ## The message hierarchy
 
-1. **Headline:** the value, in the customer's words, 4 to 10 words. Specific beats clever. It must still make
-   sense with the 3D turned off.
+1. **Headline:** the value, in the customer's words, 4 to 10 words. Specific beats clever.
 2. **Subhead:** what the product is and how it delivers the value, one sentence.
-3. **Primary action:** one verb-first label that says what happens ("Start free", "Book a demo", "Call our
-   agent now"). The same action repeats at natural decision points and at the end.
-4. **Proof near the claim:** a number, a named customer (only real ones), a live demo, a screenshot of the
+3. **Primary action:** one verb-first label that says what happens ("Start free", "Book a table", "Call us
+   now"). The same action repeats at natural decision points and at the end.
+4. **Proof near the claim:** a number, a named customer, a live demo, a screenshot of the
    real product, a guarantee.
 
 Write ten headlines before choosing one, no two of a kind: the plain claim, the doubt answered, a true number, what changes
@@ -38,8 +32,8 @@ the day after, what the trade says to its own customers, a contrast only this pr
 do not, what stays and what goes). Read them aloud. The right one is said by a person, holds the page's idea, and is false for
 every competitor. The section headings are its next sentences, never labels: "Prices" is what a menu says.
 
-Test the headline: cover the rest of the page; can a stranger say what the product does and who it is for?
-If not, rewrite before designing.
+Test it: cover the rest of the page, the 3D too. Can a stranger say what the product does and who it is for? If not, rewrite
+before designing.
 
 ## The argument (section order by the customer's questions)
 
@@ -54,8 +48,8 @@ If not, rewrite before designing.
 | What if...? | FAQ with the real objections |
 | What do I do now? | The close: the action, the fastest way to try |
 
-Delete any section whose question the audience does not ask. Add one if research shows a question the page
-does not answer.
+Leave out a section whose question this audience does not ask (what the old page says there still finds a home elsewhere). Add
+one if research shows a question the page does not answer.
 
 ## Conversion details
 
@@ -63,18 +57,12 @@ does not answer.
 - **Reduce the step:** the action leads to the shortest path to value (a free start with no card, a live demo,
   a phone number to call).
 - **Objections near the action:** "No card needed", "Cancel any time", "Set up in 10 minutes", only if true.
-- **Social proof is real or absent.** No invented logos, quotes, counts or star ratings.
 - **Plain words.** No jargon the customer would not use; no "seamless", "leverage", "unlock", "revolutionary".
 - **Scannable:** short paragraphs, specific subheads, numbers as numerals.
-- **Every link works**, external ones open in a new tab with `rel="noopener"`.
-
-## Measuring
-
-When the project has analytics, give every primary action a stable id or data attribute so clicks can be
-counted per section, and mention it to the user. Never add a tracking script the user did not ask for.
+- **Every link works**; external ones open in a new tab with `rel="noopener"`.
+- When the project has analytics, give every primary action a stable id or data attribute so clicks can be
+  counted per section, and tell the user. Never add a tracking script the user did not ask for.
 
 ## Writing with the motion
 
-- Each chapter's words explain what the object is doing in that chapter. Motion without words is decoration;
-  words without motion are fine.
-- Copy appears when its chapter starts and stays readable through the chapter, not just for a frame.
+Each chapter's words explain what the object is doing in it. They appear when it starts and stay readable through it.

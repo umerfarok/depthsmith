@@ -53,24 +53,22 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
 ## How it works
 
 1. **Research.** It reads your code, docs and live site, including the colours, type and components your
-   product's own screens use, then scans your category for clichés to avoid. It
-   writes a brief: the one thing your product does, 8 to 12 truths with proof, your process steps, your
-   numbers, and your positioning against the alternatives. If you have a page, it records everything on it,
-   section by section: claims, details, plans, numbers, questions and links. That is the floor for the new
-   page. Then it sets the bar: it screenshots the best pages in and around your field (your references
-   first) and writes down what makes each screen of theirs finished.
+   product's own screens use, and writes a brief: the one thing your product does, 8 to 12 truths with proof, your process
+   steps, your numbers, and your positioning against the alternatives. If you have a page, it records everything on it. That
+   is the floor for the new one. It notes your category's clichés, then opens the trade itself: its tools, papers, charts, signs
+   and words. Then it sets the bar:
+   it screenshots the best pages in and around your field (your references first) and writes down what makes each screen of
+   theirs finished.
 2. **One brand board, one answer.** It checks what your brand already has. What is fixed stays. For the rest it puts one
    page in front of you: three routes made of real reference sites, four or five palettes (your own colour in different
    jobs, and two or three taken from your product's world), two or three type voices, and a drawn mark if you have none. Every palette is shown on your real
    headline with your logo in 3D, and already passes its contrast checks. In the same message it asks the few facts
    only you know. You answer with one line, such as "route A, palette 4, type 1", or just "go".
 3. **Three directions you can see.** It reads your niche first: who buys, what they doubt, what convinces
-   them, what they already find beautiful, their market and their phones. Then it reads the trade itself: its tools, papers,
-   charts, signs and words, from the makers and handbooks that serve it. The page becomes one of those things at work, and
-   its sections take the trade's own forms. Each concept then bets on a
-   different reason that buyer would choose you, and runs a chain: product truth ==> metaphor ==> 3D object
-   ==> scroll story ==> composition. All three wear the identity you chose; a variety guard keeps them
-   different in kind (composition, story structure and 3D technique), and at least one invents a form no catalogue lists. Each
+   them, what they already find beautiful, their market and their phones. Each concept bets on a different reason that buyer
+   would choose you, and is led by one of the trade's own things at work. The third dimension has to mean something: near and
+   far, large and small say what a flat picture could not, also for a product nobody can hold. All three wear the identity you
+   chose; a variety guard keeps them different in kind, and at least one invents a form no catalogue lists. Each
    gets two or three signature interactions invented from your product's own verbs. A competitor test throws
    out ideas any rival could use, and a history of earlier pages keeps one project's devices out of the next
    unless your product gives them a reason. It builds the first screen of all three for real, shows them side
@@ -151,13 +149,13 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 | `templates/directions.html` | The three directions side by side: each first screen live at desktop and phone width, with its bet and composition, in any of your palettes, beside the bar |
 | `templates/type.html` | The type bench: your real headline in every face on the shortlist, on your ground, before one is chosen |
 | `templates/sheet.html` | The review sheet: the example at desktop and phone width, before and after, palette, coverage |
-| `templates/blocks/` | Small ES modules: scroll engine, stage (with shader warm-up, adaptive resolution and several scenes on one canvas), the page's palette for the scene, studio light, materials (with surfaces that look handled: wood grain, brushed steel, poured enamel, no picture files), real models brought to the stage by name and size, shapes (your SVG logo as a bevelled solid with its own face and rim), outlines drawn by scroll, giant words with objects between their letters, a horizontal track and stacked cards, drawn paths, particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise), the finish (grain, vignette, bloom), text that arrives line by line or word by word, and pre-rendered frame sequences for a photoreal product |
+| `templates/blocks/` | Small ES modules: scroll engine, stage (several scenes on one canvas, ready before the first frame), the page's palette for the scene, studio light, materials that look handled (wood grain, brushed steel, poured enamel, no picture files), real models by name and size, your SVG logo as a bevelled solid, outlines drawn by scroll, giant words with objects between their letters, a horizontal track and stacked cards, drawn paths, particle morphs, labels pinned to 3D points, stills for phones, sets indoors and out, the finish (grain, vignette, bloom), text that arrives by line or word, and pre-rendered frame sequences for a photoreal product |
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
-| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, a walk down the whole page on one sheet, the contrast of every line of words against what is really behind it, the page with its words hidden, the audit report, the content inventory, rendered-colour sampling, element clips and computed styles for checking product screens against the real ones, and a run without WebGL. It also shoots other people's sites with their pop-ups hidden, and those that scroll by their own script |
+| `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, on contact sheets, plus the whole page on one picture, the contrast of every line of words against what is really behind it, the audit report, the content inventory, element clips and computed styles for checking product screens against the real ones, and runs without words, motion or WebGL. It also shoots other people's sites |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet, to compare them in one look |
-| `scripts/perf.mjs` | A performance check on a throttled phone and a desktop: load, blocked time, when the scene shows, scroll frames, draw calls, shaders, how fast controls answer, redraws at rest, memory leaks and what a visit leaves running in an app, each against a budget, on a true first visit |
-| `scripts/model.mjs` | With Blender on the machine: builds an object from a script, shows it from four sides, exports it for the live page, and photographs it, still or turning, in the same light and with a shadow in your page's own colour |
-| `scripts/tokens.mjs` | Your product's theme read from its source: the colours its screens use, ranked, theme variables for every theme, type, radii, shadows, motion, icons and UI primitives |
+| `scripts/perf.mjs` | A true first visit on a throttled phone and a desktop: load, scroll frames, draw calls, how fast controls answer, redraws at rest, memory leaks and what a visit leaves running in an app, each against a budget |
+| `scripts/model.mjs` | With Blender on the machine: builds an object or a whole place from a script, exports it for the live page, bakes the light of a place into one picture, and photographs an object, still or turning |
+| `scripts/tokens.mjs` | Your product's theme read from its source: colours by use, theme variables, type, radii, shadows, motion, icons and UI primitives |
 | `scripts/outline.mjs` | A map of a long page or module by line, so the agent reads only the part it changes |
 | `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |
 | `scripts/content-diff.mjs` | What the old page said that the new page does not; fails on any lost price, count or link. Takes a plain list of facts when there is no old page |
@@ -165,11 +163,11 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 | `scripts/palettes.mjs` | Turns your brand colour, and colours from your product's world, into complete palettes that pass every contrast rule |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, how far apart the action and object colours are, and whether the page's colours are your product's own or clearly different |
 | `scripts/check-skill.mjs` | For work on the skill itself: checks its frontmatter, the files it names and its syntax |
-| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`, `model.html`), and three whole pages with their concepts, for fictional businesses (`hark/`, `tare/`, `burr/`) |
+| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`, `model.html`, `light.html`), and three whole pages with their concepts, for fictional businesses (`hark/`, `tare/`, `burr/`) |
 
 ## Requirements
 
-- Node 18 or newer for the scripts. `shoot.mjs` and `perf.mjs` need Node 22 or newer and Chrome, Edge or
+- Node 18 or newer for the scripts. `shoot.mjs`, `sheet.mjs` and `perf.mjs` need Node 22 or newer and Chrome, Edge or
   Chromium.
 - Blender 4.2 or newer is optional. Where it is installed, the main object can be a real model and a real photograph; without it,
   objects are drawn in code.
