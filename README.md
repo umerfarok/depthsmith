@@ -1,13 +1,14 @@
 # depthsmith
 
-**An agent skill that invents and builds an original 3D scroll-animated landing page for your product.**
+**An agent skill that settles your brand identity and builds an original 3D scroll-animated landing page in it.**
 It works with Claude Code, Codex and any agent that reads the open Agent Skills format (`SKILL.md`).
 
 Most 3D landing pages an agent builds look the same: a glossy blob in a gradient, some particles, a headline
 beside it. Most redesigns also lose things: the old page's plans, numbers, questions and links disappear
 behind a beautiful hero. depthsmith starts from your product instead. It researches what your product really
-does and who buys it, records everything your current page says, invents three concepts that differ in kind
-and shows you the first screen of each, then builds the one you choose as a complete, polished example page
+does and who buys it, records everything your current page says, and settles the brand with you: it keeps the
+colours, logo and type you have, and offers finished palettes, reference sites and type voices for what you do not.
+Then it invents three concepts that differ in kind and shows you the first screen of each, then builds the one you choose as a complete, polished example page
 that keeps every claim, number and link, and ports it into your own stack as a fast, search-friendly page.
 
 It has no house style. A bakery, a log-search tool and a soil sensor get three different pages, because the
@@ -51,16 +52,22 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    section by section: claims, details, plans, numbers, questions and links. That is the floor for the new
    page. Then it sets the bar: it screenshots the best pages in and around your field (your references
    first) and writes down what makes each screen of theirs finished.
-2. **Three directions you can see.** It reads your niche first: who buys, what they doubt, what convinces
+2. **One brand board, one answer.** It checks what your brand already has. What is fixed stays. For the rest it puts one
+   page in front of you: three routes made of real reference sites, four or five palettes (your own colour in different
+   jobs, and two or three taken from your product's world), and two or three type voices. Every palette is shown on your real
+   headline with your logo in 3D, and already passes its contrast checks. In the same message it asks the few facts
+   only you know. You answer with one line, such as "route A, palette 4, type 1", or just "go".
+3. **Three directions you can see.** It reads your niche first: who buys, what they doubt, what convinces
    them, what they already find beautiful, their market and their phones. Each concept then bets on a
    different reason that buyer would choose you, and runs a chain: product truth ==> metaphor ==> 3D object
-   ==> scroll story ==> composition. A variety guard keeps the three different in kind (layout, story
-   structure, 3D technique, ground and type voice), and at least one invents a form no catalogue lists. Each
+   ==> scroll story ==> composition. All three wear the identity you chose; a variety guard keeps them
+   different in kind (composition, story structure and 3D technique), and at least one invents a form no catalogue lists. Each
    gets two or three signature interactions invented from your product's own verbs. A competitor test throws
    out ideas any rival could use, and a history of earlier pages keeps one project's devices out of the next
    unless your product gives them a reason. It builds the first screen of all three for real, shows them side
-   by side, live at desktop and phone width, beside the bar, recommends one, and asks which to build.
-3. **One complete example.** It grows the chosen direction into a finished page: every section, the hero in
+   by side, live at desktop and phone width, beside the bar, and in any of your palettes at a click. Then it recommends
+   one and asks which to build.
+4. **One complete example.** It grows the chosen direction into a finished page: every section, the hero in
    a lit world, the chapters, plans, questions and footer, with every word your current page had, and your
    real product shown working in every section, built from a kit of its own components and checked side by
    side against its real screens, rather than described in cards. Its first screen is held to the bar in a
@@ -68,9 +75,9 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    was lost, and has an independent reviewer score it beside the bar until it reaches 9. You see it on a
    review sheet, live at desktop and phone width, beside your current page, with the other two directions a
    click away.
-4. **Port.** It moves the example into your stack (React, Next.js, Vue, Svelte, Astro or plain HTML)
+5. **Port.** It moves the example into your stack (React, Next.js, Vue, Svelte, Astro or plain HTML)
    without changing what it says or how it looks.
-5. **Verify and critique.** It checks the page in a real browser: nothing lost, frame rate, phones at 375px,
+6. **Verify and critique.** It checks the page in a real browser: nothing lost, frame rate, phones at 375px,
    reduced motion, contrast, 44px touch targets, WCAG 2.2 AA, Core Web Vitals, the page without WebGL and SEO,
    then checks that the port matches the example.
 
@@ -113,25 +120,28 @@ anywhere and tell the agent: "Follow `<path>/depthsmith/SKILL.md`". `AGENTS.md` 
 
 Ask in plain words, from inside your product's project:
 
+- "Use depthsmith on this project." That is enough: it works out the rest and asks once.
 - "Make a 3D landing page for this product."
 - "Redesign our homepage with scroll animation and depth."
 - "Build a three.js hero and a scroll story for our pricing launch."
 
-The agent runs research, builds the recommended example and shows it to you, then ports it into your
-project once you approve it, and verifies it there.
+It stops at most three times: the brand board, the three directions and the finished example. Say "go straight through"
+and it takes its own recommendation at each. Then it ports the page into your project and verifies it there.
 
 ## What is inside
 
 | Path | What it holds |
 | --- | --- |
 | `SKILL.md` | The run, what to read at each step, and the rules that hold on every page |
-| `references/` | Guides: research, concepts, craft (the bar a page is held to), copy and marketing, the example, porting, motion, three.js, palette, phones and accessibility, SEO, verification, critique |
+| `references/` | Guides: research, brand identity, concepts, craft (the bar a page is held to), copy and marketing, the example, porting, motion, three.js, palette, phones and accessibility, SEO, verification, critique |
 | `templates/example.html` | An unstyled example scaffold: a scroll engine, a three.js stage, one chapter and empty content sections, with no look |
 | `templates/content.md` | The inventory of your current page, and where each item goes on the new one |
 | `templates/state.md` | The run's memory: the step, the last review, the open fixes and your decisions, so a new session starts where the last one stopped |
-| `templates/directions.html` | The three directions side by side: each first screen live at desktop and phone width, with its bet, palette and type, beside the bar |
+| `templates/identity.html` | The brand board: reference routes, palettes with your logo in 3D, type voices, and the one-line answer |
+| `templates/brand.md` | The identity you chose, and what each part of it is for |
+| `templates/directions.html` | The three directions side by side: each first screen live at desktop and phone width, with its bet and composition, in any of your palettes, beside the bar |
 | `templates/sheet.html` | The review sheet: the example at desktop and phone width, before and after, palette, coverage |
-| `templates/blocks/` | Small ES modules: scroll engine, stage (with shader warm-up and adaptive resolution), materials, shapes (SVG extrusion and more), drawn paths (through stations, with the tip on the reading line), particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise), the finish (grain, vignette, bloom), smoothed scroll progress for the scene, text that arrives line by line or word by word, and pre-rendered frame sequences for a photoreal product |
+| `templates/blocks/` | Small ES modules: scroll engine, stage (with shader warm-up and adaptive resolution), the page's palette for the scene, studio light, materials, shapes (your SVG logo as a bevelled solid with its own face and rim), outlines drawn by scroll, giant words with objects between their letters, a horizontal track and stacked cards, drawn paths, particle morphs, labels pinned to 3D points, stills for phones, the world an object lives in (backdrop, light rig, haze, dust, surface noise), the finish (grain, vignette, bloom), text that arrives line by line or word by word, and pre-rendered frame sequences for a photoreal product |
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
 | `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, plus a contact sheet of every shot, the audit report, the content inventory, rendered-colour sampling, element clips and computed styles for checking product screens against the real ones, and a run without WebGL |
 | `scripts/tokens.mjs` | Your product's theme read from its source: the colours its screens use, ranked, theme variables for every theme, type, radii, shadows, motion, icons and UI primitives |
@@ -139,8 +149,10 @@ project once you approve it, and verifies it there.
 | `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |
 | `scripts/content-diff.mjs` | What the old page said that the new page does not; fails on any lost price, count or link |
 | `scripts/audit.js` | An in-page report, problems first: small targets, overflow, images, headings, SEO meta and social cards, JSON-LD, CLS, LCP |
+| `scripts/palettes.mjs` | Turns your brand colour, and colours from your product's world, into complete palettes that pass every contrast rule |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, how far apart the action and object colours are, and whether the page's colours are your product's own or clearly different |
-| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`), and first-screen studies with their concepts for fictional products. They show the mechanics; the level of finish comes from the bar each run sets (`references/craft.md`) |
+| `scripts/check-skill.mjs` | For work on the skill itself: checks its frontmatter, the files it names and its syntax |
+| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`), and first-screen studies with their concepts for fictional products. They show the mechanics; the level of finish comes from the bar each run sets (`references/craft.md`) |
 
 ## Requirements
 
@@ -154,6 +166,8 @@ project once you approve it, and verifies it there.
   object or device, and nothing is banned: a style or device comes in when your product gives it a reason and
   the page looks better with it, shot both ways. A history of earlier pages keeps one project's devices out
   of the next unless your product calls for them.
+- **Your brand is yours.** What you have is kept to the digit; what you do not have is offered as rendered options, and
+  you choose before anything expensive is built.
 - **You choose from pixels, not descriptions.** Three directions are built far enough to see, then one is
   finished.
 - **Nothing is lost.** Everything your current page says is on the new one; dropping anything is your call.

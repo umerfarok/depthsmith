@@ -15,7 +15,7 @@ report (`product.md`, from `scripts/tokens.mjs`), the live site's computed style
 
 | Verdict | How to tell | What the user is asked |
 | --- | --- | --- |
-| **Fixed** | Guidelines, or one logo, palette and typeface used the same way everywhere | Nothing about colour or type. Map the brand onto the roles (`palette.md`), show it on the board as settled, and ask for the route only |
+| **Fixed** | Guidelines, or one logo, palette and typeface used the same way everywhere | Nothing about colour or type. Map the brand onto the roles (`palette.md`) as one seed with its colours in `"fixed"` and `"schemes": []`; the board shows a list of one as settled. Ask for the route only |
 | **Partial** | A logo or a main colour, and the rest undecided, inconsistent, or a framework's defaults | Palettes that keep what exists, and type voices |
 | **None** | A name and nothing else, or a starter template's look | The whole board, with a proposed mark |
 

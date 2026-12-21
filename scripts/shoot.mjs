@@ -40,6 +40,7 @@
 //   CHROME_PATH picks a browser.
 // Console errors, uncaught exceptions and failed requests are printed at the end; any of them exits with 3. So does a run
 // of three stops or more that all show the same picture: the page was still on its loader, so raise --wait.
+// Web fonts are waited for (up to 10 s); one that never loads is a problem too, since the shots show its fallback.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -326,6 +327,15 @@ const settleScroll = (target) => `(async () => {
   for (let i = 0; i < 20; i++) await new Promise((r) => requestAnimationFrame(r));
   return scrollY;
 })()`;
+// A shot taken before the web font arrives shows a fallback face, and gets judged as the design. Returns what never came.
+const typeReady = `(async () => {
+  const late = () => [
+    ...[...document.querySelectorAll('link[rel~="stylesheet"]:not([disabled])')].filter((l) => !l.sheet).map((l) => l.href),
+    ...[...document.fonts].filter((f) => f.status === 'loading').map((f) => f.family + ' ' + f.weight),
+  ];
+  for (let i = 0; i < 100 && late().length; i++) await new Promise((r) => setTimeout(r, 100));
+  return [...new Set([...late(), ...[...document.fonts].filter((f) => f.status === 'error').map((f) => f.family + ' ' + f.weight)])];
+})()`;
 mkdirSync(out, { recursive: true });
 await send('Page.enable');
 await send('Runtime.enable');
@@ -367,6 +377,7 @@ try {
     }
     if (styleSelectors.length) console.log(`styles w${w}:\n${await evaluate(stylesOf(styleSelectors))}`);
     const seen = [];
+    const lateType = new Set();
     for (const stop of stops) {
       const top = stop.id
         ? `(() => { const el = document.getElementById(${JSON.stringify(stop.id)});
@@ -374,6 +385,7 @@ try {
              return el.getBoundingClientRect().top + scrollY + ${stop.p} * (el.offsetHeight - innerHeight); })()`
         : `${stop.p} * (document.documentElement.scrollHeight - innerHeight)`;
       await evaluate(settleScroll(top));
+      for (const name of await evaluate(typeReady)) lateType.add(name);
       await sleep(settle);
       const clip = clipSelector ? await evaluate(clipBox(clipSelector)) : null;
       if (clipSelector && !clip) { console.log(`--clip ${clipSelector} is off screen at w${w} ${stop.label}; skipped`); continue; }
@@ -386,6 +398,7 @@ try {
       const scale = clip ? Math.min(1, 640 / clip.width) : w < 768 ? 0.5 : 1 / 3;
       if (sheet) sheetCells.push({ w, name: `w${w} ${stop.label}`, src: await evaluate(shrink(data, scale)) });
     }
+    if (lateType.size) report('type', `never loaded, so the shots show a fallback face: ${[...lateType].join(', ')}`);
     // A page that never left its loader, or scrolls inside an element, gives the same picture at every stop.
     if (seen.length > 2 && seen.every((s) => same(s, seen[0]))) {
       report('stuck', `all ${seen.length} shots show the same picture. The page is still loading (raise --wait), or it does not scroll the document`);

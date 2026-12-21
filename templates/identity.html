@@ -35,6 +35,7 @@
   .palettes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
   /* Each option is one big radio: its whole card is the target. */
   .option { position: relative; display: grid; align-content: start; gap: 10px; background: #fff; border-radius: 12px; padding: 14px; cursor: pointer; }
+  .option.settled { cursor: default; }
   .option:has(input:checked) { outline: 3px solid #16161a; }
   .option:has(input:focus-visible) { outline: 3px solid #3b5bdb; outline-offset: 3px; }
   .option input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -73,7 +74,7 @@
 </head>
 <body>
 <h1>Brand identity for <span id="product"></span></h1>
-<p class="lede">Pick one in each row, or keep the recommended ones. Everything after this, all three directions and the
+<p class="lede">Pick one in each row that has a choice, or keep the recommended ones. Everything after this, all three directions and the
   whole page, is built in the identity chosen here.</p>
 
 <section aria-labelledby="found-title">
@@ -90,13 +91,13 @@
 
 <section aria-labelledby="palettes-title" id="palettes-section">
   <h2 id="palettes-title">2. Colours</h2>
-  <p class="note">Each is shown on the page's own headline, with the 3D rendered in it. Every text and button already passes its contrast check.</p>
+  <p class="note">Shown on the page's own headline, with the 3D rendered in it. Every text and button already passes its contrast check.</p>
   <div class="grid palettes" id="palettes" role="radiogroup" aria-labelledby="palettes-title"></div>
 </section>
 
 <section aria-labelledby="types-title" id="types-section">
   <h2 id="types-title">3. Type voice</h2>
-  <p class="note">The same headline, spoken three ways. Picking one resets the palettes above in it.</p>
+  <p class="note">How the headline is spoken. The palettes above are set in it.</p>
   <div class="grid types" id="types" role="radiogroup" aria-labelledby="types-title"></div>
 </section>
 
@@ -114,8 +115,8 @@ import { createStage } from './blocks/stage.js';
 import { studioEnvironment } from './blocks/studio.js';
 import { extrudeSvg } from './blocks/shapes.js';
 
-// IDENTITY: fill from the research. Paths are relative to this file. Leave a list empty when the brand has already
-// settled it (a fixed palette, a house typeface): its section is left out, and nobody is asked to choose it again.
+// IDENTITY: fill from the research. Paths are relative to this file. What the brand has already settled (a fixed palette,
+// a house typeface, a reference the user named) is a list of one: it is shown as settled, and nobody is asked.
 const IDENTITY = {
   product: 'the product',
   // The hero's real words (references/copy.md), so each option is judged on them.
@@ -130,7 +131,7 @@ const IDENTITY = {
     { id: 'A', name: 'Route name', why: 'Why this buyer would believe a page like this.', takes: 'Type scale, pace, depth: what is taken.',
       sites: [{ name: 'Site one', image: 'bar/one/w1440-p000.png' }, { name: 'Site two', image: 'bar/two/w1440-p000.png' }], recommended: true },
   ],
-  palettes: 'palettes.json',         // or null when the palette is fixed
+  palettes: 'palettes.json',
   recommendedPalette: 1,
   types: [
     { id: 1, name: 'Voice name', why: 'Why it fits this product.', display: '700 1em "Display Face", sans-serif', body: '"Text Face", sans-serif',
@@ -150,8 +151,17 @@ for (const [list, id] of [[IDENTITY.found, 'found'], [IDENTITY.facts, 'facts']])
   for (const [k, v] of list) $(id)?.append(el('dt', '', k), el('dd', '', v));
 }
 
-// One option card. The radio inside carries the choice, so keyboards and screen readers get it for free.
-function option(group, { id, name, recommended }, onPick) {
+// One option card. The radio inside carries the choice, so keyboards and screen readers get it for free. An option with
+// nothing beside it is settled, not asked.
+function option(group, { id, name, recommended }, only, onPick) {
+  if (only) {
+    const card = el('div', 'option settled');
+    const title = el('span', 'title');
+    title.append(el('b', '', name), el('i', '', 'Settled'));
+    card.append(title);
+    onPick?.();
+    return card;
+  }
   const card = el('label', 'option');
   const radio = el('input');
   Object.assign(radio, { type: 'radio', name: group, value: id, checked: !!recommended });
@@ -176,7 +186,7 @@ const setType = (t) => {
 if (!IDENTITY.types.length) throw new Error('IDENTITY.types needs at least the face in use, so the board can be set in it');
 for (const t of IDENTITY.types) {
   if (t.css) { const link = el('link'); link.rel = 'stylesheet'; link.href = t.css; document.head.append(link); }
-  const card = option('type', t, () => setType(t));
+  const card = option('type', t, IDENTITY.types.length === 1, () => setType(t));
   const sample = el('span', 'type-sample');
   const line = el('strong', '', IDENTITY.headline);
   line.style.font = t.display;
@@ -189,20 +199,18 @@ for (const t of IDENTITY.types) {
   card.append(sample, el('p', '', t.why));
   $('types').append(card);
 }
-if (IDENTITY.types.length === 1) { $('types-section').remove(); delete picked.type; }
 
 for (const r of IDENTITY.routes) {
-  const card = option('route', r);
+  const card = option('route', r, IDENTITY.routes.length === 1);
   const shots = el('span', 'shots');
   for (const s of r.sites) { const f = el('span', 'shot'); const img = el('img'); img.src = s.image; img.alt = `${s.name}'s first screen`; f.append(img, s.name); shots.append(f); }
   const takes = el('p'); takes.append(el('b', '', 'We take: '), r.takes);
   card.append(shots, el('p', '', r.why), takes);
   $('routes').append(card);
 }
-if (!IDENTITY.routes.length) $('routes-section').remove();
 
 // The mark in every palette: one stage renders them all to stills, each under light in that palette's temperature.
-if (IDENTITY.palettes) {
+{
   const response = await fetch(IDENTITY.palettes);
   if (!response.ok) throw new Error(`${IDENTITY.palettes}: ${response.status}. Run scripts/palettes.mjs first.`);
   const { palettes } = await response.json();
@@ -226,7 +234,7 @@ if (IDENTITY.palettes) {
   };
   for (const p of palettes) {
     if (p.failing.length) throw new Error(`Palette ${p.id} fails its contrast check: ${p.failing.join('; ')}`);
-    const card = option('palette', { id: p.id, name: p.name, recommended: p.id === IDENTITY.recommendedPalette });
+    const card = option('palette', { id: p.id, name: p.name, recommended: p.id === IDENTITY.recommendedPalette }, palettes.length === 1);
     const mini = el('span', 'mini');
     mini.dataset.lead = p.lead;
     for (const [role, hex] of Object.entries(p.roles)) mini.style.setProperty(`--${role}`, hex);
@@ -245,7 +253,7 @@ if (IDENTITY.palettes) {
   }
   stage.dispose();
   booth.remove();
-} else $('palettes-section').remove();
+}
 
 reply();
 $('copy').addEventListener('click', async () => { await navigator.clipboard.writeText($('reply').textContent); $('copy').textContent = 'Copied'; });

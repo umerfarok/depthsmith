@@ -86,7 +86,7 @@
 const DIRECTIONS = {
   product: 'the product',
   niche: { Buyer: 'Who decides, and where they meet the page.', Insights: 'A: ... B: ... C: ...' },
-  palettes: 'palettes.json',   // or null when the brand has one fixed palette
+  palettes: 'palettes.json',   // the palette row shows when there is more than one
   palette: 1,                  // the one chosen on identity.html, which palette.css holds
   directions: [
     { id: 'A', name: 'Concept name', bet: 'The insight it stakes the page on.', idea: 'One sentence.',
@@ -132,18 +132,17 @@ let roles = null;
 const frames = [...document.querySelectorAll('iframe')];
 const tell = (frame) => roles && frame.contentWindow.postMessage({ depthsmith: 'palette', roles }, location.origin);
 for (const f of frames) f.addEventListener('load', () => tell(f));
-if (DIRECTIONS.palettes) {
-  fetch(DIRECTIONS.palettes).then((r) => { if (!r.ok) throw new Error(`${DIRECTIONS.palettes}: ${r.status}`); return r.json(); }).then(({ palettes }) => {
-    for (const p of palettes) {
-      const label = el('label'), radio = el('input');
-      Object.assign(radio, { type: 'radio', name: 'palette', checked: p.id === DIRECTIONS.palette });
-      radio.addEventListener('change', () => { roles = p.roles; frames.forEach(tell); });
-      const chips = ['paper', 'ground', 'action', 'object'].map((r) => { const i = el('i'); i.style.background = p.roles[r]; return i; });
-      label.append(radio, ...chips, `${p.id}. ${p.name}`);
-      $('palettes').append(label);
-    }
-  });
-} else $('palettes').remove();
+fetch(DIRECTIONS.palettes).then((r) => { if (!r.ok) throw new Error(`${DIRECTIONS.palettes}: ${r.status}`); return r.json(); }).then(({ palettes }) => {
+  if (palettes.length < 2) { $('palettes').remove(); return; }
+  for (const p of palettes) {
+    const label = el('label'), radio = el('input');
+    Object.assign(radio, { type: 'radio', name: 'palette', checked: p.id === DIRECTIONS.palette });
+    radio.addEventListener('change', () => { roles = p.roles; frames.forEach(tell); });
+    const chips = ['paper', 'ground', 'action', 'object'].map((r) => { const i = el('i'); i.style.background = p.roles[r]; return i; });
+    label.append(radio, ...chips, `${p.id}. ${p.name}`);
+    $('palettes').append(label);
+  }
+});
 
 for (const b of DIRECTIONS.bar) {
   const f = el('figure'); const img = el('img'); img.src = b.image; img.alt = `${b.name}'s first screen`;
