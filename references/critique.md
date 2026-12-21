@@ -10,6 +10,8 @@ Give the reviewer only:
 - one paragraph on the product and the audience, from the brief;
 - the niche's buyer and the chosen concept's bet, from `concepts.md`, one line each;
 - the chosen concept's idea in one sentence;
+- the identity the user chose, from `brand.md`: the reference route and what is taken from it, the palette's roles, the
+  type and the mark;
 - contact sheets (`shoot.mjs --sheet`), with the full shots on disk to open where a sheet is too small:
   - every section at 1440;
   - every chapter at 1280 by 720;
@@ -49,7 +51,7 @@ Score each criterion from 0 to 10, then give an overall score.
 | World | The 3D lives in a place with depth, designed light, atmosphere, surface detail and a finish |
 | Motion and signatures | Scroll motion is smooth, purposeful and reversible, in a vocabulary chosen for this concept. The signatures are this product's own verbs, work by touch and keyboard, and are worth trying twice |
 | Composition and type | A clear focal point per screen, confident scale, a different composition in each section, a type system with jobs, nothing cramped or colliding |
-| Colour | Roles are clear, objects read, the action colour stands out, nothing is muddy |
+| Colour and brand | Roles are clear, objects read under their light, the action colour stands out, nothing is muddy or grey. The grounds carry the brand's colour. With the name covered, the page is still recognisably this brand's, and in the quality of its reference route |
 | Phones | The same story on a phone, no gaps, readable, 44px targets |
 | Polish | No glitches, overlaps, half letters (the scene's own signs and labels too), stray artefacts or jank |
 | Findability | Real text, a fast first paint, complete metadata |
@@ -70,7 +72,7 @@ Report:
 | Any section is only a heading, text and bordered cards | 6 |
 | The product is never shown | 6 |
 | The scene covers a word or makes one unreadable, at any tested size | 6 |
-| A device from the history, or a mark that follows the scroll down the page | 6 |
+| A device from the history, or one that runs the length of the page, that this product gives no reason for (`concept.md`) | 6 |
 | The 3D is one object on the flat page ground | 7 |
 | Two sections in a row share a composition | 7 |
 | Any screen has fewer than four working layers | 7 |
@@ -82,7 +84,7 @@ Report:
 
 This is the only loop; other files point here.
 
-**On the example (step 3):**
+**On the example (step 4):**
 
 1. Fix the top three problems, in order.
 2. Verify again (`verify.md`).
@@ -93,12 +95,13 @@ This is the only loop; other files point here.
 6. Stop at 9 or higher. After three rounds, stop and tell the user the score, what changed and what is
    left. Below 9, the page is not called done.
 
-**On the port (step 5):** there is no new loop. Run the parity check: put the port's sheets beside the
+**On the port (step 6):** there is no new loop. Run the parity check: put the port's sheets beside the
 example's at the same stops. Any difference that is not a constraint of the stack is a bug; fix it. Send a
 fresh review only if the port changed something the user approved.
 
 ## Rules the reviewer may not override
 
-- Decisions the user made: the concept, the palette, and anything they asked for or rejected.
+- Decisions the user made: the identity (route, palette, type, mark), the concept, and anything they asked for or
+  rejected.
 - Accessibility and SEO requirements.
 - Real content. A reviewer may ask for clearer words, never for invented proof.

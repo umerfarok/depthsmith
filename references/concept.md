@@ -5,6 +5,9 @@ default look, layout, object or device, and nothing is banned: any style or devi
 gives it a reason and the page looks better with it, shot both ways at the same positions. If two products get
 pages that look alike, the skill has failed.
 
+The brand is settled before this step (`identity.md`): every concept wears the palette, the type voice and the mark
+the user chose, and is built in the quality of the reference route they picked. What differs is the idea.
+
 Read the niche, write three concepts in `.depthsmith/concepts.md`, and show them as three directions: the first
 screen of each, built for real (Directions, below). Recommend one, and build only the one chosen
 (`example.md`). Inventing three gets you past your first, most habitual idea; rendering them lets the user
@@ -17,8 +20,11 @@ every project. Unless this product gives the reason (its material, its customers
 colours, not the metaphor), no concept may:
 
 - reuse any entry's signature interactions or page-length device;
-- reuse an entry's composition and motif together;
-- repeat the ground, display face or action hue family of the last two entries.
+- reuse an entry's composition and motif together.
+
+The history also shapes what the identity board proposes: a palette or a typeface of your own invention does not
+repeat the ground, display face or action hue family of the last two entries. What the user chose, or the brand
+already owned, always stands, whatever the history says.
 
 As soon as the example is built (`example.md`), append one line to both files, and create them if they
 are missing. A guard with no record guards nothing:
@@ -74,8 +80,8 @@ World:         <the place, props near / mid / far, the light and how it changes,
 Product shown: <per dense section: what proves the claim, and what changes as you scroll>
 Signatures:    <2 or 3: what the visitor does or watches, the product verb it is, what it proves, where it lives>
 Composition:   <the pattern, and why this object and story need it>
-Palette:       <roles, from the metaphor's material and the product's world (palette.md)>
-Type:          <the voice and the faces, and why they fit this product>
+Grounds:       <where the page is paper, where it is dark, where a colour fills it, in the chosen palette (palette.md)>
+Type use:      <what the chosen voice does here that it does not do in the other two: its scale, its gesture>
 Motion:        <the energy, and the easing and pace that carry it>
 Carries:       <the content.md sections the story carries; the ones that become dense sections>
 Risk:          <what the example must settle>
@@ -139,9 +145,9 @@ Rules:
 
 ## Catalogues
 
-These are mechanisms, not styles; combine them per product. No two of the three concepts may share more
-than two of: composition, story structure, motif technique, ground and type voice. Count each concept's
-main choice only.
+These are mechanisms, not styles; combine them per product. No two of the three concepts may share more than one
+of: composition, story structure and motif technique. Count each concept's main choice only. They share the palette
+and the type, so they must differ where it counts: at least one opens on the other ground.
 
 **Compositions**
 
@@ -182,8 +188,8 @@ comparison of the old way and the new; a countdown or clock; a map lighting up.
 **Grounds:** dark, light, a saturated colour field, alternating chapters, a gradient that changes by
 chapter, a photographed or textured surface.
 
-**Type voices:** a giant tight grotesk, an editorial serif, a rounded friendly sans, technical mono
-accents, a condensed display, a handwritten accent. Use free fonts unless the brand owns one.
+**Type voices** (chosen on the identity board, `identity.md`): a giant tight grotesk, an editorial serif, a rounded
+friendly sans, technical mono accents, a condensed display, a handwritten accent.
 
 **Energy:** calm and slow, crisp and precise, playful and springy, cinematic and heavy.
 
@@ -196,7 +202,7 @@ accents, a condensed display, a handwritten accent. Use free fonts unless the br
 3. **The history,** above.
 4. **A bold option.** At least one concept is bolder than the user would have asked for. One may be the
    safe, clear option.
-5. **Your own habits.** Agents drift to the same picks whatever the product:
+5. **Your own habits.** Agents drift to the same picks whatever the product, on the identity board as in the concepts:
    - a near-black ground;
    - a condensed grotesk display face;
    - a pale blue or orange button;
@@ -204,11 +210,7 @@ accents, a condensed display, a handwritten accent. Use free fonts unless the br
    - hairlines with mono labels and numbered indices.
 
    Each needs a reason from the product, not from the metaphor: "a departures board is dark by nature" is the
-   metaphor talking. Across the three concepts, at least one uses a light or colour-field ground, no two share
-   a display face, and no two share an action hue family. Blue is the usual trap: it complements every warm
-   object. At least one concept takes its action colour from the product's own theme (`palette.md`). The
-   others pick theirs from the product's world (jam, a field, a signal lamp, a stamp's ink). Each checks its
-   distance from the object.
+   metaphor talking.
 6. **Competitor test.** Could a competitor use this concept unchanged? Then push it closer to this
    product's numbers, process, name and constraints until the answer is no.
 7. **One invention.** At least one concept's main composition, motif technique or signature is in none of
@@ -221,15 +223,19 @@ Show the three concepts as rendered first screens before building any of them:
 
 1. Copy `templates/blocks/` to `.depthsmith/blocks/`. For each concept, copy `templates/example.html` to
    `.depthsmith/study-a.html` (then `b`, `c`) and build its first screen only, for real: the hero's words,
-   written for its bet (`copy.md`); the object in its world under its light; the composition, the palette and
-   the type, at 1440 and at 375. Leave out the other sections, the signatures and the vignettes. A study is a
-   direction, not a page: about 250 lines, made from the blocks.
+   written for its bet (`copy.md`); the object in its world under its light; the composition, in the chosen palette
+   (`palette.css`) and type, at 1440 and at 375. Every colour in the scene is bound to its role with `theme.js`, never
+   typed as a hex, so the board can show the study in any palette. Leave out the other sections, the signatures and the vignettes. A study is a
+   direction, not a page: about 250 lines, made from the blocks. The three do not depend on each other: build them at
+   the same time if you have subagents, each given `brief.md`, `brand.md` and its own concept.
 2. Shoot each one (`shoot.mjs <study> --widths 1440,375 --sheet`) and fix what reads wrong. Copy
    `templates/directions.html` to `.depthsmith/directions.html`, fill in its data, and shoot it once at 1440
    with `--height 1500`: the three side by side are the thumbnail test in pixels. If two read alike, replace
    one concept, not its colours.
 3. Score the three (below) and recommend one in two sentences.
-4. Present `directions.html` with the recommendation, and ask one question: which direction to build. If the
+4. Present `directions.html` with the recommendation, and ask one question: which direction to build. The user can
+   switch all three to another palette there; if they settle on a different one, write it again
+   (`palettes.mjs --pick`). If the
    user named a direction, or asked you to go straight through, build the recommendation without asking.
 
 The chosen study becomes the start of `example.html` (`example.md`). The other studies stay as they are: the
@@ -270,4 +276,4 @@ user named is a different matter (`craft.md`, section 8).
 ## Respect the brand
 
 If the brand has a logo, the hero object may be built from it, but a logo is not a concept on its own: say
-what the logo *does* in the story. Fixed brand colours go into palette roles (`palette.md`).
+what the logo *does* in the story. `identity.md` ("The mark") says how it is made.

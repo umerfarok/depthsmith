@@ -6,7 +6,7 @@ tokens on the page").
 
 ## Where the run is
 
-- **Step:** <1 research, 2 directions, 3 example, 4 port or 5 verify>, <the part of it in progress>
+- **Step:** <1 research, 2 identity, 3 directions, 4 example, 5 port or 6 verify>, <the part of it in progress>
 - **Last review:** round <n>, <score>, <the caps that held it down>
 - **Open fixes, in order:**
   1.
@@ -19,6 +19,7 @@ tokens on the page").
 One line each, newest last. The reviewer gets this list (`critique.md`); nothing on it is reopened without the
 user.
 
+- **Identity:** route <x>, palette <n>, type <n>, mark <fixed or proposed>; details in `brand.md`
 - **Direction:** <the concept chosen, and its bet>; the others' studies are `study-<x>.html`
 -
 
@@ -28,6 +29,7 @@ user.
 
 ## Where things are
 
+- **Brand:** `.depthsmith/brand.md`, `palette.css`; every option in `palettes.json`
 - **Page:** `.depthsmith/example.html` and its files (`node <skill>/scripts/outline.mjs <file>` maps each)
 - **Product:** source at <path>; theme in `.depthsmith/product.md`; kit in `.depthsmith/kit.css` and `kit.html`
 - **Serve:** `node <skill>/scripts/serve.mjs .depthsmith --port <port>`

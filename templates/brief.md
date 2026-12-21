@@ -40,10 +40,12 @@ See references/research.md.
 
 ## Brand
 
+- **Verdict:** fixed, partial or none (references/identity.md), and why
 - **Fixed:** logo (path), colours (hex), fonts, voice rules
 - **Product theme** (`.depthsmith/product.md`, from `scripts/tokens.mjs`): primary, neutral family, surfaces,
   type, radius, icon set, motion, and the themes a customer can choose
-- **Open:** what the page may decide
+- **Open:** what the user is offered on the identity board
+- **Matter:** what the work is physically made of, and its colours: the seeds for the palettes
 
 ## Category
 
@@ -75,3 +77,4 @@ See references/research.md.
 - **Stack:**
 - **Where the page lives** (route, repo, deploy):
 - **What the user asked for or rejected before:**
+- **Only the user knows** (at most 4, each with the default you will use):

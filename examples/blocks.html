@@ -85,6 +85,8 @@ const promise = engine.chapter(promiseEl, { start: 0.95, end: 0.55 });
 
 const MARK = 'M50 5 C75 5 95 25 95 50 C95 75 75 95 50 95 C35 95 22 88 14 76 L34 64 C38 70 44 74 50 74 C63 74 74 63 74 50 C74 37 63 26 50 26 C44 26 38 30 34 36 L14 24 C22 12 35 5 50 5 Z';
 const geometry = extrudeSvg(MARK, { depth: 24, bevel: 4, size: 2.6 });
+// Glass shows what is behind it, and a transparent canvas has nothing there: three.js fills in white. Give it the ground.
+stage.scene.background = new THREE.Color('#101118');
 const mesh = new THREE.Mesh(geometry, glass({ color: '#ffffff', tint: '#cfd6e2', thickness: 0.6 }));
 stage.scene.add(mesh);
 

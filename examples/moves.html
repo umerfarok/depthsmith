@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>depthsmith moves bench: words, wire, track, stack, theme</title>
+<meta name="description" content="A test bench for the depthsmith blocks that need layout: objects between giant letters, a two-finish mark, a drawn wireframe, a track, a stack and a palette switch.">
+<!-- A test bench for the blocks, not a design. Serve the repo root: node scripts/serve.mjs . -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  :root { --paper: #f1f1f4; --ground: #1a1c22; --ink: #15161a; --light: #f3f3f6; --action: #c8452f; --action-ink: #ffffff; --object: #8fb0d8; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  .bench { position: fixed; left: 12px; bottom: 12px; z-index: 9; display: flex; gap: 6px; }
+  .bench button { min-height: 44px; padding: 0 14px; border: 1px solid currentColor; background: var(--paper); color: var(--ink); font: inherit; }
+  .chapter { position: relative; height: 300vh; }
+  .pin { position: sticky; top: 0; height: 100vh; overflow: clip; }
+  .canvas { position: absolute; inset: 0; pointer-events: none; }
+  .word { position: absolute; margin: 0; font-weight: 700; color: var(--ink); }
+  #mark { background: var(--ground); color: var(--light); }
+  #mark p, #route p { position: absolute; left: 6vw; bottom: 6vw; z-index: 2; }
+  .rail { display: flex; list-style: none; padding: 0 6vw; gap: 6vw; height: 100%; align-items: center; width: max-content; }
+  .rail li { width: min(70vw, 520px); height: 50vh; padding: 24px; background: var(--ground); color: var(--light); }
+  #plans { padding: 12vh 6vw 40vh; display: grid; gap: 40vh; }
+  .plan { height: 46vh; padding: 24px; background: var(--action); color: var(--action-ink); filter: brightness(calc(1 - 0.35 * var(--covered, 0))); }
+  @media (prefers-reduced-motion: reduce) {
+    .chapter, #route .pin { height: auto; }
+    .pin { position: relative; }
+    .rail { flex-direction: column; width: auto; height: auto; padding: 6vw; }
+  }
+</style>
+</head>
+<body>
+<div class="bench"><button type="button" data-palette="0">Palette 1</button><button type="button" data-palette="1">Palette 2</button></div>
+<h1 style="padding: 24px 6vw; font-size: 24px">Moves bench</h1>
+<section class="chapter" id="words"><div class="pin type">
+  <p class="word" data-front="1 2">SOIL</p>
+  <p class="word" data-front="4">HARVEST</p>
+  <div class="canvas"></div>
+</div></section>
+<section class="chapter" id="mark"><div class="pin"><div class="canvas"></div><p>wire.js draws the mark, then the two-finish solid takes its place.</p></div></section>
+<section class="chapter" id="route"><div class="pin"><ol class="rail"><li>Station one</li><li>Station two</li><li>Station three</li><li>Station four</li></ol></div></section>
+<section id="plans"><div class="plan">Card one</div><div class="plan">Card two</div><div class="plan">Card three</div></section>
+<script type="module">
+import * as THREE from 'three';
+import { createEngine, range, ease } from '../templates/blocks/engine.js';
+import { createStage } from '../templates/blocks/stage.js';
+import { studioEnvironment } from '../templates/blocks/studio.js';
+import { extrudeSvg, extrudeParts } from '../templates/blocks/shapes.js';
+import { satin, pearl } from '../templates/blocks/materials.js';
+import { createTheme } from '../templates/blocks/theme.js';
+import { createTypeStage } from '../templates/blocks/type-stage.js';
+import { createWire } from '../templates/blocks/wire.js';
+import { createTrack, createStack } from '../templates/blocks/moves.js';
+
+const PALETTES = [
+  { paper: '#f1f1f4', ground: '#1a1c22', ink: '#15161a', light: '#f3f3f6', action: '#c8452f', 'action-ink': '#ffffff', object: '#8fb0d8' },
+  { paper: '#f3efe2', ground: '#12241c', ink: '#0e1a14', light: '#f5f2e6', action: '#7a52d1', 'action-ink': '#ffffff', object: '#e2b04a' },
+];
+const theme = createTheme({ accept: true });
+document.querySelectorAll('[data-palette]').forEach((b) => b.addEventListener('click', () => theme.set(PALETTES[b.dataset.palette])));
+
+const engine = createEngine();
+const studio = (stage, room) => theme.onChange(() => {
+  stage.scene.environment?.dispose();
+  stage.scene.environment = studioEnvironment(stage.renderer, { ambient: theme.get(room), rim: theme.get('object') });
+});
+
+// Words with an object between their letters. The two paths are one mark in two parts.
+const PATHS = ['M10 0H50A10 10 0 0 1 60 10V50A10 10 0 0 1 50 60H10A10 10 0 0 1 0 50V10A10 10 0 0 1 10 0Z', 'M80 30A30 30 0 1 0 140 30A30 30 0 1 0 80 30Z M98 30A12 12 0 1 1 122 30A12 12 0 1 1 98 30Z'];
+const wordStage = createStage(document.querySelector('#words .canvas'), { environment: false });
+studio(wordStage, 'paper');
+const type = createTypeStage(document.querySelector('#words .pin'), wordStage);
+const objects = extrudeParts(PATHS, { depth: 22, bevel: 7, size: 1 }).map(({ geometry }) => {
+  geometry.computeBoundingBox();
+  geometry.center();
+  const h = geometry.boundingBox.max.y - geometry.boundingBox.min.y;
+  geometry.scale(1 / h, 1 / h, 1 / h);
+  const mesh = new THREE.Mesh(geometry, theme.bind(satin(), 'object'));
+  wordStage.scene.add(mesh);
+  return mesh;
+});
+const over = [[1, 2], [3, 4]];
+const words = engine.chapter(document.getElementById('words'), { smooth: 0.1 });
+const drawWords = (at) => {
+  objects.forEach((o, i) => {
+    const b = type.box(i, over[i]);
+    o.position.set(b.x, b.y, 0);
+    o.scale.setScalar(b.height * 1.35);
+    o.rotation.set(0.15, 0.5 + (i - at) * 0.9, 0);
+    o.visible = Math.abs(i - at) < 0.95;
+  });
+  wordStage.render();
+};
+if (engine.reduced) await type.freeze(drawWords);
+
+// The mark: a wire that becomes a solid with a face and a rim.
+const markStage = createStage(document.querySelector('#mark .canvas'), { environment: false });
+studio(markStage, 'ground');
+const solidGeometry = extrudeSvg(PATHS, { depth: 26, bevel: 5, size: 3 });
+const solid = new THREE.Mesh(solidGeometry, [pearl(), theme.bind(satin({ roughness: 0.2 }), 'object')]);
+const wire = createWire(extrudeSvg(PATHS, { depth: 36, bevel: 0, size: 3 }), { width: 1.6, order: 'across' });
+theme.bind(wire.material, 'action');
+markStage.scene.add(solid, wire.lines);
+const mark = engine.chapter(document.getElementById('mark'), { smooth: 0.1 });
+
+const track = engine.reduced ? null : createTrack(document.querySelector('.rail'));
+const route = engine.chapter(document.getElementById('route'), { smooth: 0.1 });
+const stack = createStack([...document.querySelectorAll('.plan')], { top: 60 });
+
+engine.onFrame(({ reduced }) => {
+  if (!reduced) {
+    const at = words() * (type.count - 1);
+    type.update(at);
+    drawWords(at);
+    track.update(route());
+  }
+  stack.update();
+  const p = mark();
+  markStage.camera.position.z = Math.max(6, 9 / markStage.camera.aspect);
+  const built = ease.inOutCubic(range(p, 0.5, 0.75));
+  wire.draw(range(p, 0, 0.5));
+  wire.lines.visible &&= built < 1;
+  solid.scale.setScalar(Math.max(1e-3, built));
+  solid.visible = built > 0;
+  for (const o of [solid, wire.lines]) o.rotation.set(0.25, -0.6 + p * 1.1, 0);
+  markStage.render();
+});
+</script>
+</body>
+</html>

@@ -19,6 +19,8 @@
 // (its primary, from .depthsmith/product.md). Every chromatic page colour must be the same as it (deltaE under 2)
 // or clearly different (12 or more): one step away in the same family, or the neighbouring family, measures 4 to
 // 10 and reads as a mistake beside the product's own buttons (references/palette.md).
+import { NEUTRAL, LABEL_NEED, PAIRS, apart, chroma, deltaE, hexToRgb, ratio } from './color.mjs';
+
 const args = process.argv.slice(2);
 const get = (k) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
 const roles = Object.fromEntries(['ink', 'paper', 'ground', 'light', 'muted', 'muted-dark', 'action', 'action-ink', 'object',
@@ -27,27 +29,6 @@ if (!(roles.ink && roles.paper) && !(roles.light && roles.ground)) {
   console.error('Need a text and ground pair: --ink and --paper (light sections) or --light and --ground (dark). Optional: --ground --light --muted --muted-dark --action --action-ink --object --product --json');
   process.exit(1);
 }
-
-const hex = (h) => {
-  let s = h.replace('#', '').trim();
-  if (s.length === 3) s = [...s].map((c) => c + c).join('');
-  if (!/^[0-9a-f]{6}$/i.test(s)) throw new Error(`Not a hex colour: ${h}`);
-  return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
-};
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const lum = (h) => { const [r, g, b] = hex(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-const oklab = (h) => {
-  const [r, g, b] = hex(h).map(lin);
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
-};
-const hue = (h) => { const [, a, b] = oklab(h); return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360; };
-const chroma = (h) => { const [, a, b] = oklab(h); return Math.hypot(a, b); };
-// Below this OKLab chroma a colour reads as a neutral, and its hue angle is noise.
-const NEUTRAL = 0.04;
 
 const rows = [];
 const add = (label, a, b, need, note = '', advisory = false) => {
@@ -62,43 +43,24 @@ const add = (label, a, b, need, note = '', advisory = false) => {
   rows.push({ pair: label, a: roles[a], b: roles[b], ratio: +r.toFixed(2), need, pass, note, advisory });
 };
 const onDark = (role) => (roles[`${role}-dark`] ? `${role}-dark` : role);
-add('ink on paper', 'ink', 'paper', 7, 'body text');
-add('muted on paper', 'muted', 'paper', 4.5, 'secondary text');
-add('light on ground', 'light', 'ground', 7, 'text on dark');
-add('muted on ground', 'muted-dark', 'ground', 4.5, 'secondary text on dark');
-add('paper vs ground', 'paper', 'ground', 3, 'section change reads');
-add('action on paper', 'action', 'paper', 2.5, 'buttons and marks visible');
-add(`${onDark('action')} on ground`, onDark('action'), 'ground', 3, 'buttons and marks visible');
-add('object vs ink', 'object', 'ink', 7, 'only where an object touches dark letters', true);
-add('object vs paper', 'object', 'paper', 1.4, 'below this the edge must come from a shadow or rim', true);
-add(`${onDark('object')} vs ground`, onDark('object'), 'ground', 4.5, 'objects on dark');
+for (const [label, a, b, need, note, advisory] of PAIRS) {
+  const role = b === 'ground' ? onDark(a) : a;
+  add(label.replace(a, role), role, b, need, note, advisory);
+}
 const buttonLabel = (action, given, name) => {
   if (!roles[action]) return;
   const candidates = roles[given] ? [given] : ['ink', 'ground', 'light'].filter((k) => roles[k]);
   const label = candidates.map((k) => [k, ratio(roles[k], roles[action])]).sort((a, b) => b[1] - a[1])[0];
   const note = roles[given] ? 'button text' : `button text, best available; pass --${given} to check yours`;
-  if (label) rows.push({ pair: `label (${label[0]}) on ${name}`, a: roles[label[0]], b: roles[action], ratio: +label[1].toFixed(2), need: 4.5, pass: label[1] >= 4.5, note, advisory: false });
+  if (label) rows.push({ pair: `label (${label[0]}) on ${name}`, a: roles[label[0]], b: roles[action], ratio: +label[1].toFixed(2), need: LABEL_NEED, pass: label[1] >= LABEL_NEED, note, advisory: false });
 };
 buttonLabel('action', 'action-ink', 'action');
 if (roles['action-dark']) buttonLabel('action-dark', 'action-ink-dark', 'action-dark');
-// Two chromatic colours must sit 60 degrees apart in hue. When either is a neutral its hue means nothing, so
-// the two must instead differ by deltaE (OKLab, x100) of 20 or more.
-let distance = null;
-if (roles.action && roles.object) {
-  const [l1, a1, b1] = oklab(roles.action); const [l2, a2, b2] = oklab(roles.object);
-  const de = Math.hypot(l1 - l2, a1 - a2, b1 - b2) * 100;
-  const neutral = Math.min(chroma(roles.action), chroma(roles.object)) < NEUTRAL;
-  const d = Math.abs(hue(roles.action) - hue(roles.object));
-  const hd = Math.min(d, 360 - d);
-  distance = neutral
-    ? { test: 'deltaE, one colour is neutral', hueDegrees: null, deltaE: +de.toFixed(1), pass: de >= 20 }
-    : { test: 'hue', hueDegrees: +hd.toFixed(0), deltaE: +de.toFixed(1), pass: hd >= 60 };
-}
-const deltaE = (x, y) => { const [l1, a1, b1] = oklab(x); const [l2, a2, b2] = oklab(y); return Math.hypot(l1 - l2, a1 - a2, b1 - b2) * 100; };
+const distance = roles.action && roles.object ? apart(roles.action, roles.object) : null;
 const products = args.flatMap((a, i) => (a === '--product' ? [args[i + 1]] : []));
 const productRows = [];
 for (const product of products) {
-  hex(product);
+  hexToRgb(product);
   for (const role of ['action', 'object', 'action-dark', 'object-dark']) {
     // Neutrals are left out: near-black inks and off-white grounds sit close to every product's without clashing.
     if (!roles[role] || chroma(roles[role]) < NEUTRAL || chroma(product) < NEUTRAL) continue;
@@ -116,7 +78,7 @@ console.log(pad('pair', width) + pad('ratio', 8) + pad('need', 6) + pad('', 6) +
 for (const r of rows) console.log(pad(r.pair, width) + pad(r.ratio, 8) + pad(r.need, 6) + pad(r.pass ? 'ok' : r.advisory ? 'check' : 'FAIL', 6) + r.note);
 if (distance) {
   console.log(distance.test === 'hue'
-    ? `\naction vs object: ${distance.hueDegrees} degrees apart in hue, deltaE ${distance.deltaE} ${distance.pass ? 'ok' : 'FAIL (they may merge; aim for 60+ degrees)'}`
+    ? `\naction vs object: ${distance.hueDegrees} degrees apart in hue, deltaE ${distance.deltaE} ${distance.pass ? 'ok' : 'FAIL (they may merge; aim for 60+ degrees, or 30+ with a deltaE of 20)'}`
     : `\naction vs object: one is a neutral, so hue is not compared; deltaE ${distance.deltaE} ${distance.pass ? 'ok' : 'FAIL (they may merge; aim for 20+)'}`);
 }
 if (productRows.length) {

@@ -32,9 +32,10 @@
 } }
 </script>
 <style>
-  /* CONCEPT: replace these with the concept's palette roles (references/palette.md) and type voice.
-     --paper is the light ground and --ground the dark one; add --ground and --light if the concept has dark
-     sections. The names match scripts/contrast.mjs, so the same values can be measured. */
+  /* CONCEPT: delete the five colours below and link the chosen identity instead (references/identity.md):
+       <link rel="stylesheet" href="palette.css">       every colour role, from scripts/palettes.mjs --pick
+     --paper is the light ground and --ground the dark one. The scene reads the same roles through theme.js, so no
+     colour is written twice. */
   :root {
     --paper: #e9e9e9;
     --ink: #1a1a1a;
@@ -191,8 +192,10 @@
 import * as THREE from 'three';
 import { createEngine, range } from './blocks/engine.js';
 import { createStage } from './blocks/stage.js';
+import { createTheme } from './blocks/theme.js';
 
-const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+// The scene's colours are the page's roles. accept: true lets directions.html recolour a study; drop it when porting.
+const theme = createTheme({ accept: true });
 const engine = createEngine();
 const stage = createStage(document.getElementById('stage'));
 const opening = engine.chapter(document.getElementById('opening'), { start: 0, end: 0, reducedAt: 0 });
@@ -202,6 +205,10 @@ const beats = [...document.querySelectorAll('.beat')];
 // CONCEPT: build the hero object from the concept's metaphor, with the blocks you need:
 //   blocks/shapes.js     extruded SVG marks, rounded boxes, tubes, lathed profiles
 //   blocks/materials.js  glass, satin, pearl, clay, metal, emissive, edges
+//   blocks/studio.js     softboxes in the palette's temperature, for anything glossy: createStage's environment
+//   blocks/type-stage.js giant words with objects between their letters
+//   blocks/wire.js       an outline drawn by progress: the thing before it is built, or the mark at the close
+//   blocks/moves.js      a horizontal track, a stack of cards
 //   blocks/points.js     particles sampled from shapes, morphing on the GPU
 //   blocks/path-draw.js  a line through layout anchors: drawn by progress in a section, or by the reading line
 //                        down the page when the concept earns it (references/motion.md)
@@ -213,7 +220,7 @@ const beats = [...document.querySelectorAll('.beat')];
 // This grey wireframe cube is a placeholder that must not survive into the example.
 function buildObject() {
   const geometry = new THREE.BoxGeometry(1.4, 1.4, 1.4);
-  const object = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: css('--object') }));
+  const object = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), theme.bind(new THREE.LineBasicMaterial(), 'object'));
   stage.scene.add(object);
   return object;
 }

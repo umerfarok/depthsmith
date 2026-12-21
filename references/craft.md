@@ -258,8 +258,8 @@ The page is not done while it shows any of these:
 
 ## 8. When the user names references
 
-The user's references set the visual language: the level, the type, the density, the quality of motion,
-and how the product is shown. Write each reference's palette, type, motion and 3D devices in `bar.md`, and
+The user's references, or the reference route they chose on the identity board (`identity.md`), set the visual
+language: the level, the type, the density, the quality of motion, and how the product is shown. Write each reference's palette, type, motion and 3D devices in `bar.md`, and
 map each to a section of this page.
 
 Build in that language with this product's concept, objects, signatures and content. Never copy a layout,

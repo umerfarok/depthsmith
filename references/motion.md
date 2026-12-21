@@ -164,8 +164,10 @@ the concept's energy (`craft.md`, section 5). None is a default, and one entranc
 | Wipe | Before and after, or a screen uncovered | `clip-path: inset()` by progress over the after state |
 | Into the product | From the world to the real screen | The camera moves to a screen in the scene, and the kit's HTML takes the frame (`three.md`, "Product screens in the world") |
 | Pin and change | One thing in several states | A pinned chapter, or a product tour (above) |
-| Stack | A sequence of plans, steps or messages | Sticky cards with stepped `top` values; the one beneath recedes (scale, dim) as the next covers it |
-| Sideways | A route, a line, a timeline | A horizontal track (above) |
+| Stack | A sequence of plans, steps or messages | `moves.js` `createStack()`: sticky cards with stepped tops; the one beneath recedes as the next covers it |
+| Sideways | A route, a line, a timeline | `moves.js` `createTrack()`: a horizontal track that holds at each station (above) |
+| Through the words | A short claim, made physical | `type-stage.js`: a giant word with this chapter's object between its letters; the next word follows (`three.md`, "Type and objects together") |
+| Drawn, then built | A plan becoming the thing | `wire.js` draws the outline by progress, then the solid object fades or grows into it |
 | Depth in a frame | A layered screen | Its panels move at slightly different rates, a few pixels apart |
 | Ground shift | The mood or the hour changes | Two fixed grounds crossfading by opacity across a section boundary, in the space between the sections' words |
 | A drawn line | The product's own line: a chart, a route, a trace | `blocks/path-draw.js` through layout anchors, inside one section (`concept.md`, signature interactions) |

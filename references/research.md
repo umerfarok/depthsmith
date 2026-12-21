@@ -36,7 +36,7 @@ The story will still need figures to show the product working (a word count, a r
 use them as clearly labelled examples ("an example month", "Agency, Berlin"), and never present an example as
 a customer, a result or a statistic.
 
-**Assets that need the user.** Ask for these together, in the first round of questions, not when a critic
+**Assets that need the user.** Ask for these together, with the identity board (`identity.md`), not when a critic
 round finds them missing:
 
 - product photographs (`craft.md`, "Product imagery");
@@ -89,17 +89,22 @@ as an "AI orb" or three icon cards under the hero). These are what the concepts 
 
 ## 4. Set the bar
 
-The category scan says what to avoid; the bar says how finished the page must be. Shoot three to five
-best-in-class pages, in this order:
+The category scan says what to avoid; the bar says how finished the page must be. Shoot best-in-class pages, in
+this order:
 
 1. the sites the user named (`craft.md`, section 8);
-2. one award-level scroll or 3D site, such as an Awwwards site of the day in a related field;
-3. one or two best-in-class product sites in or near the category, whose dense sections show their
+2. two award-level scroll or 3D sites, such as Awwwards sites of the day in a related field;
+3. one site from outside the category that this buyer already loves;
+4. one or two best-in-class product sites in or near the category, whose dense sections show their
    product well.
 
 ```bash
 node <skill>/scripts/shoot.mjs <url> --widths 1440,375 --at 0,0.12,0.25,0.4,0.55,0.7,0.85 --settle 2500 --sheet --out .depthsmith/bar/<name>
 ```
+
+Run one command per site, three at a time. A sheet that shows a loader, or a `stuck` problem, is not a shot of the
+site: run it again with a longer `--wait` (12000 is enough for the heaviest). Widen the set until it holds at least six
+sites of three different characters: the identity board's reference routes come from it (`identity.md`).
 
 Look at every sheet. Write `.depthsmith/bar.md`: for each site and screen, its layers and their jobs
 (`craft.md`, section 1), then the five devices this page most needs to reach that level. Take the level

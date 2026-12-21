@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>depthsmith: brand identity</title>
+<!--
+  Copy to .depthsmith/identity.html and edit IDENTITY below (references/identity.md). One page, one answer: the
+  reference routes, the palettes and the type voices, each on this product's real headline and its own mark in 3D.
+  Picking one redraws the others with it, and the line at the bottom is the reply to send.
+  Needs palettes.json (scripts/palettes.mjs) and the blocks/ folder beside it. Serve .depthsmith and open it.
+  The board is plain on purpose: it must not compete with what it shows.
+-->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #f4f4f2; color: #16161a; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 32px clamp(16px, 3vw, 48px) 120px; }
+  h1 { font-size: 24px; font-weight: 600; }
+  h2 { font-size: 18px; font-weight: 600; }
+  h3 { font-size: 15px; font-weight: 600; }
+  .lede, .note { color: #4a4a52; max-width: 80ch; }
+  .lede { margin: 4px 0 28px; }
+  .note { margin: 2px 0 14px; }
+  section { margin-bottom: 44px; }
+  .found { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; background: #fff; border-radius: 12px; padding: 16px 18px; max-width: 110ch; }
+  .found dt { color: #5a5a63; }
+  .grid { display: grid; gap: 20px; }
+  .routes, .types { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+  .palettes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
+  /* Each option is one big radio: its whole card is the target. */
+  .option { position: relative; display: grid; align-content: start; gap: 10px; background: #fff; border-radius: 12px; padding: 14px; cursor: pointer; }
+  .option:has(input:checked) { outline: 3px solid #16161a; }
+  .option:has(input:focus-visible) { outline: 3px solid #3b5bdb; outline-offset: 3px; }
+  .option input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .title { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .title b { font-weight: 600; }
+  .title i { font-style: normal; font-size: 13px; color: #fff; background: #16161a; border-radius: 999px; padding: 1px 9px; }
+  .option p { color: #44444c; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .shot { font-size: 13px; color: #5a5a63; }
+  .shots img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: 6px; margin-bottom: 4px; }
+  /* A palette on a small page: the ground it opens on, then the other one, in the page's real roles. */
+  .mini { border-radius: 8px; overflow: hidden; font-family: var(--t-body); display: flex; flex-direction: column; }
+  .mini[data-lead="ground"] .night { order: -1; }
+  .band { position: relative; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; min-height: 220px; padding: 22px; gap: 8px; }
+  .mini > .band ~ .band { min-height: 170px; }
+  .day { background: var(--paper); color: var(--ink); }
+  .night { background: var(--ground); color: var(--light); }
+  .band strong { display: block; font: var(--t-display); font-size: clamp(22px, 2.3vw, 34px); line-height: 1.04; letter-spacing: var(--t-tracking); text-wrap: balance; }
+  .band em { display: block; font-style: normal; font-size: 13px; margin: 8px 0 14px; }
+  .day em { color: var(--muted); }
+  .night em { color: var(--muted-dark); }
+  .cta { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+         background: var(--action); color: var(--action-ink); border: 1.5px solid var(--action-border, transparent); }
+  .night .cta { background: var(--action-dark, var(--action)); color: var(--action-ink-dark, var(--action-ink)); border-color: transparent; }
+  .band img { width: 100%; height: 190px; object-fit: contain; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: #4a4a52; }
+  .swatches span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatches s { width: 16px; height: 16px; border-radius: 4px; border: 1px solid #0002; }
+  .type-sample { border-radius: 8px; background: #fafaf8; padding: 20px; }
+  .type-sample strong { display: block; line-height: 1.02; font-size: clamp(30px, 3.2vw, 48px); text-wrap: balance; }
+  .type-sample span { display: block; margin-top: 10px; font-size: 16px; }
+  .reply { position: fixed; left: 0; right: 0; bottom: 0; background: #16161a; color: #fff; padding: 12px clamp(16px, 3vw, 48px); display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .reply output { font-size: 17px; font-weight: 600; margin-right: auto; }
+  .reply button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #fff; color: #16161a; font: inherit; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Brand identity for <span id="product"></span></h1>
+<p class="lede">Pick one in each row, or keep the recommended ones. Everything after this, all three directions and the
+  whole page, is built in the identity chosen here.</p>
+
+<section aria-labelledby="found-title">
+  <h2 id="found-title">What the brand already has</h2>
+  <p class="note">Read from the project. Anything marked fixed stays exactly as it is.</p>
+  <dl class="found" id="found"></dl>
+</section>
+
+<section aria-labelledby="routes-title" id="routes-section">
+  <h2 id="routes-title">1. References: the kind of page it should feel like</h2>
+  <p class="note">Real sites, shot now. We take the level and the named qualities, never their layout, objects or words.</p>
+  <div class="grid routes" id="routes" role="radiogroup" aria-labelledby="routes-title"></div>
+</section>
+
+<section aria-labelledby="palettes-title" id="palettes-section">
+  <h2 id="palettes-title">2. Colours</h2>
+  <p class="note">Each is shown on the page's own headline, with the 3D rendered in it. Every text and button already passes its contrast check.</p>
+  <div class="grid palettes" id="palettes" role="radiogroup" aria-labelledby="palettes-title"></div>
+</section>
+
+<section aria-labelledby="types-title" id="types-section">
+  <h2 id="types-title">3. Type voice</h2>
+  <p class="note">The same headline, spoken three ways. Picking one resets the palettes above in it.</p>
+  <div class="grid types" id="types" role="radiogroup" aria-labelledby="types-title"></div>
+</section>
+
+<section aria-labelledby="facts-title" id="facts-section">
+  <h2 id="facts-title">Only you know these</h2>
+  <p class="note">Each has a default, used if you say nothing.</p>
+  <dl class="found" id="facts"></dl>
+</section>
+
+<div class="reply"><span>Reply with</span> <output id="reply"></output> <button type="button" id="copy">Copy</button></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { createStage } from './blocks/stage.js';
+import { studioEnvironment } from './blocks/studio.js';
+import { extrudeSvg } from './blocks/shapes.js';
+
+// IDENTITY: fill from the research. Paths are relative to this file. Leave a list empty when the brand has already
+// settled it (a fixed palette, a house typeface): its section is left out, and nobody is asked to choose it again.
+const IDENTITY = {
+  product: 'the product',
+  // The hero's real words (references/copy.md), so each option is judged on them.
+  headline: 'The headline from the brief',
+  sub: 'One sentence that says what it is and for whom.',
+  action: 'Primary action',
+  found: [['Logo', 'path, and whether it is fixed'], ['Colours', 'what the product uses now'], ['Type', 'the faces in use']],
+  // The brand's own logo as SVG markup or path data, or the symbol proposed for it (references/identity.md, "The mark").
+  mark: 'M0 0H100V100H0Z',
+  markOptions: { depth: 26, bevel: 5 },
+  routes: [
+    { id: 'A', name: 'Route name', why: 'Why this buyer would believe a page like this.', takes: 'Type scale, pace, depth: what is taken.',
+      sites: [{ name: 'Site one', image: 'bar/one/w1440-p000.png' }, { name: 'Site two', image: 'bar/two/w1440-p000.png' }], recommended: true },
+  ],
+  palettes: 'palettes.json',         // or null when the palette is fixed
+  recommendedPalette: 1,
+  types: [
+    { id: 1, name: 'Voice name', why: 'Why it fits this product.', display: '700 1em "Display Face", sans-serif', body: '"Text Face", sans-serif',
+      tracking: '-0.02em', css: '', recommended: true },    // css: the web font's stylesheet URL
+  ],
+  facts: [['A question only the owner can answer', 'the default if unanswered']],
+};
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const picked = {};
+const reply = () => { $('reply').textContent = ['route', 'palette', 'type'].filter((k) => k in picked).map((k) => `${k} ${picked[k]}`).join(', ') || 'go'; };
+
+$('product').textContent = IDENTITY.product;
+for (const [list, id] of [[IDENTITY.found, 'found'], [IDENTITY.facts, 'facts']]) {
+  if (!list.length) $(`${id}-section`)?.remove();
+  for (const [k, v] of list) $(id)?.append(el('dt', '', k), el('dd', '', v));
+}
+
+// One option card. The radio inside carries the choice, so keyboards and screen readers get it for free.
+function option(group, { id, name, recommended }, onPick) {
+  const card = el('label', 'option');
+  const radio = el('input');
+  Object.assign(radio, { type: 'radio', name: group, value: id, checked: !!recommended });
+  radio.setAttribute('aria-label', `${group} ${id}: ${name}`);
+  const title = el('span', 'title');
+  title.append(el('b', '', `${id}. ${name}`));
+  if (recommended) title.append(el('i', '', 'Recommended'));
+  card.append(radio, title);
+  const pick = () => { picked[group] = id; onPick?.(); reply(); };
+  radio.addEventListener('change', pick);
+  if (recommended) pick();
+  return card;
+}
+
+// Type first: the palettes are set in the chosen voice.
+const setType = (t) => {
+  const root = document.documentElement.style;
+  root.setProperty('--t-display', t.display);
+  root.setProperty('--t-body', t.body);
+  root.setProperty('--t-tracking', t.tracking ?? 'normal');
+};
+if (!IDENTITY.types.length) throw new Error('IDENTITY.types needs at least the face in use, so the board can be set in it');
+for (const t of IDENTITY.types) {
+  if (t.css) { const link = el('link'); link.rel = 'stylesheet'; link.href = t.css; document.head.append(link); }
+  const card = option('type', t, () => setType(t));
+  const sample = el('span', 'type-sample');
+  const line = el('strong', '', IDENTITY.headline);
+  line.style.font = t.display;
+  line.style.fontSize = '';
+  line.style.lineHeight = '';
+  line.style.letterSpacing = t.tracking ?? 'normal';
+  const body = el('span', '', IDENTITY.sub);
+  body.style.fontFamily = t.body;
+  sample.append(line, body);
+  card.append(sample, el('p', '', t.why));
+  $('types').append(card);
+}
+if (IDENTITY.types.length === 1) { $('types-section').remove(); delete picked.type; }
+
+for (const r of IDENTITY.routes) {
+  const card = option('route', r);
+  const shots = el('span', 'shots');
+  for (const s of r.sites) { const f = el('span', 'shot'); const img = el('img'); img.src = s.image; img.alt = `${s.name}'s first screen`; f.append(img, s.name); shots.append(f); }
+  const takes = el('p'); takes.append(el('b', '', 'We take: '), r.takes);
+  card.append(shots, el('p', '', r.why), takes);
+  $('routes').append(card);
+}
+if (!IDENTITY.routes.length) $('routes-section').remove();
+
+// The mark in every palette: one stage renders them all to stills, each under light in that palette's temperature.
+if (IDENTITY.palettes) {
+  const response = await fetch(IDENTITY.palettes);
+  if (!response.ok) throw new Error(`${IDENTITY.palettes}: ${response.status}. Run scripts/palettes.mjs first.`);
+  const { palettes } = await response.json();
+  const booth = el('div');
+  booth.style.cssText = 'position:fixed;left:-2000px;width:640px;height:480px';
+  document.body.append(booth);
+  const stage = createStage(booth, { environment: false, distance: 5.4, maxDpr: 2, adaptive: false });
+  const face = new THREE.MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2 });
+  const rim = new THREE.MeshPhysicalMaterial({ roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const mark = new THREE.Mesh(extrudeSvg(IDENTITY.mark, { size: 2.3, ...IDENTITY.markOptions }), [face, rim]);
+  mark.rotation.set(0.2, -0.5, 0);
+  stage.scene.add(mark);
+  const render = (roles, ground) => {
+    stage.scene.environment?.dispose();
+    const object = ground === 'ground' ? roles['object-dark'] ?? roles.object : roles.object;
+    stage.scene.environment = studioEnvironment(stage.renderer, { ambient: roles[ground], rim: object });
+    face.color.set(ground === 'ground' ? roles.light : object);
+    rim.color.set(object);
+    stage.renderer.render(stage.scene, stage.camera);
+    return stage.canvas.toDataURL('image/webp', 0.92);
+  };
+  for (const p of palettes) {
+    if (p.failing.length) throw new Error(`Palette ${p.id} fails its contrast check: ${p.failing.join('; ')}`);
+    const card = option('palette', { id: p.id, name: p.name, recommended: p.id === IDENTITY.recommendedPalette });
+    const mini = el('span', 'mini');
+    mini.dataset.lead = p.lead;
+    for (const [role, hex] of Object.entries(p.roles)) mini.style.setProperty(`--${role}`, hex);
+    for (const [cls, ground] of [['day', 'paper'], ['night', 'ground']]) {
+      const band = el('span', `band ${cls}`);
+      const words = el('span');
+      words.append(el('strong', '', IDENTITY.headline), el('em', '', IDENTITY.sub), el('span', 'cta', IDENTITY.action));
+      const img = el('img'); img.alt = ''; img.src = render(p.roles, ground);
+      band.append(words, img);
+      mini.append(band);
+    }
+    const swatches = el('span', 'swatches');
+    for (const role of ['paper', 'ground', 'action', 'object']) { const s = el('span'); const i = el('s'); i.style.background = p.roles[role]; s.append(i, `${role} ${p.roles[role]}`); swatches.append(s); }
+    card.append(mini, el('p', '', `${p.from[0]?.toUpperCase() ?? ''}${p.from.slice(1)}.`), swatches);
+    $('palettes').append(card);
+  }
+  stage.dispose();
+  booth.remove();
+} else $('palettes-section').remove();
+
+reply();
+$('copy').addEventListener('click', async () => { await navigator.clipboard.writeText($('reply').textContent); $('copy').textContent = 'Copied'; });
+</script>
+</body>
+</html>

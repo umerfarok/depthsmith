@@ -11,6 +11,9 @@ When working on the skill itself:
 - Keep each rule in one reference; `SKILL.md` points to it. Do not restate a rule in a second file.
 - Take examples in the guides from unrelated products, never from a real run: an agent copies them.
 - Scripts stay zero-dependency Node.
+- Run `node scripts/check-skill.mjs` before every commit. It fails on frontmatter an agent cannot read, a file that is
+  named but missing, and a syntax error.
+- After changing a block, shoot its bench (`examples/blocks.html`, `world.html`, `moves.html`) and the samples, and look.
 - Test a change on more than one fictional product (see `examples/`) before claiming it works.
 - Keep the "nothing lost" guarantee: a change to the run must still inventory the current page and check the
   new one against it with `scripts/content-diff.mjs`.

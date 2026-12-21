@@ -7,13 +7,15 @@ keeps what goes wrong. `craft.md` says what the scene must reach.
 ## The stage (`stage.js`)
 
 - One renderer per canvas, with `antialias` and `alpha` so the page ground shows through. Cap the pixel
-  ratio at 2 (1.5 on weak devices). Use sRGB output and ACES or AgX tone mapping, with exposure around 1.
+  ratio at 2 (1.5 on weak devices). Use sRGB output and `NeutralToneMapping` (the stage's default) with exposure 1: it
+  keeps brand colours close to their hex. ACES gives a filmic contrast but turns every saturated colour duller and
+  redder, so it is for a scene with no brand colour in it.
 - Light from an environment, not a pile of point lights. `RoomEnvironment` through `PMREMGenerator` gives
   glass and metal real reflections, and an HDRI gives a real place.
 - `RoomEnvironment` is a bright white room that lifts dark and saturated materials toward grey. For a dark
   or deeply coloured object, lower `envMapIntensity` (0.2 to 0.5), or the whole scene's with
   `createStage(el, { environmentIntensity })`.
-- Tone mapping shifts saturated colours: cobalt turns lavender, red turns orange. A mark that must match
+- Light still moves a colour a little under Neutral, and a lot under ACES (cobalt turns lavender). A mark that must match
   the page's action or brand colour exactly uses `MeshBasicMaterial` with `toneMapped: false`.
 - Lit whites and creams render greyer and cooler than their hex, sometimes darker than the paper behind
   them. Measure the rendered body (`palette.md`), not the base colour.
@@ -23,11 +25,40 @@ keeps what goes wrong. `craft.md` says what the scene must reach.
   the page never shifts. Render only when visible and when something changed. Dispose everything on
   unmount: geometries, materials, textures, the PMREM target, the renderer.
 
+## Studio light (`studio.js`)
+
+A glossy object is what it reflects. In the plain room it reflects white walls and looks like grey plastic; under a few
+softboxes it gets long highlights, a bright edge and a dark side, and reads as made. Use `studioEnvironment()` for a
+mark, a product, glass, metal and lacquer; keep the room for matte sets, and an HDRI for a real place.
+
+- `ambient` is the ground the object stands on, so its shadow side belongs to the page. `rim` is the palette's object
+  colour, or the action where the object is about acting.
+- One environment lights every object in the scene. When the page's ground changes, build one for each ground and swap
+  or blend them (`scene.environmentIntensity`) while the ground changes.
+- A flat face turned to the camera reflects only the box behind it. If a white face reads grey, raise `front`; if it
+  washes out, turn the object a few degrees before touching the light.
+
+## The mark (`shapes.js`, `wire.js`)
+
+What the mark is for, and its two finishes, is in `identity.md` ("The mark, in three dimensions"). To build it:
+
+- `extrudeSvg(svg, { size, depth, bevel })` takes the whole SVG, a path, or a list of paths. It keeps counters open and
+  curves smooth, and groups faces and rim, so `new THREE.Mesh(geometry, [face, rim])` works. `depth` and `bevel` are in
+  the SVG's units: start at a fifth and a twentieth of its width.
+- A bevel wider than half the narrowest stroke is refused with an error: lower it, or thicken the mark.
+- `extrudeParts()` returns one geometry per path with its colour, all sharing one centre: for marks in several colours,
+  and for parts that move on their own.
+- `createWire()` draws the mark's outline by progress: a blueprint before it is built, or the last frame at the close.
+  Give it a geometry with `bevel: 0`.
+- Show its thickness: a mark seen straight on is a flat logo. Rest it turned by 20 to 35 degrees.
+
 ## Materials (`materials.js`)
 
 The presets (glass, satin, clay, metal, pearl, edges) are starting points; tune them to the concept.
 
 - Transmission is expensive. Keep glass to a few objects, in one canvas.
+- Glass shows what is behind it, and behind a transparent canvas there is nothing: three.js fills in white, and the
+  glass turns to milk on a dark page. Set `scene.background` to the ground's colour, or stand a set behind it.
 - Thick glass refracts what is behind it, so dark letters behind it smear into a stain. Lower `thickness`,
   or keep letters out from behind the thick parts.
 - A rounded box has no sharp edges, so `materials.edges` draws nothing on it. Outline a plain
@@ -192,7 +223,8 @@ the side of the object that the framing leaves room for.
 
 ## Type and objects together
 
-Giant words with objects moving through them are layers, not text in WebGL:
+Giant words with objects moving through them are layers, not text in WebGL. `type-stage.js` builds and measures them,
+and tells the scene where each letter is:
 
 1. a back layer of HTML text;
 2. the canvas;
@@ -202,8 +234,6 @@ Keep whole letters on one side: half a letter in front looks like a rendering er
 
 ## Shapes, particles and camera rails
 
-- `shapes.extrudeSvg()`: keep the bevel smaller than half the narrowest stroke, or it closes counters and
-  swells the mark. Separate parts become separate meshes, so they can move on their own.
 - `points.js` samples the same number of points from each target and morphs on the GPU by a progress
   uniform. Particles must form a meaningful shape at rest.
 - A camera rail moves along a `CatmullRomCurve3` by progress. Keep turns gentle: fast swings cause motion

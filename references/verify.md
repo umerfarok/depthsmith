@@ -1,6 +1,6 @@
 # Verification
 
-Run this on the example (step 3) and on the ported page (step 5). On a port, check the production build
+Run this on the example (step 4) and on the ported page (step 6). On a port, check the production build
 when the stack has one (for example `next build && next start`): dev mode hides real performance and some
 hydration bugs.
 

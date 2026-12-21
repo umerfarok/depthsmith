@@ -4,7 +4,7 @@
 //
 // Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5] [--out dir]
 //                       [--wait 2500] [--settle 700] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet]
-//                       [--clip selector] [--styles selector]... [--no-3d]
+//                       [--clip selector] [--styles selector]... [--no-3d] [--software]
 //   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
 //                     bottom at the viewport bottom for 1 (the engine's default chapter).
@@ -36,8 +36,10 @@
 //                     colour, background, border, radius, font, padding, height and shadow, colours in hex. Repeat
 //                     it for several selectors. Run it on the product's live screen and on the kit, and compare
 //                     (references/verify.md, "Product parity").
+//   --software        draws on the processor instead of the GPU: slower, and the same on every machine
 //   CHROME_PATH picks a browser.
-// Console errors, uncaught exceptions and failed requests are printed at the end; any of them exits with 3.
+// Console errors, uncaught exceptions and failed requests are printed at the end; any of them exits with 3. So does a run
+// of three stops or more that all show the same picture: the page was still on its loader, so raise --wait.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -68,6 +70,7 @@ const audit = args.includes('--audit');
 const content = args.includes('--content');
 const reducedMotion = args.includes('--reduced-motion');
 const no3d = args.includes('--no-3d');
+const software = args.includes('--software');
 const variant = `${reducedMotion ? '-rm' : ''}${no3d ? '-no3d' : ''}`;
 const sheet = args.includes('--sheet');
 const clipSelector = flag('clip');
@@ -106,12 +109,13 @@ if (!browserPath) { console.error('No Chrome, Edge or Chromium found. Set CHROME
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const profile = mkdtempSync(join(tmpdir(), 'depthsmith-'));
-const port = 9300 + Math.floor(Math.random() * 600);
+const portFile = join(profile, 'DevToolsActivePort');
 const chrome = spawn(browserPath, [
   '--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
-  '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+  // The machine's own GPU draws the scene; Chrome turns to its software renderer by itself where there is none.
+  '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', ...(software ? ['--use-angle=swiftshader'] : []),
   ...(no3d ? ['--disable-3d-apis'] : []),
-  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank',
+  '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
 ], { stdio: 'ignore' });
 
 const chromeExited = new Promise((done) => chrome.once('exit', done));
@@ -121,6 +125,7 @@ process.on('exit', () => { if (chrome.exitCode === null) chrome.kill(); });
 // browser exits, where killing the browser process leaves them to notice on their own; the retries cover the
 // moment Windows takes to release the files.
 const shutdown = async () => {
+  const port = await debugPort();
   const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
   const browser = new WebSocket(webSocketDebuggerUrl);
   await new Promise((ok, fail) => { browser.onopen = ok; browser.onerror = fail; });
@@ -131,7 +136,18 @@ const shutdown = async () => {
   rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 };
 
+// Chrome takes a free port itself and writes it into the profile, so runs side by side never meet on one.
+async function debugPort() {
+  for (let i = 0; i < 100; i++) {
+    const written = existsSync(portFile) ? readFileSync(portFile, 'utf8').split('\n')[0] : '';
+    if (written) return written;
+    await sleep(100);
+  }
+  throw new Error('Chrome did not start its debugging endpoint');
+}
+
 async function pageSocket() {
+  const port = await debugPort();
   for (let i = 0; i < 50; i++) {
     try {
       const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
@@ -153,7 +169,16 @@ ws.onmessage = (e) => {
   if (msg.id && pending.has(msg.id)) { const { ok, fail } = pending.get(msg.id); pending.delete(msg.id); msg.error ? fail(new Error(msg.error.message)) : ok(msg.result); }
   else if (msg.method) for (const fn of listeners.get(msg.method) ?? []) fn(msg.params);
 };
-const send = (method, params = {}) => new Promise((ok, fail) => { const i = ++id; pending.set(i, { ok, fail }); ws.send(JSON.stringify({ id: i, method, params })); });
+// A page that stops drawing (a scene too heavy for this machine) would hold the run open for ever, so every call has a limit.
+const LIMIT = 45000;
+const send = (method, params = {}) => new Promise((ok, fail) => {
+  const i = ++id;
+  const timer = setTimeout(() => { pending.delete(i); fail(new Error(`${method} got no answer in ${LIMIT / 1000} s: the page has stopped drawing`)); }, LIMIT);
+  timer.unref();
+  const done = (fn) => (value) => { clearTimeout(timer); fn(value); };
+  pending.set(i, { ok: done(ok), fail: done(fail) });
+  ws.send(JSON.stringify({ id: i, method, params }));
+});
 const on = (method, fn) => { if (!listeners.has(method)) listeners.set(method, new Set()); listeners.get(method).add(fn); return () => listeners.get(method).delete(fn); };
 const once = (method) => new Promise((ok) => { const off = on(method, (params) => { off(); ok(params); }); });
 
@@ -227,6 +252,19 @@ const compose = (cells, title) => `(async () => {
   return canvas.toDataURL('image/jpeg', 0.85);
 })()`;
 const sheetCells = [];
+// A shot as 32 by 20 grey levels, to tell whether two stops show the same picture.
+const thumb = (png) => `(async () => {
+  const img = new Image();
+  img.src = 'data:image/png;base64,${png}';
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = 32; c.height = 20;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0, 32, 20);
+  const d = g.getImageData(0, 0, 32, 20).data;
+  return Array.from({ length: 640 }, (_, i) => Math.round((d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3));
+})()`;
+const same = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length < 1.5;
 
 // The visible part of the first matching element that is on screen, in page coordinates for the screenshot clip.
 const clipBox = (selector) => `(() => {
@@ -328,6 +366,7 @@ try {
       console.log(file);
     }
     if (styleSelectors.length) console.log(`styles w${w}:\n${await evaluate(stylesOf(styleSelectors))}`);
+    const seen = [];
     for (const stop of stops) {
       const top = stop.id
         ? `(() => { const el = document.getElementById(${JSON.stringify(stop.id)});
@@ -342,9 +381,14 @@ try {
       const file = join(out, `w${w}-${stop.label}${clip ? '-clip' : ''}${variant}.png`);
       writeFileSync(file, Buffer.from(data, 'base64'));
       console.log(file);
+      if (stops.length > 2) seen.push(await evaluate(thumb(data)));
       if (sampleBoxes) console.log(`  median of ${sampleBoxes[w].join(',')}: ${await evaluate(medianOf(data, sampleBoxes[w]))}`);
       const scale = clip ? Math.min(1, 640 / clip.width) : w < 768 ? 0.5 : 1 / 3;
       if (sheet) sheetCells.push({ w, name: `w${w} ${stop.label}`, src: await evaluate(shrink(data, scale)) });
+    }
+    // A page that never left its loader, or scrolls inside an element, gives the same picture at every stop.
+    if (seen.length > 2 && seen.every((s) => same(s, seen[0]))) {
+      report('stuck', `all ${seen.length} shots show the same picture. The page is still loading (raise --wait), or it does not scroll the document`);
     }
   }
   if (sheet) {

@@ -1,6 +1,11 @@
 # Palette
 
-A palette for a 3D scroll page has roles, not just colours. Assign every colour a role, then measure.
+A palette for a 3D scroll page has roles, not just colours. `scripts/palettes.mjs` fills the roles and solves their
+contrast; the user chooses between its palettes on the identity board (`identity.md`). This file says what each role
+is for, what a good set starts from, and how to measure what the page really shows.
+
+The chosen palette lives once, in `palette.css`. The page's CSS and its scene both read it (`blocks/theme.js`); a hex
+typed anywhere else is a mistake.
 
 ## Roles
 
@@ -16,7 +21,7 @@ The variable is the CSS custom property in the example and the flag `scripts/con
 | Muted dark | `--muted-dark` | Secondary text on dark | 4.5:1 or more on `--ground` |
 | Action | `--action` | Buttons, links, the active state of a signature interaction, highlights | One colour, visible on its ground, used by nothing else: not the ink, not a label or a plate. A button in the ink colour reads as one more label |
 | Action label | `--action-ink` | Text on an action-coloured button | 4.5:1 or more on `--action` |
-| Object | `--object` | The 3D objects' main colour, icons, UI accents | If objects meet dark letters, light enough for 7:1 against them; far in hue from the action colour |
+| Object | `--object` | The 3D objects' main colour, icons, UI accents | If objects meet dark letters, light enough for 7:1 against them; held apart from the action colour (60 degrees of hue, or 30 and a clear difference in lightness) |
 
 Leave out the roles a page does not have. A page with one ground still changes ground every few sections
 (`craft.md`, section 4): add a variant such as `--paper-2` (a tint or tone of the ground), or use a
@@ -39,22 +44,30 @@ Read `.depthsmith/product.md` (`research.md`) before choosing anything, and map 
 | The themes a customer can choose (store themes, templates, light and dark) | Palettes for the sections that show those themes |
 
 When a product colour fails a role on the page's ground, keep it where it passes (a mark, the object, a band) and
-let a neutral take the role. Then let the concept's material temper the rest (below). Of the palettes you render
-for the user (Choosing between palettes), one is always led by the product's theme.
+let a neutral take the role. Give the product's lead colour to `palettes.mjs` as `--brand`: it keeps that colour to the
+digit where it acts.
 
 **The same, or clearly different.** Every chromatic colour on the page is exactly one the product uses, or
 clearly far from all of them. The product's colours appear in every frame that shows it, beside the page's own:
 an action one step off the product's primary, or in the neighbouring family, reads as a mistake beside its
 buttons. Check it with `contrast.mjs --product` (Measuring).
 
-## Then the concept's material
+## Then the product's world
 
-The theme gives the brand; the concept gives the page its world. Start from the concept's material and the
-product's world, not from a trend:
+The theme gives the brand; the product's world gives the other palettes on the board. Seed them from matter, not
+from a trend:
 
-- What is the metaphor made of? Glass, paper, thread, clay, light, metal: each has natural colours.
+- What is the work made of, and where does it happen? Glass, paper, thread, clay, light, metal: each has natural
+  colours.
 - What temperature fits the product's promise? Calm and trustworthy, warm and human, sharp and technical.
 - What do competitors all use? Being the one page that is not the category's blue is worth a lot.
+
+**One warm, one cool.** The strongest palettes give the two chromatic roles opposite temperatures: a cool object lets a
+warm button be found at once, and the other way round. Two warm colours need a clear step in lightness between them.
+
+**Spend the ground.** The page's mood is its largest areas, not its accents. A palette whose paper is a real tint and
+whose dark ground is a real colour (a plum, a bottle green, a navy) is a brand; off-white with near-black is a
+document. Keep text at its contrast and take the colour as far as it goes.
 
 Temper the neutrals toward the palette: a near-black and an off-white tinted with its hue feel more
 intentional than pure grey.
@@ -67,7 +80,8 @@ node <skill>/scripts/contrast.mjs --ink <hex> --paper <hex> --ground <hex> --lig
 ```
 
 It prints WCAG contrast for each role pair and the hue distance between the action and object colours, and
-exits 2 if a pair fails. Fix any failing pair before the example goes to the user. "object vs ink" prints
+exits 2 if a pair fails. A palette from `palettes.mjs` passes already; run this when you change one by hand, and on
+measured colours. Fix any failing pair before the example goes to the user. "object vs ink" prints
 `check` instead of failing: it matters only where an object touches or crosses dark letters.
 
 Pass the product's primary, and any other product colour that shares a screen with the page's, as `--product`
@@ -90,9 +104,8 @@ Two cases the plain table gets wrong:
 In PowerShell, quote every value with a `#` (`--ink "#14231b"`) or leave the `#` out (`--ink 14231b`): an
 unquoted `#` starts a comment and the rest of the command is lost.
 
-## Choosing between palettes
+## Changing the palette later
 
-Never pick from swatches alone. The example is the first rendered option, with its contrast table on the
-review sheet. When the user wants a different palette, render the page in two or three palettes, one of them
-led by the product's theme, put them side by side with the contrast numbers, recommend one with a reason, and
-let the user choose.
+Never from swatches, and never as a silent switch. Add the new seed, run `palettes.mjs`, and show the finished page in
+the old and the new palette side by side at the same stops (each is one `palette.css`), with your recommendation. The
+user chooses.

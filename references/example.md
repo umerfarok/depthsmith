@@ -62,7 +62,7 @@ going on. This is a checkpoint inside the one example, never something to show a
 
 Replace every part marked CONCEPT:
 
-- the palette roles (`palette.md`) and the type, with sized fallback fonts (`seo.md`);
+- the palette, from `palette.css` alone (`palette.md`), and the type, with sized fallback fonts (`seo.md`);
 - the world, the hero object and the story's chapters (`three.md`, `motion.md`), each chapter showing one
   step of the product working and changing what the object shows;
 - the product shown in every dense section, built from the kit with the story's data (`craft.md`, section 2);
@@ -91,7 +91,7 @@ Copy `templates/sheet.html` to `.depthsmith/sheet.html` and fill its `EXAMPLE` e
   test);
 - the example beside the bar at the same scroll positions;
 - the example live in a desktop frame and a phone frame, each scrollable;
-- the palette with its contrast table;
+- the identity the user chose, and the palette with its contrast table;
 - the content coverage from `content-diff.mjs`;
 - the two other directions, one line each, with a link to each one's study.
 
@@ -101,7 +101,7 @@ Give the user:
 - the idea in one plain line;
 - why this concept and not the other two;
 - the coverage numbers;
-- one question: build it into the project as it is, or change something (a part, the palette, or one of
-  the other directions).
+- one question: build it into the project as it is, or change something (a part, or one of the other
+  directions).
 
 Write the decision into `.depthsmith/concepts.md`.

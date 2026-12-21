@@ -17,6 +17,10 @@ const texturesOf = (o) => {
 // createStage(container, options)
 //   adaptive: when frames run long for about a second, step the pixel ratio down by 0.25, never below minDpr
 //     and never back up. A phone that cannot hold its frames at 2x usually can at 1.5x.
+//   toneMapping: Neutral keeps a brand colour the colour it is. ACES and AgX give a filmic roll-off and pull saturated
+//     colours toward grey: choose them for a photographic scene, never for a brand mark.
+//   environment: true for a plain bright room, a function (renderer) => texture for a designed one (studio.js, or an
+//     HDRI through PMREMGenerator), false for none.
 //   render(): draws a frame while the container is on screen. post.js calls pace() itself.
 //   warm(): compiles every material and uploads every texture, visible or not. Await it once the scene is built,
 //     behind the poster, so no chapter stalls the first time it shows and no control waits on a shader.
@@ -27,7 +31,7 @@ export function createStage(container, {
   minDpr = 1,
   adaptive = true,
   exposure = 1,
-  toneMapping = THREE.ACESFilmicToneMapping,
+  toneMapping = THREE.NeutralToneMapping,
   environment = true,
   environmentIntensity = 1,
   keyLight = 1.4,
@@ -55,11 +59,12 @@ export function createStage(container, {
   camera.position.set(0, 0, distance);
 
   let pmrem = null;
-  if (environment) {
+  if (typeof environment === 'function') scene.environment = environment(renderer);
+  else if (environment) {
     pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = environmentIntensity;
   }
+  scene.environmentIntensity = environmentIntensity;
   let key = null;
   if (keyLight) {
     key = new THREE.DirectionalLight(0xffffff, keyLight);

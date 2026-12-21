@@ -50,6 +50,13 @@ it is. Either way, reuse the look, not the data fetching: a vignette never calls
 **Plain HTML**
 - ES modules with an import map; the example is already this shape.
 
+**The identity**
+- `palette.css` becomes the page's theme in the project's own form (CSS variables, a Tailwind theme), once. The scene
+  keeps reading it through `blocks/theme.js`, without `accept: true`: a visitor's page has one palette.
+- The favicon, the touch icon and the social image come from the mark in the chosen palette (`seo.md`).
+- The rest of the product keeps its own theme. Restyling the app, the docs or the emails is another job, offered and
+  never done along the way.
+
 ## 4. Assets
 
 - Logos and marks: SVG, extruded at runtime (`blocks/shapes.js`) rather than loading GLB files when a
