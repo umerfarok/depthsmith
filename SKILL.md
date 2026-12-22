@@ -127,7 +127,7 @@ Each rule has one home, which says how:
 | `scripts/shoot.mjs` | Shots at any width, page position or chapter progress, on contact sheets; the audit, the content inventory, computed styles, rendered colour, the legibility of every line of words, the whole page on one picture, and runs without words, motion or WebGL |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet |
 | `scripts/perf.mjs` | What the page costs a visitor on a throttled phone and a desktop, and what a visit leaves running in an app |
-| `scripts/model.mjs` | With Blender: builds an object or a place from a script, in real matter (`scripts/matter.py`: wood, metal, stone, cloth, brick, wear), exports it for the live scene with its surfaces or its light in pictures, shows any part close up, and films it for the scroll (`scripts/model.py` is its half inside Blender) |
+| `scripts/model.mjs` | With Blender: builds an object or a place from a script, in real matter (`scripts/matter.py`: wood, metal, stone, cloth, brick, wear) and made shapes (`scripts/shape.py`: turned, cut, bent, gears, screws, springs), exports it for the live scene with its surfaces or its light in pictures, shows any part close up, and films it for the scroll (`scripts/model.py` is its half inside Blender) |
 | `scripts/tokens.mjs` | The product's theme from its source |
 | `scripts/outline.mjs` | A map of a long page or module by line |
 | `scripts/content-diff.mjs` | What the old page, or a list of facts, says that the new page does not |

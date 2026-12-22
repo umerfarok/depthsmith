@@ -1,8 +1,10 @@
 # depthsmith matter: what things are made of, as Blender materials that hold up close. model.py hands these to a build script.
 #
 #   wood('ash', linear('#d9b98a'), along='z')              growth lines, pores and flecks along the part's own axis
-#   brushed('brass', linear('#c79a4a'), along='x')         metal with the marks of its making, and the smudges since
-#   cast('body', role('object'))                           paint or enamel over a casting: a skin that is not quite flat
+#   brushed('steel', linear('#d2d4d6'), along='x')         sheet and bar: straight marks one way, and the hands since
+#   lathed('brass', linear('#e6cd92'), axis='z')           whatever is round: fine rings about its axis, and a fan of light
+#   cast('body', role('object'))                           paint or enamel over a casting: a skin that is not quite flat. More coat is
+#                                                          more mirror, and washes a colour that has to stay the brand's
 #   stone('step', linear('#b9b2a6'))                       a ground of grains and specks
 #   cloth('felt', role('action'), thread=0.0007)           a weave
 #   bricks('wall', linear('#a4553a'), linear('#cfc4b2'))   courses, each brick a tone of its own
@@ -72,39 +74,64 @@ def make(name):
     m = bpy.data.materials.new(name)
     return m, Graph(m)
 
-def wood(name, color, dark=None, along='z', line=0.005, figure=0.6, pore=0.00035, roughness=0.42, coat=0.0):
+def wood(name, color, dark=None, along='z', line=0.0045, fleck=0.001, flecks=0.3, late=0.26, roughness=0.42, coat=0.1):
+    """line: between two growth lines; fleck: how long a fleck is wide, near 0; flecks and late: how dark the flecks and the lines are.
+    Close woods (maple, pear): fleck 0.0007, flecks 0.15. Open ones (oak, ash, walnut): fleck 0.0015, flecks 0.45, late 0.4."""
     m, g = make(name)
     dark = dark or tint(color, 0.5, 0.18)
-    # Growth lines are the contours of a slow hill, cut by the surface: close together here, a wide flame there.
-    hill = g.noise(g.place(along, 9.0), line * 14, detail=1.5, rough=0.35, bend=0.25 * figure)
-    ring = g.math('FRACT', g.math('MULTIPLY', hill, 14 / 1.6))
-    late = g.step(ring, 0.35, 0.97)
-    late = g.math('SUBTRACT', late, g.step(ring, 0.97, 1.0))
-    pores = g.step(g.noise(g.place(along, 34.0), pore * 3, detail=2, rough=0.6), 0.56, 0.7)
-    fleck = g.step(g.noise(g.place(along, 6.0), pore * 9, detail=1), 0.62, 0.72)
-    drift = g.noise(g.place(along, 3.0), line * 40, detail=2)
-    tone = g.mix(g.step(drift, 0.3, 0.7), tint(color, 0.93, 0.03), tint(color, 1.05, -0.02))
-    tone = g.mix(g.math('MULTIPLY', late, 0.34 * (0.5 + figure)), tone, dark)
-    tone = g.mix(g.math('MULTIPLY', fleck, 0.2), tone, tint(color, 0.72, 0.1))
-    tone = g.mix(g.math('MULTIPLY', pores, 0.42), tone, tint(dark, 0.7))
-    g.set('Base Color', tone)
-    g.set('Roughness', g.math('ADD', g.math('MULTIPLY', pores, 0.22), g.step(drift, 0.25, 0.75, roughness - 0.05, roughness + 0.08)))
-    g.set('Coat Weight', coat); g.set('Coat Roughness', 0.12)
-    g.bump(g.math('SUBTRACT', 0.0, pores), pore * 0.35)
-    g.bump(late, pore * 0.12)
+    # Growth lines are the contours of a slow hill, cut by the surface: close together here, a wide flame there. Every fleck and pore
+    # sits thicker where a line is.
+    ring = g.math('FRACT', g.math('MULTIPLY', g.noise(g.place(along, 11.0), line * 11, detail=1.2, rough=0.3, bend=0.12), 30.0))
+    lines = g.math('SUBTRACT', g.step(ring, 0.45, 0.96), g.step(ring, 0.96, 1.0))
+    def near_line(pattern, by): return g.math('ADD', pattern, g.math('MULTIPLY', lines, by))
+    # No two flecks are cut alike: long ones, short faint ones, and places with hardly any.
+    crowd = g.step(g.noise(g.place(along, 1.8), 0.017, detail=2, rough=0.6), 0.36, 0.68)
+    depth = g.step(g.noise(g.place(along, 3.0), fleck * 2.6, detail=1), 0.32, 0.7, 0.25, 1.0)
+    long_ = g.step(near_line(g.noise(g.place(along, 4.6), fleck, detail=1.6, rough=0.5), 0.05), 0.625, 0.7)
+    short = g.step(near_line(g.noise(g.place(along, 2.7), fleck * 0.62, detail=2.2, rough=0.6), 0.04), 0.63, 0.74)
+    marks = g.math('MULTIPLY', depth, g.math('ADD', g.math('MULTIPLY', long_, crowd), g.math('MULTIPLY', short, g.math('SUBTRACT', 0.85, g.math('MULTIPLY', crowd, 0.5)))))
+    pores = g.step(near_line(g.noise(g.place(along, 15.0), fleck * 0.24, detail=2, rough=0.6), 0.06), 0.55, 0.72)
+    slow = g.step(g.noise(g.place(along, 3.5), 0.085, detail=2.5), 0.3, 0.7)
+    tone = g.mix(slow, tint(color, 0.93, 0.03), tint(color, 1.05, -0.02))
+    tone = g.mix(g.math('MULTIPLY', lines, late), tone, dark)
+    tone = g.mix(g.math('MULTIPLY', pores, 0.22), tone, dark)
+    g.set('Base Color', g.mix(g.math('MULTIPLY', marks, flecks), tone, tint(dark, 0.85)))
+    g.set('Roughness', g.math('ADD', g.math('MULTIPLY', pores, 0.14), g.step(slow, 0.0, 1.0, roughness - 0.05, roughness + 0.06)))
+    g.set('Coat Weight', coat); g.set('Coat Roughness', 0.14)
+    g.bump(g.math('SUBTRACT', 0.0, pores), fleck * 0.03)
     return m
 
-def brushed(name, color, along='z', mark=0.00012, roughness=0.26, spread=0.14):
-    m, g = make(name)
-    marks = g.noise(g.place(along, 90.0), mark * 3, detail=3, rough=0.7)
-    hands = g.noise(g.place(), mark * 260, detail=4, rough=0.6)
+def handled(g, color, size):
+    # Handling dulls metal here and there. It does not change what metal it is.
+    hands = g.noise(g.place(), size, detail=4, rough=0.6)
     g.set('Metallic', 1.0)
-    g.set('Base Color', g.mix(g.step(hands, 0.35, 0.72), tint(color, 1.03), tint(color, 0.82, 0.06)))
-    g.set('Roughness', g.math('ADD', g.step(marks, 0.3, 0.7, roughness - spread / 2, roughness + spread / 2), g.step(hands, 0.52, 0.7, 0.0, 0.16)))
+    g.set('Base Color', g.mix(g.step(hands, 0.35, 0.72), tint(color, 1.02), tint(color, 0.92, 0.01)))
+    return g.step(hands, 0.52, 0.72, 0.0, 0.08)
+
+def brushed(name, color, along='z', mark=0.0001, roughness=0.25, spread=0.09):
+    m, g = make(name)
+    dull = handled(g, color, 0.012)
+    marks = g.noise(g.place(along, 90.0), mark * 3, detail=3, rough=0.7)
+    g.set('Roughness', g.math('ADD', g.step(marks, 0.3, 0.7, roughness - spread / 2, roughness + spread / 2), dull))
     g.bump(marks, mark * 0.35)
     return m
 
-def cast(name, color, grain=0.0011, roughness=0.38, coat=0.35):
+def lathed(name, color, axis='z', mark=0.00008, roughness=0.24, spread=0.09, sheen=0.55):
+    m, g = make(name)
+    dull = handled(g, color, 0.016)
+    own = g.tree.nodes.new('ShaderNodeSeparateXYZ'); g.put(g.add('ShaderNodeTexCoord', _out=3), own.inputs[0])
+    i = 'xyz'.index(axis)
+    u, v = (own.outputs[k] for k in range(3) if k != i)
+    out = g.math('SQRT', g.math('ADD', g.math('MULTIPLY', u, u), g.math('MULTIPLY', v, v)))
+    marks = g.noise(g.add('ShaderNodeCombineXYZ', X=out, Y=own.outputs[i], Z=0.0), mark * 2.4, detail=3, rough=0.7)
+    g.set('Roughness', g.math('ADD', g.step(marks, 0.3, 0.7, roughness - spread / 2, roughness + spread / 2), dull))
+    # The light runs across the rings, and stands in the fan that says "turned" from any distance.
+    g.set('Anisotropic', sheen)
+    g.set('Tangent', g.add('ShaderNodeTangent', _set={'direction_type': 'RADIAL', 'axis': axis.upper()}))
+    g.bump(marks, mark * 0.3)
+    return m
+
+def cast(name, color, grain=0.0009, roughness=0.42, coat=0.15):
     m, g = make(name)
     skin, slow = g.noise(g.place(), grain * 3, detail=2), g.noise(g.place(), grain * 90, detail=3)
     g.set('Base Color', g.mix(g.step(slow, 0.3, 0.7), tint(color, 0.95), tint(color, 1.04)))
@@ -186,4 +213,4 @@ def worn(m, edge=0.35, dirt=0.35, size=0.003):
     g.set('Roughness', g.math('ADD', shine, g.math('SUBTRACT', g.math('MULTIPLY', dark, 0.25), g.math('MULTIPLY', rubbed, 0.08))))
     return m
 
-ALL = {f.__name__: f for f in (wood, brushed, cast, stone, cloth, bricks, worn)}
+ALL = {f.__name__: f for f in (wood, brushed, lathed, cast, stone, cloth, bricks, worn)}

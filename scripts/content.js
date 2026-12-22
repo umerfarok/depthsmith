@@ -87,11 +87,11 @@
   const glue = new Set('a an and as at by for from in into of on or per than the to with'.split(' '));
   const numbers = new Set();
   for (const t of [...headings.map((h) => h.text), ...blocks, ...lines.map((l) => l.text), ...leaves]) {
-    for (const m of t.match(/(?:Rs\.?|PKR|USD|EUR|GBP|[$€£₹])\s?\d[\d,]*(?:\.\d+)?(?:\s?[kKmM]\b)?/g) || []) numbers.add(clean(m));
-    for (const m of t.match(/\d[\d,]*(?:\.\d+)?\s?%/g) || []) numbers.add(clean(m));
-    // A count takes a lowercase unit word ("20 templates", "30-day", "250+ tools"), never a capitalised
+    for (const m of t.match(/(?:Rs\.?|PKR|USD|EUR|GBP|[$€£₹])\s?\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s?[kKmM]\b)?/g) || []) numbers.add(clean(m));
+    for (const m of t.match(/\d(?:[\d,]*\d)?(?:\.\d+)?\s?%/g) || []) numbers.add(clean(m));
+    // A number ends in a digit: the comma after "148, walnut" is the sentence's. A count takes a lowercase unit word ("20 templates", "30-day", "250+ tools"), never a capitalised
     // next sentence or a joining word.
-    for (const m of t.matchAll(/\b(\d[\d,]*(?:\.\d+)?\+?)[\s-]([a-z]+)\b/g)) if (!glue.has(m[2])) numbers.add(`${m[1]} ${m[2]}`);
+    for (const m of t.matchAll(/\b(\d(?:[\d,]*\d)?(?:\.\d+)?\+?)[\s-]([a-z]+)\b/g)) if (!glue.has(m[2])) numbers.add(`${m[1]} ${m[2]}`);
   }
 
   const meta = (sel, attr = 'content') => document.querySelector(sel)?.getAttribute(attr) ?? null;

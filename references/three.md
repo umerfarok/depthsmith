@@ -205,7 +205,8 @@ node <skill>/scripts/model.mjs .depthsmith/model/<object>.py --palette .depthsmi
 
 1. Take the real thing's measurements from a maker's page or a photograph, and work in metres. Wrong proportions are what the eye
    catches first, and no material hides them.
-2. Build the silhouette from few parts, each with a name the page can use (`lid`, `door`, `arm`): turned profiles, a curve with
+2. `scripts/shape.py` has what made things are made with: `turned()` off a lathe, `cut()` out of sheet with its holes, `loft()`,
+   `bent()` for wire and pipe, and `wheel()`, `screw()`, `coil()`. Build the silhouette from few parts, each with a name the page can use (`lid`, `door`, `arm`): turned profiles, a curve with
    a thickness, a box cut by another. Parts that move on the page are objects of their own.
 3. Run it with `--look` after every change and look at the four pictures. Fix the outline before any detail. `--without lid`
    takes a part away, to see what it hides. Then `--close lid,valve`: each part alone, filling the picture. That is where a page is
@@ -214,7 +215,7 @@ node <skill>/scripts/model.mjs .depthsmith/model/<object>.py --palette .depthsmi
 5. Three to five materials from the matter library (below), named for what they are. Their colours are `role()`s of the palette
    where the page's colour belongs, and the real matter's elsewhere.
 6. `--glb <file> --skin 1024` exports it with its surfaces, and prints the triangles by part: keep the hero to its share (Budget,
-   below). Load it with `loadModel()`: any light falls on it as on the original. 2048 where the live camera comes close. What opens
+   below). Load it with `loadModel()`: any light falls on it as on the original. 2048 where the live camera comes close, and `part['close'] = 3` for a small part it goes to. What opens
    on the page is recorded open: a function `apart()` in the script moves the lid away, or its inside stays black. Something sticks out to one side (a key, a handle)? Name the body in
    `about`, or it swings round as it turns.
 7. Take the stills from the same file, `--on` the role they lie on. Light, lens and shadow colour match the stage, so a still can
@@ -223,7 +224,7 @@ node <skill>/scripts/model.mjs .depthsmith/model/<object>.py --palette .depthsmi
 ### Matter
 
 One smooth colour is what makes a thing look computed, however well it is shaped. `scripts/matter.py` has what real things are made
-of, ready in any build script: `wood()`, `brushed()`, `cast()` (paint, enamel, a casting), `stone()`, `cloth()`, `bricks()`, and
+of, ready in any build script: `wood()`, `brushed()` (sheet and bar), `lathed()` (whatever is round), `cast()` (paint, enamel, a casting), `stone()`, `cloth()`, `bricks()`, and
 `worn()`, which rubs the edges of any of them and darkens the corners. Its head says what each takes.
 
 - Sizes are real: the width between two growth lines, of a thread, of a brick. Take them from a photograph with something in it
@@ -258,6 +259,10 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
   to the thing, so the film has no edge. Or `--clear`, and lay it over the page.
 - **One move, one thing learnt.** The camera starts on a detail and ends on what it belongs to, or the other way round. `sharp` is
   how deep the sharp part is: a finger for a close-up, a hand for a thing, nothing for a place.
+- **A loop** (an arm that swings, a wheel that turns) is a film played by time instead of by the scroll: `shot(p)` goes once round and
+  ends where it began, the page counts through the frames while the thing is on the screen, and it rests as `phones-a11y.md` says.
+- **A film can answer a hand.** Dragging a slide or pressing a button can choose the frame, as the scroll does. It is live enough
+  where the thing has one way to move.
 - **Words** stand beside it in the page, never in the film. What the film shows is described in the section's text.
 - Reduced motion and no script show the frame that says most, as an image.
 

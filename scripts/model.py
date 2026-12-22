@@ -1,11 +1,11 @@
 # depthsmith model, the half that runs inside Blender. Start it with model.mjs, which explains the options.
-import math, os, re, sys, zlib
+import math, os, re, shutil, sys, zlib
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True  # the skill's folder is read, never written to
-import matter
+import matter, shape
 
 args = sys.argv[sys.argv.index('--') + 1:]
 def flag(name, default=None): return args[args.index('--' + name) + 1] if '--' + name in args else default
@@ -47,6 +47,8 @@ def finish(obj, mat=None, bevel=0.0, smooth=0, segments=3, angle=35):
     obj.data.shade_smooth()
     if not smooth: obj.data.set_sharp_from_angle(angle=math.radians(angle))
     return obj
+
+shape.finish = finish
 
 # The tone curve of the stage and of these pictures (Khronos PBR Neutral), and what to put in for a colour to come out as it is.
 def neutral(c):
@@ -97,6 +99,8 @@ def camera(at, to, lens=50, focus=None, sharp=None, roll=0.0):
     cam.location = at
     cam.rotation_euler = ((Vector(to) - Vector(at)).to_track_quat('-Z', 'Y') @ Matrix.Rotation(math.radians(roll), 3, 'Z').to_quaternion()).to_euler()
     cam.data.sensor_fit, cam.data.lens = 'AUTO', lens
+    # Where the lens blurs, the denoiser's own guides are blurred too, and draw a dark rim round things. The picture alone is better.
+    scene.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL' if sharp is None else 'RGB'
     cam.data.dof.use_dof = sharp is not None
     if sharp is not None:
         away = (Vector(focus or to) - Vector(at)).length
@@ -109,7 +113,7 @@ else:
     if source.endswith(('.glb', '.gltf')): bpy.ops.import_scene.gltf(filepath=source)
     elif source.endswith('.py'):
         code = compile(open(source, encoding='utf-8').read(), source, 'exec')
-        build = {'bpy': bpy, 'math': math, 'Vector': Vector, 'role': role, 'linear': linear, 'material': material, 'finish': finish, 'sky': sky, 'lamp': lamp, 'camera': camera, **matter.ALL, '__file__': source, '__name__': 'build'}
+        build = {'bpy': bpy, 'math': math, 'Vector': Vector, 'role': role, 'linear': linear, 'material': material, 'finish': finish, 'sky': sky, 'lamp': lamp, 'camera': camera, **matter.ALL, **shape.ALL, '__file__': source, '__name__': 'build'}
         exec(code, build)
         light, shot, apart = build.get('light'), build.get('shot'), build.get('apart')
     else: fail('model.mjs takes a .py that builds the object, a .blend or a .glb')
@@ -199,6 +203,13 @@ def unwrap():
     bpy.ops.uv.smart_project(angle_limit=math.radians(72), island_margin=0.002)
     bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.average_islands_scale()
+    # A part the camera comes close to asks for more of the picture: knob['close'] = 3 in the script is three times as fine.
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for o in things:
+        if o.get('close'):
+            for corner in o.data.uv_layers['light'].data: corner.uv = corner.uv * float(o['close'])
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(rotate=True, margin_method='SCALED', margin=0.003)
     bpy.ops.object.mode_set(mode='OBJECT')
 # Baked as one: Blender starts again for every object, and a room has a hundred. Each part remembers its own space and its own lot,
@@ -291,6 +302,8 @@ def dress(px):
         tree = m.node_tree
         for n in [n for n in tree.nodes if n.type not in ('BSDF_PRINCIPLED', 'OUTPUT_MATERIAL')]: tree.nodes.remove(n)
         shader = principled(m)
+        # Live, the fan of light on turned metal would follow the layout of the pictures, and break at every seam of it.
+        shader.inputs['Anisotropic'].default_value = 0
         def picture(image):
             n = tree.nodes.new('ShaderNodeTexImage'); n.image = image
             return n.outputs[0]
@@ -392,6 +405,13 @@ scene.view_settings.view_transform = 'Khronos PBR Neutral'
 scene.render.image_settings.file_format = 'WEBP'
 scene.render.image_settings.quality = int(flag('quality', 82))
 
+def lit(path):
+    picture = bpy.data.images.load(path)
+    px = np.empty(picture.size[0] * picture.size[1] * 4, dtype=np.float32)
+    picture.pixels.foreach_get(px)
+    bpy.data.images.remove(picture)
+    return px.reshape(-1, 4)[:, :3].max() > 0.02
+
 # A film: the script's own camera, moved by the scroll. shot(p) sets it for every p from 0 to 1, and moves what moves.
 if film:
     relight(hours[0])
@@ -403,12 +423,17 @@ if film:
     cycles.samples = int(flag('samples', 128))
     for width in map(int, flag('widths', '780' if tall else '1600').split(',')):
         scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = width, round(width * shape), 100
-        folder, bytes, shown = os.path.join(out, ('try' if asked else f'film{"-tall" if tall else ""}-w{width}')), 0, []
+        folder, shown = os.path.join(out, ('try' if asked else f'film{"-tall" if tall else ""}-w{width}')), []
+        shutil.rmtree(folder, ignore_errors=True)  # frames of an earlier film would play on in this one
         for i, p in enumerate(map(float, asked.split(','))) if asked else ((i, i / max(1, count - 1)) for i in range(count)):
             shot(p, tall) if shot.__code__.co_argcount > 1 else shot(p)
             path = os.path.join(folder, (f'{"tall-" if tall else ""}{p:.2f}' if asked else f'{i:03}') + '.webp')
             scene.render.filepath = path
             bpy.ops.render.render(write_still=True)
+            # A busy graphics card can give back an empty frame and call it done.
+            if not lit(path):
+                bpy.ops.render.render(write_still=True)
+                if not lit(path): fail(f'film: frame {i} came out black twice. Is anything else using the graphics card? {path}')
             shown.append(os.path.getsize(path))
         say(f'film      {len(shown)} frames at {width}px, {sum(shown) / 1024 / len(shown):.0f} KB each, {sum(shown) / 1048576:.1f} MB: {folder}')
     if not {'--look', '--turn', '--still', '--close'} & set(args): raise SystemExit(0)

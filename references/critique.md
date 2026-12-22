@@ -29,8 +29,8 @@ each beside the bar's screen at the same position, never a loader. Crop the navi
 node <skill>/scripts/sheet.mjs <ours> <theirs> --crop-top 90 --names A,B --out .depthsmith/shots/pair-1.jpg
 ```
 
-Put the pairs first in the reviewer's prompt, above the brief, and have it answer them before it reads
-on: a reviewer that has read the brief recognises ours by its product. For the same reason the walk without its words goes to
+Send the pairs alone, and nothing about the product. The brief and the pack follow in a second message to the same reviewer, once
+it has answered: one that has read the brief recognises ours by its product. For the same reason the walk without its words goes to
 another fresh reader, alone, with the questions of the trade test (`trade.md`, section 5): it would give away the pairs, and the
 pairs would give away the trade.
 
@@ -60,7 +60,7 @@ Score each criterion from 0 to 10, then give an overall score.
 Report:
 
 - the blind test results;
-- the overall score, with one sentence on why, and the caps that apply;
+- the overall score twice, under the caps and without them, with one sentence on why, and the caps that apply;
 - every screen, in order, with a score of its own and the one thing that keeps it from a 10: what is on it, and what a great studio
   would have done there instead, in words a builder can act on;
 - the changes to the whole page that would raise the score most, in order, with the score to expect after each;
@@ -99,7 +99,8 @@ This is the only loop; other files point here.
 
 1. Walk the caps table yourself against the new sheets, and fix whatever a cap names. A round that only finds a
    cap you could have seen costs a full review.
-2. Send a fresh review with new shots, to a new reviewer: one that saw the old version is anchored. Beside it, two readers with one
+2. Send a fresh review with new shots, to a new reviewer: one that saw the old version is anchored. It gets a list of what earlier
+   reviewers asked for and what was done, without their scores, or it asks for the opposite. Beside it, two readers with one
    question each, answered in a list:
    - **the insider,** in the first round (`trade.md`, section 5): the shots and the buyer in one line;
    - **the fault finder,** in every round: the full shots, `layout.md` and the story's data, and nothing about quality. What floats,
@@ -108,6 +109,8 @@ This is the only loop; other files point here.
 3. Write the round into `state.md`: the overall score, the score of every screen, and the caps.
 4. Work through the screens from the lowest score up, until none is under 8, then the changes to the whole page. A cap or a fault
    comes before both. Verify again (`verify.md`).
+   A screen that stays under 8 for a second round needs another picture, not more polish: another shot, another moment, another
+   thing on it.
 
 Stop at 9 overall with no screen under 8. When a round has not raised the score, no more detail will: the cause is the object or its
 light (make it again, `three.md`, "Matter"), the camera (change the shots, `craft.md`, section 4), or the idea. After five rounds,

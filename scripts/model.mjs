@@ -10,7 +10,8 @@
 //                role('object')                      a colour of palette.css, ready for a shader
 //                material('enamel', role('object'), roughness=0.3, coat=1, metallic=0)
 //                finish(obj, enamel, bevel=0.002, smooth=2)   rounds the edges, smooths, and gives the material
-//                wood(), brushed(), cast(), stone(), cloth(), bricks(), worn()   real matter: scripts/matter.py says what each takes
+//                wood(), brushed(), lathed(), cast(), stone(), cloth(), bricks(), worn()   real matter: scripts/matter.py says what each takes
+//                turned(), cut(), loft(), bent(), wheel(), screw(), coil(), joined()       made things: scripts/shape.py
 //              A place (a room, a street) and a film bring their own light: a function light(hour) in the script, made with
 //                sky(role('paper'), 0.8)             what comes from everywhere, and how much
 //                lamp('sun', at, to, power=5, color=linear('#ffe6bd'), size=0.6)   or 'spot', 'area', 'point'; a sun's size is in degrees
@@ -21,7 +22,8 @@
 //   --glb      the model for the live scene (blocks/model.js), modifiers applied. --draco compresses it, which pays from about half a
 //              megabyte: the decoder is 60 KB of its own
 //   --skin     1024: the surfaces of the matter library, written into three pictures in the model, so that they are there live too.
-//              What opens on the page is taken open: a function apart() in the script moves such parts out of each other's way
+//              What opens on the page is taken open: a function apart() in the script moves such parts out of each other's way,
+//              and knob['close'] = 3 gives a part three times as fine a share of the pictures
 //   --bake     2048: the light of a place, written into one picture that wide beside the model, and a half of it for phones. The page
 //              draws soft, true shadows from it with no lamp at all (blocks/model.js, light). --hours noon,night calls light() with each
 //              and writes one a piece. --samples 256

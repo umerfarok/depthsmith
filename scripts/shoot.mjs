@@ -74,6 +74,7 @@ const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[
 const url = args.find((a) => /^(https?|file):/.test(a));
 if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]... [--no-3d] [--legible] [--walk] [--no-words] [--clean] [--wheel px] [--eval code]'); process.exit(1); }
 const widths = flag('widths', '1440,375').split(',').map(Number);
+if (!widths.every((w) => w > 0)) { console.error(`--widths ${flag('widths')}: plain widths with commas, such as 1440,375. The height is --height, one for them all.`); process.exit(1); }
 // A stop is a page fraction ("0.5") or progress through a chapter ("#how:0.5").
 const placed = !flag('at') && !args.includes('--walk') && new URL(url).searchParams.has('p');
 const stops = placed ? [{ label: 'placed', p: null }] : (flag('at') ?? (args.includes('--walk') ? '' : '0')).split(',').filter(Boolean).map((token) => {

@@ -1,6 +1,6 @@
 # A keepsake box: three matters, a lid that opens, and a camera of its own. model.mjs --skin makes the live one, --film the other.
 ash, ash_across = (worn(wood(f'ash-{a}', linear('#d9b688'), along=a, line=0.006), edge=0.3) for a in 'xy')  # a board's grain runs its length
-brass = brushed('brass', linear('#e6cd92'), along='x')
+brass = lathed('brass', linear('#e6cd92'))
 paint = worn(cast('paint', role('object')), edge=0.6)
 felt = cloth('felt', role('action'))
 
@@ -20,7 +20,7 @@ hinge = bpy.data.objects.new('lid', None)
 hinge.location = (0, 0.07, 0.102)
 bpy.context.scene.collection.objects.link(hinge)
 top = box('top', (0, 0, 0.112), (0.21, 0.14, 0.018), ash, 0.003)
-bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=0.012, location=(0, 0, 0.138)); knob = finish(bpy.context.object, brass); knob.name = 'knob'
+bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=0.012, location=(0, 0, 0.138)); knob = finish(bpy.context.object, brass); knob.name = 'knob'; knob['close'] = 2
 bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.0055, depth=0.008, location=(0, 0, 0.125)); neck = finish(bpy.context.object, brass, bevel=0.0006); neck.name = 'neck'
 for o in (top, knob, neck):
     o.parent, o.matrix_parent_inverse = hinge, hinge.matrix_basis.inverted()

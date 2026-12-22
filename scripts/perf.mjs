@@ -164,6 +164,11 @@ const quickPass = `(async () => {
   for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 12) { scrollTo({ top: y, behavior: 'instant' }); await new Promise(requestAnimationFrame); }
 })()`;
 
+// As somebody reads: half a second a screen, until the scene is there.
+const slowPass = `(async () => {
+  for (let y = 0; y < document.documentElement.scrollHeight && !window.__perf.sceneAt; y += innerHeight * 0.7) { scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); if (window.__perf.contexts) for (let i = 0; i < 24 && !window.__perf.sceneAt; i++) await new Promise((r) => setTimeout(r, 250)); }
+})()`;
+
 const controls = `(() => {
   const all = [...document.querySelectorAll('button, summary, [role="tab"], [role="switch"], [role="radio"], input[type="range"], input[type="radio"], input[type="checkbox"]')];
   window.__controls = all.filter((e) => e.getClientRects().length && !(e.type === 'submit' && e.form) && !e.disabled).slice(0, 14);
@@ -244,6 +249,11 @@ try {
     const largest = [...files.values()].sort((a, b) => b.bytes - a.bytes).slice(0, 5).map((f) => `${kb(f.bytes)} KB ${f.url.split('?')[0].split('/').slice(-2).join('/')}`);
 
     const first = await evaluate(scrollPass);
+    // A scene further down that loads as its section comes near is still on its way after a fast scroll: go down slowly, and wait.
+    if (!await evaluate('window.__perf.sceneAt')) {
+      await evaluate(slowPass);
+      await sceneShown();
+    }
     const second = await evaluate(scrollPass);
     const grew = second.textures > first.textures || second.buffers > first.buffers;
     const third = grew ? await evaluate(scrollPass) : second;
