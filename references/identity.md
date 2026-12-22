@@ -52,7 +52,8 @@ node <skill>/scripts/palettes.mjs --brand <hex> --brand <hex> --seeds .depthsmit
 ```
 
 - **From the brand's own colour,** the script derives up to four, one for each job the colour can do: it acts on the
-  buttons, it is the 3D object, it is the night, it is the field behind the words. Keep the two or three that suit the
+  buttons, it is the 3D object, it is the night, it is the field behind the words. A second brand colour that stands apart from the
+  first goes on the buttons of the other three, exactly as it is. Keep the two or three that suit the
   product (`"schemes"` in the seeds file). With no brand colour, leave `--brand` out: all of them are seeds.
 - **From the product's world,** write two or three seeds yourself (more when there is no brand), starting from
   `.depthsmith/trade.md`. Take the colours from matter you can name (kiln clay before and after firing, a ferry's safety paint,

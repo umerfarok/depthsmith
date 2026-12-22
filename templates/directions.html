@@ -4,82 +4,93 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>depthsmith: three directions</title>
+<title>Three designs to choose from</title>
 <!--
   Copy to .depthsmith/directions.html and edit DIRECTIONS below (references/concept.md, "Directions"). It shows
   each concept's first-screen study live, at desktop and phone size, with its bet, its idea and its composition, beside
   the bar's first screens, and the recommendation. All three wear the identity chosen on identity.html; the palette
   row recolours them live, scene included, through each study's createTheme({ accept: true }) (blocks/theme.js).
-  Serve .depthsmith and open it; shoot it once at 1440 to see the three side by side.
+  The line at the bottom is the reply to send. Serve .depthsmith and open it; sheet.mjs puts the three on one picture.
 -->
 <style>
+  /* The look of identity.html: the three pages an owner decides on read as one. */
   * { box-sizing: border-box; margin: 0; }
-  body { background: #f4f4f2; color: #16161a; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 32px; }
-  h1 { font-size: 22px; font-weight: 600; }
-  h2 { font-size: 17px; font-weight: 600; }
-  .lede { color: #4a4a52; margin: 4px 0 24px; max-width: 80ch; }
-  .note { color: #5a5a63; margin-bottom: 10px; max-width: 80ch; }
-  section { margin-bottom: 32px; }
-  .niche { background: #fff; border: 1px solid #e3e3e0; border-radius: 12px; padding: 16px 18px; max-width: 110ch; }
-  .niche dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
-  .niche dt { color: #5a5a63; }
-  .directions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
-  .direction { background: #fff; border: 1px solid #e3e3e0; border-radius: 12px; padding: 16px; display: grid; gap: 10px; }
-  .direction.recommended { outline: 2px solid #3b5bdb; outline-offset: -1px; }
-  .badge { justify-self: start; font-size: 13px; font-weight: 600; color: #fff; background: #3b5bdb; border-radius: 999px; padding: 2px 10px; }
-  .direction p { color: #33333a; }
-  .direction b { font-weight: 600; color: #16161a; }
-  .views { display: grid; grid-template-columns: minmax(0, 1fr) 27%; gap: 10px; align-items: start; }
-  .frame { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; background: #ddd; border-radius: 8px; }
+  body { background: #f4f4f2; color: #16161a; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: clamp(20px, 3vw, 44px) clamp(16px, 3vw, 48px) 120px; }
+  h1 { font-size: 24px; font-weight: 600; }
+  h2 { font-size: 18px; font-weight: 600; }
+  h3 { font-size: 15px; font-weight: 600; }
+  .lede, .note { color: #4a4a52; max-width: 80ch; }
+  .lede { margin: 4px 0 28px; }
+  .note { margin: 2px 0 14px; }
+  section { margin-bottom: 44px; }
+  .badge { font-size: 13px; color: #fff; background: #16161a; border-radius: 999px; padding: 1px 9px; }
+  .frame { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; background: #deded9; border-radius: 8px; }
   .frame iframe { position: absolute; top: 0; left: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; }
   .frame.phone { aspect-ratio: 375 / 812; }
   .frame.phone iframe { width: 375px; height: 812px; }
+  .button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #c9c9c4; background: #fff; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  .button:focus-visible { outline: 3px solid #3b5bdb; outline-offset: 2px; }
+  figure { display: grid; gap: 4px; font-size: 13px; color: #5a5a63; align-content: start; }
+  figure img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: 6px; display: block; background: #deded9; }
+  .direction { position: relative; display: grid; gap: 16px; background: #fff; border-radius: 12px; padding: clamp(14px, 2vw, 24px); margin-bottom: 24px; }
+  .direction.picked { outline: 3px solid #16161a; }
+  .title { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .title .pick { margin-left: auto; }
+  .pick[aria-pressed='true'] { background: #16161a; border-color: #16161a; color: #fff; }
+  /* The picture is what is being chosen: as large as the window allows, the phone beside it at the same height. */
+  .views { display: grid; grid-template-columns: minmax(0, 1600fr) minmax(0, 462fr); gap: 16px; align-items: start; }
+  .why { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px 32px; }
+  .why p { color: #44444c; }
+  .why b { display: block; font-weight: 600; color: #16161a; }
   .palettes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; border: 0; padding: 0; }
   .palettes legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   .palettes label { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px;
-                    background: #fff; border: 1px solid #d4d4d0; border-radius: 999px; cursor: pointer; }
+                    background: #fff; border: 1px solid #c9c9c4; border-radius: 999px; cursor: pointer; }
   .palettes input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .palettes label:has(input:checked) { outline: 2px solid #16161a; }
   .palettes label:has(input:focus-visible) { outline: 3px solid #3b5bdb; outline-offset: 2px; }
   .palettes i { width: 18px; height: 28px; display: inline-block; margin-right: -8px; border: 1px solid #0002; }
   .palettes i:first-of-type { border-radius: 999px 0 0 999px; }
   .palettes i:last-of-type { border-radius: 0 999px 999px 0; margin-right: 0; }
-  a.button { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px;
-             border: 1px solid #d4d4d0; background: #fff; color: inherit; text-decoration: none; }
-  .bar { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-  .bar figure { display: grid; gap: 4px; font-size: 13px; color: #5a5a63; }
-  .bar img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: 6px; display: block; }
-  .ask { background: #fff; border: 1px solid #e3e3e0; border-radius: 12px; padding: 16px 18px; max-width: 110ch; }
-  @media (max-width: 1100px) { .directions { grid-template-columns: 1fr; } }
+  .found { display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr); gap: 4px 18px; background: #fff; border-radius: 12px; padding: 16px 18px; max-width: 110ch; }
+  .found dt { color: #5a5a63; }
+  .best { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+  .reply { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; background: #16161a; color: #fff; padding: 12px clamp(16px, 3vw, 48px); display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .reply output { font-size: 17px; font-weight: 600; margin-right: auto; }
+  .reply button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #fff; color: #16161a; font: inherit; font-weight: 600; cursor: pointer; }
+  @media (max-width: 700px) { .views { grid-template-columns: 1fr; } .frame.phone { max-width: 260px; } .title .pick { margin-left: 0; width: 100%; justify-content: center; } }
 </style>
 </head>
 <body>
-<h1>Three directions for <span id="product">the product</span></h1>
-<p class="lede">The first screen of each concept, built for real and live in its frames. One is built into the whole
-  page; the others stay ready, and any of them can be built to the same finish.</p>
+<h1>Three designs for <span id="product">the product</span></h1>
+<p class="lede">Each is the opening of a page, built for real: scroll inside a picture to see it move. One becomes the whole page. The
+  other two stay ready, and either can be built to the same finish.</p>
 
-<section aria-labelledby="niche-title" class="niche">
-  <h2 id="niche-title">The niche they answer</h2>
-  <p class="note">From concepts.md. Each direction bets on a different reason this buyer would choose the product.</p>
-  <dl id="niche"></dl>
+<section aria-labelledby="ask-title">
+  <h2 id="ask-title">What I recommend</h2>
+  <p class="note" id="recommendation"></p>
 </section>
 
-<section aria-labelledby="directions-title">
-  <h2 id="directions-title" class="note">Desktop at 1440 by 900, phone at 375 by 812. Scroll inside a frame to see it move.</h2>
-  <fieldset class="palettes" id="palettes"><legend>See all three in another palette</legend></fieldset>
-  <div class="directions" id="directions"></div>
+<section aria-labelledby="designs-title">
+  <h2 id="designs-title">The designs</h2>
+  <p class="note">On a desktop and on a phone, in the colours you chose.</p>
+  <fieldset class="palettes" id="palettes"><legend>See all three in other colours</legend></fieldset>
+  <div id="directions"></div>
 </section>
 
-<section aria-labelledby="bar-title">
-  <h2 id="bar-title">The bar</h2>
-  <p class="note">The first screens the chosen direction must hold its own beside (references/research.md).</p>
-  <div class="bar" id="bar"></div>
+<section aria-labelledby="niche-title">
+  <h2 id="niche-title">Who they are for</h2>
+  <p class="note">Each design bets on a different reason these people would choose you. If a line is wrong, say so first.</p>
+  <dl class="found" id="niche"></dl>
 </section>
 
-<section class="ask" aria-labelledby="ask-title">
-  <h2 id="ask-title">Recommended</h2>
-  <p id="recommendation"></p>
+<section aria-labelledby="best-title">
+  <h2 id="best-title">The company they keep</h2>
+  <p class="note">The pages I hold the design to: whichever you choose has to stand beside these.</p>
+  <div class="best" id="bar"></div>
 </section>
+
+<div class="reply"><span>Reply with</span> <output id="reply"></output> <button type="button" id="copy">Copy</button></div>
 
 <script>
 // DIRECTIONS: fill from concepts.md, the studies and bar.md. Paths are relative to this file.
@@ -101,31 +112,48 @@ const DIRECTIONS = {
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 $('product').textContent = DIRECTIONS.product;
-for (const [k, v] of Object.entries(DIRECTIONS.niche)) { $('niche').append(el('dt', '', k), el('dd', '', v)); }
+for (const [k, v] of Object.entries(DIRECTIONS.niche)) $('niche').append(el('dt', '', k), el('dd', '', v));
+
+let picked = (DIRECTIONS.directions.find((d) => d.recommended) ?? DIRECTIONS.directions[0]).id, palette = DIRECTIONS.palette;
+const reply = () => {
+  $('reply').textContent = `design ${picked}${palette === DIRECTIONS.palette ? '' : `, palette ${palette}`}`;
+  $('copy').textContent = 'Copy';
+  for (const card of document.querySelectorAll('.direction')) {
+    card.classList.toggle('picked', card.dataset.id === picked);
+    card.querySelector('.pick').setAttribute('aria-pressed', String(card.dataset.id === picked));
+  }
+};
 
 for (const d of DIRECTIONS.directions) {
-  const card = el('article', `direction${d.recommended ? ' recommended' : ''}`);
-  card.setAttribute('aria-label', `Direction ${d.id}: ${d.name}`);
-  if (d.recommended) card.append(el('span', 'badge', 'Recommended'));
-  card.append(el('h2', '', `${d.id}. ${d.name}`));
-  const bet = el('p'); bet.append(el('b', '', 'Bet: '), d.bet); card.append(bet);
-  const idea = el('p'); idea.append(el('b', '', 'Idea: '), d.idea); card.append(idea);
+  const card = el('article', 'direction');
+  card.dataset.id = d.id;
+  card.setAttribute('aria-label', `Design ${d.id}: ${d.name}`);
+  const title = el('div', 'title'), pick = el('button', 'button pick', `Choose ${d.id}`), open = el('a', 'button', 'Open full size');
+  pick.type = 'button';
+  pick.addEventListener('click', () => { picked = d.id; reply(); });
+  Object.assign(open, { href: d.path, target: '_blank', rel: 'noopener' });
+  title.append(el('h2', '', `${d.id}. ${d.name}`), ...(d.recommended ? [el('span', 'badge', 'Recommended')] : []), pick, open);
   const views = el('div', 'views');
-  for (const [cls, w, label] of [['', 1440, 'desktop'], ['phone', 375, 'phone']]) {
-    const frame = el('div', `frame ${cls}`.trim());
+  for (const [cls, w, label] of [['frame', 1440, 'desktop'], ['frame phone', 375, 'phone']]) {
+    const frame = el('div', cls), iframe = el('iframe');
     frame.dataset.width = w;
-    const iframe = el('iframe');
-    iframe.title = `Direction ${d.id} at ${label} width`;
-    iframe.src = d.path;
+    // The designs further down load as they are reached: three live scenes at once are a lot for one window.
+    Object.assign(iframe, { title: `Design ${d.id} on a ${label}`, loading: 'lazy', src: d.path });
     frame.append(iframe);
     views.append(frame);
   }
-  card.append(views);
-  const composition = el('p'); composition.append(el('b', '', 'Composition: '), d.composition); card.append(composition);
-  const open = el('a', 'button', 'Open full size'); open.href = d.path; open.target = '_blank'; open.rel = 'noopener';
-  card.append(open);
+  const why = el('div', 'why');
+  for (const [name, text] of [['The idea', d.idea], ['Why it would convince them', d.bet], ['How the page goes on', d.composition]]) {
+    if (!text) continue;
+    const p = el('p');
+    p.append(el('b', '', name), text);
+    why.append(p);
+  }
+  card.append(title, views, why);
   $('directions').append(card);
 }
+reply();
+$('copy').addEventListener('click', async () => { await navigator.clipboard.writeText($('reply').textContent); $('copy').textContent = 'Copied'; });
 
 // One palette row for all three. Each study hears it through its theme, so its scene changes with its CSS.
 let roles = null;
@@ -137,7 +165,7 @@ fetch(DIRECTIONS.palettes).then((r) => { if (!r.ok) throw new Error(`${DIRECTION
   for (const p of palettes) {
     const label = el('label'), radio = el('input');
     Object.assign(radio, { type: 'radio', name: 'palette', checked: p.id === DIRECTIONS.palette });
-    radio.addEventListener('change', () => { roles = { ...p.roles, ...p.extra }; frames.forEach(tell); });
+    radio.addEventListener('change', () => { roles = { ...p.roles, ...p.extra }; palette = p.id; frames.forEach(tell); reply(); });
     const chips = ['paper', 'ground', 'action', 'object'].map((r) => { const i = el('i'); i.style.background = p.roles[r]; return i; });
     label.append(radio, ...chips, `${p.id}. ${p.name}`);
     $('palettes').append(label);

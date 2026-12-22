@@ -64,19 +64,20 @@ const derived = () => {
   const lead = norm(brand[0]);
   const b = toLch(lead);
   if (b.c < NEUTRAL) { console.log(`${lead} is a neutral: it carries no hue to build on, so the palettes come from the seeds.`); return []; }
-  // The partner is the brand's own second colour when it stands apart; otherwise the opposite hue.
+  // The partner is the brand's own second colour when it stands apart, exactly as it is; otherwise a hue worked out from the first.
   const second = brand.slice(1).map(norm).find((c) => apart(lead, c).pass && chroma(c) >= NEUTRAL);
   const partner = second ? toLch(second) : { l: 0.7, c: 0.13, h: (b.h + 180) % 360 };
   const tint = (l, c, h = b.h) => fromLch({ l, c, h });
+  const pressed = (made) => (second ? { action: second, fixed: ['action'] } : { action: made });
   const all = {
     acts: { name: 'Your colour acts', from: `${lead} exactly as it is, on every button and link`, paper: tint(0.975, 0.006), ground: tint(0.19, 0.022),
       action: lead, object: second ?? fromLch({ l: 0.82, c: 0.08, h: partner.h }), fixed: ['action'], lead: 'paper' },
-    object: { name: 'Your colour is the object', from: `${lead}'s hue on the 3D, its opposite on the buttons`, paper: tint(0.965, 0.012, partner.h), ground: tint(0.18, 0.03),
-      action: fromLch({ l: 0.68, c: Math.max(0.15, partner.c), h: partner.h }), object: fromLch({ l: 0.8, c: Math.min(b.c, 0.12), h: b.h }), lead: 'ground' },
-    night: { name: 'Your colour is the night', from: `${lead} taken down to a deep ground`, paper: tint(0.95, 0.025), ground: fromLch({ l: 0.3, c: Math.min(b.c, 0.11), h: b.h }),
-      action: fromLch({ l: 0.8, c: 0.15, h: (partner.h + 60) % 360 }), object: fromLch({ l: 0.82, c: Math.min(b.c, 0.085), h: b.h }), lead: 'ground' },
-    field: { name: 'Your colour is the field', from: `${lead} as a full field of colour behind the words`, paper: fromLch({ l: 0.86, c: Math.min(b.c, 0.12), h: b.h }), ground: tint(0.2, 0.05),
-      action: fromLch({ l: 0.5, c: 0.16, h: partner.h }), object: tint(0.97, 0.015), lead: 'paper' },
+    object: { name: 'Your colour is the object', from: `${lead}'s hue on the 3D, ${second ? `your ${second}` : 'its opposite'} on the buttons`, paper: tint(0.965, 0.012, partner.h), ground: tint(0.18, 0.03),
+      ...pressed(fromLch({ l: 0.68, c: Math.max(0.15, partner.c), h: partner.h })), object: fromLch({ l: 0.8, c: Math.min(b.c, 0.12), h: b.h }), lead: 'ground' },
+    night: { name: 'Your colour is the night', from: `${lead} taken down to a deep ground${second ? `, your ${second} on the buttons` : ''}`, paper: tint(0.95, 0.025), ground: fromLch({ l: 0.3, c: Math.min(b.c, 0.11), h: b.h }),
+      ...pressed(fromLch({ l: 0.8, c: 0.15, h: (partner.h + 60) % 360 })), object: fromLch({ l: 0.82, c: Math.min(b.c, 0.085), h: b.h }), lead: 'ground' },
+    field: { name: 'Your colour is the field', from: `${lead} as a full field of colour behind the words${second ? `, your ${second} on the buttons` : ''}`, paper: fromLch({ l: 0.86, c: Math.min(b.c, 0.12), h: b.h }), ground: tint(0.2, 0.05),
+      ...pressed(fromLch({ l: 0.5, c: 0.16, h: partner.h })), object: tint(0.97, 0.015), lead: 'paper' },
   };
   const wanted = seeds.schemes ?? Object.keys(all);
   return wanted.map((k) => all[k] ?? fail(`Unknown scheme "${k}": use ${Object.keys(all).join(', ')}.`));

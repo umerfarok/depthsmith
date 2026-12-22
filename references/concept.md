@@ -243,8 +243,9 @@ chapter, a photographed or textured surface.
 3. Give each study's picture without its words (`shoot.mjs --no-words`) the trade test (`trade.md`, section 5). One that could
    belong to any trade is not a direction yet. Then score the three (below).
 4. Copy `templates/directions.html` to `.depthsmith/directions.html`, fill in its data, and shoot it at 1440 with
-   `--at 0,0.5,1 --sheet`, so the bar and the recommendation below the studies are seen too. Present it, recommend one in two
-   sentences, and ask one question: which direction to build. If the user settles on another palette there, write it again
+   `--at 0,0.5,1 --sheet`, so the bar and the recommendation below the studies are seen too. The page is for the owner, so its words are theirs: no file
+   names, and none of this guide's terms. Present it, recommend one in two sentences, and ask one question: which design to build
+   (the line at its foot is the reply). If the user settles on another palette there, write it again
    (`palettes.mjs --pick`).
 
 The chosen study becomes the start of `example.html` (`example.md`). The other studies stay as they are, and the user can ask
