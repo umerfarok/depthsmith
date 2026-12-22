@@ -43,6 +43,7 @@ ul, ol { list-style: none; padding: 0; }
 .tel { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; font-weight: 600; font-size: 15px; white-space: nowrap; text-decoration: none; }
 .tel span { box-shadow: 0 2px 0 currentColor; }
 
+@media (max-width: 1023px) { .foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; column-gap: 32px; } }
 @media (max-width: 767px) {
   .site nav { display: none; }
   .site { padding: 10px var(--edge); }

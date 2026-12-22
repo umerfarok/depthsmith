@@ -46,7 +46,7 @@ ol, ul { list-style: none; }
 
 /* ---------- the header ---------- */
 .site { position: fixed; z-index: 20; inset: 0 0 auto; display: flex; align-items: center; gap: 30px; padding: 13px var(--edge); min-height: 72px; transition: background var(--state), box-shadow var(--state); }
-.site.solid { background: var(--paper); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 16%, transparent); }
+.site.over { background: var(--paper); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 16%, transparent); }
 .brand { display: inline-flex; align-items: center; gap: 5px; font: 500 31px/1 var(--display); letter-spacing: -.035em; text-decoration: none; min-height: 46px; }
 .brand svg { width: 22px; height: 22px; } .brand span { margin-left: 8px; }
 .site nav { display: flex; gap: 2px; margin-right: auto; margin-left: 10px; }

@@ -12,8 +12,12 @@ const engine = createEngine();
 const pounds = (n) => `£${n.toLocaleString('en-GB')}`;
 const press = (buttons, on) => buttons.forEach((b) => b.setAttribute('aria-pressed', String(on(b))));
 
-// ---------- the header, once the opening has gone ----------
-engine.onFrame(() => $('#site').classList.toggle('solid', scrollY > innerHeight * 0.62));
+// ---------- the header: a ground of its own once words pass under it, its button once the opening's has gone ----------
+const site = $('#site'), opening = $('#hero-words');
+engine.onFrame(() => {
+  site.classList.toggle('over', opening.getBoundingClientRect().top < site.offsetHeight);
+  site.classList.toggle('solid', scrollY > innerHeight * 0.62);
+});
 
 // ---------- what you say at the table, sound by sound ----------
 // Which of the chart's soft sounds a spelling makes. The longest spelling is tried first.
