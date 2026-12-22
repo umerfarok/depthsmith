@@ -1,12 +1,13 @@
 // depthsmith image sequence: frames rendered offline, drawn to a canvas by scroll progress. The way the best
 // hardware pages turn a photoreal product, where a live scene cannot reach its glass, metal or food
-// (references/three.md, "A physical product").
-// - Frames load first and last, then by halves (the middle, the quarters, ...), so a fast scroll early shows a
+// (references/three.md, "A film"). scripts/model.mjs --film makes them.
+// - Frame 0 loads at once, the rest when the film comes within two screens of the visitor: a film at the foot of the page costs
+//   nothing to somebody who never gets there. They load first and last, then by halves (the middle, the quarters, ...), so a fast scroll early shows a
 //   coarse turn rather than a frozen one, and the page draws the nearest frame that has arrived.
 // - Frame 0 is the poster: draw it in the HTML too (an <img> under the canvas) so it is the largest paint.
 // - Under reduced motion or Save-Data, show the rest frame as an image and do not create the sequence.
 // - The browser keeps the decoded frames and may drop them under memory pressure, so size the frames for the
-//   slot: about 1600px wide on a desktop, 800px on a phone, WebP or AVIF, 60 to 120 frames.
+//   slot: about 1600px wide on a desktop, 800px on a phone, WebP or AVIF, 40 to 90 frames.
 
 // createSequence(container, { count, src, fit, maxDpr, parallel })
 //   count: how many frames; src(i): the URL of frame i (pick the phone set by width inside it).
@@ -93,10 +94,21 @@ export function createSequence(container, { count, src, fit = 'cover', maxDpr = 
       frames[i] = img;
       loaded++;
       paint();
-      if (i === 0) first();
     }
   };
-  for (let k = 0; k < parallel; k++) worker();
+  fetchFrame(order[next++]).then((img) => {
+    if (disposed) return;
+    frames[0] = img;
+    loaded++;
+    paint();
+    first();
+  });
+  const near = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    near.disconnect();
+    for (let k = 0; k < parallel; k++) worker();
+  }, { rootMargin: '200% 0px' });
+  near.observe(container);
 
   return {
     canvas,
@@ -109,6 +121,7 @@ export function createSequence(container, { count, src, fit = 'cover', maxDpr = 
     dispose() {
       disposed = true;
       ro.disconnect();
+      near.disconnect();
       canvas.remove();
     },
   };

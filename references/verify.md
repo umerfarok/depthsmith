@@ -100,7 +100,7 @@ alone for ten seconds, and prints what misses the budget:
 | --- | --- | --- | --- |
 | Largest paint | 2.5 s | 2.0 s | The words or the poster wait for a font or a script: neither may (`seo.md`) |
 | Main thread blocked while loading | 300 ms | 150 ms | Build the scene in steps (`three.md`, Budget). On three.js 0.181 or newer the light alone takes much of it |
-| Scene on the page | 6 s | 3 s | Preload the modules and the display face, build the first chapter first (`three.md`, Budget) |
+| Scene on the page | 6 s | 3 s | Preload the modules and the display face, build the first chapter first (`three.md`, Budget). On a phone, film what is only watched (`phones-a11y.md`) |
 | Bytes to load | 1.5 MB | 3 MB | Size images for their slot, compress models and textures, load late sections late |
 | One frame in 20, one in 100 | 20 ms, 34 ms | 18 ms, 20 ms | Fewer draw calls, a smaller canvas, no layout reads in the loop (`motion.md`, Budget) |
 | Worst frame of the first scroll | 150 ms | 80 ms | Something is compiled or uploaded on arrival: `stage.warm()`. Where the scene is warm, the browser paints a full-screen gradient, blur or fade for the first time: use fewer |

@@ -7,10 +7,15 @@ Most visitors arrive on a phone. They get the same story, readable and fast.
 **The idea survives.** Name the one thing that carries it (the scale at the edge, the line between two houses, the letters on the
 sign), and give it room at 375 first: large enough to read, with its numbers. The width it takes comes off the scenery, never off it.
 
-**The scene.** A phone gets the live scene, simplified (fewer props, a pixel ratio of 1.5, no
-transmission), when it holds p95 frames under 20 ms on the phone profile of `perf.mjs`. Otherwise it gets stills rendered from
-the same scenes (`three.md`, "Stills"). Either way, the scene sits where the stage was, sized for it, with no
-empty gap: gaps where 3D used to be are the most common phone failure.
+**The scene.** On a slow phone, three.js, a model and their shaders take six seconds or more to show, and a picture takes one. So
+ask of each scene what the visitor does with it on a phone:
+
+- **Watches it:** a film framed for the upright screen (`three.md`, "A film": `--height 1.9`), 40 frames at 780px, or stills. Where no
+  scene on the page needs more, a phone loads no three.js at all, and shows the best picture of the page first.
+- **Handles it:** the live scene, simplified (fewer props, a pixel ratio of 1.5, no transmission), when it holds p95 frames under
+  20 ms on the phone profile of `perf.mjs`. Load it when its section comes near, behind the film's last frame or a still.
+
+Either way it sits where the stage was, sized for it, with no empty gap: gaps where 3D used to be are the most common phone failure.
 
 **The object never rests on the words.** Do one of these:
 
