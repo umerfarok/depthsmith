@@ -43,10 +43,16 @@ runs the test, lays knives on the price, and cuts out the booking slip.
 
 ![Burr sample: a pink newspaper page cut open by a knife, a doorstep at night, a sharpening bench and the paper test](docs/burr.jpg)
 
-What they cost, on a first visit with nothing cached: the words show first and never wait for the scene. The scene follows
+With Blender on the machine, the thing you sell is built to its real measurements in real matter, then stands live on the page or is
+filmed for the scroll. Each of these is one script of under sixty lines: [a bottle of walnut oil](examples/glass/bottle.py),
+[a coffee pot](examples/model/pot.py) that opens, and [a room](examples/light/loft.py) that goes from noon to night.
+
+![A square glass bottle of walnut oil with a cork and a printed label, an aluminium stovetop coffee pot, and a room with sunlight across its wall](docs/matter.jpg)
+
+What the three pages cost, on a first visit with nothing cached: the words show first and never wait for the scene. The scene follows
 once its 28 to 44 shaders are compiled: in the last measurements of two of them that took 1.6 to 3.3 seconds on a desktop, where
 the skill's own budget is three. It takes longer on a computer whose graphics chip is busy, and on a slow phone. After that they
-scroll at 60 frames a second. Their heaviest frames draw 96,000 to 113,000 triangles.
+scroll at 60 frames a second, unless the computer is busy with something else. Their heaviest frames draw 96,000 to 113,000 triangles.
 
 To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
 `http://127.0.0.1:4477/examples/hark/sample.html`.
@@ -80,8 +86,8 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    real product shown working in every section, built from a kit of its own components and checked side by
    side against its real screens, rather than described in cards. Its first screen is held to the bar in a
    blind test before the rest is built. It verifies the page on a desktop and two phones, checks that nothing
-   was lost, and has an independent reviewer score every screen beside the bar, aiming at 9: the weakest are made again, five rounds at most. You see it on a
-   review sheet, live at desktop and phone width, beside your current page, with the other two directions a
+   was lost, and has an independent reviewer score every screen beside the bar, aiming at 9: the weakest are
+   made again, five rounds at most. You see it on a review sheet, live at desktop and phone width, beside your current page, with the other two directions a
    click away.
 5. **Port.** It moves the example into your stack (React, Next.js, Vue, Svelte, Astro or plain HTML)
    without changing what it says or how it looks, and checks that nothing keeps running once a visitor has moved on to another page.
