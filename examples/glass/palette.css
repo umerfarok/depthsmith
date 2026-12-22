@@ -1,1 +1,2 @@
-:root { --paper: #e6e9dc; --ground: #e6e9dc; --ink: #21301f; --light: #fbfaf3; --object: #6f7d3a; --action: #21301f; --muted: #55604f; }
+/* What the bottle stands on, and the ink of its label. */
+:root { --paper: #e6e9dc; --ink: #21301f; }

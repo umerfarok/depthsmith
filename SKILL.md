@@ -25,7 +25,8 @@ Agent-built 3D landing pages fail in seven ways. Every step below exists to stop
 
 ## Conventions
 
-- `<skill>` is this folder. The run's files go in `.depthsmith/` at the project root. Create it first, and keep it out of
+- `<skill>` is this folder. Quote it in every command (`node "<skill>/scripts/serve.mjs"`): a home folder may have a space in its
+  name. The run's files go in `.depthsmith/` at the project root. Create it first, and keep it out of
   the repository unless the user wants it there.
 - `trade.md` alone is the guide; what you collect for this product is `.depthsmith/trade.md`. Any other working file named
   alone (`content.md`, `brief.md`, `state.md`) is the one in `.depthsmith/`.
