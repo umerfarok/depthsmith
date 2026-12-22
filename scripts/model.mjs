@@ -10,12 +10,18 @@
 //                role('object')                      a colour of palette.css, ready for a shader
 //                material('enamel', role('object'), roughness=0.3, coat=1, metallic=0)
 //                finish(obj, enamel, bevel=0.002, smooth=2)   rounds the edges, smooths, and gives the material
-//              A place (a room, a street) brings its own light: a function light(hour) in the script, made with
+//                wood(), brushed(), cast(), stone(), cloth(), bricks(), worn()   real matter: scripts/matter.py says what each takes
+//              A place (a room, a street) and a film bring their own light: a function light(hour) in the script, made with
 //                sky(role('paper'), 0.8)             what comes from everywhere, and how much
 //                lamp('sun', at, to, power=5, color=linear('#ffe6bd'), size=0.6)   or 'spot', 'area', 'point'; a sun's size is in degrees
+//              A film has a camera of its own: a function shot(p) in the script, p from 0 to 1, which moves what moves and calls
+//                camera(at, to, lens=60, focus=(0, 0, 0.1), sharp=0.04)            sharp: how deep the sharp part is, in metres
 //   --look     four quick pictures (front, turned, side, above), to look at after every change
+//   --close    lid,valve: each of these parts alone, filling the picture, from two sides. What gives a model away shows here
 //   --glb      the model for the live scene (blocks/model.js), modifiers applied. --draco compresses it, which pays from about half a
 //              megabyte: the decoder is 60 KB of its own
+//   --skin     1024: the surfaces of the matter library, written into three pictures in the model, so that they are there live too.
+//              What opens on the page is taken open: a function apart() in the script moves such parts out of each other's way
 //   --bake     2048: the light of a place, written into one picture that wide beside the model, and a half of it for phones. The page
 //              draws soft, true shadows from it with no lamp at all (blocks/model.js, light). --hours noon,night calls light() with each
 //              and writes one a piece. --samples 256
@@ -23,6 +29,9 @@
 //              the poster. --widths 1600,800 (one folder each), --view 25,12 (degrees round and up), --samples 96, --height 1 (of
 //              the width), --lens 32 (the stage's own field of view), --on paper (the role it stands on, for the colour of its
 //              shadow: --ground without it)
+//   --film     60: that many frames of shot(p), as the scroll will play them (blocks/sequence.js). --at 0,0.5,1 makes only those, to look at.
+//              --height 0.5625 of the width; more than 1 is for a phone, and shot(p, tall) hears of it. --widths, --samples 128,
+//              --quality 82, --clear for no ground
 //   --still    frame 0 alone, for a poster, a phone still or the social picture
 //   --without  parts to leave out of the pictures, by name (cover,screws), to see or show what is behind them. The model keeps them
 //
@@ -52,6 +61,9 @@ if (!blender) { console.error('No Blender found. Set BLENDER_PATH, or build the 
 if (source === null) { console.log(blender); process.exit(0); }
 
 const run = spawn(blender, ['--background', '--factory-startup', '--python-exit-code', '1', '--python', join(dirname(fileURLToPath(import.meta.url)), 'model.py'), '--', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+// Stopped halfway, it takes its Blender along: one that renders on alone holds the graphics card for nobody.
+process.on('exit', () => { if (run.exitCode === null) run.kill(); });
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(130));
 // Blender talks a lot. What the script says starts with a mark; an error is shown whole.
 let said = '';
 for (const stream of [run.stdout, run.stderr]) stream.on('data', (chunk) => {

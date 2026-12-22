@@ -1,8 +1,10 @@
 # depthsmith model, the half that runs inside Blender. Start it with model.mjs, which explains the options.
-import math, os, re, sys
+import math, os, re, sys, zlib
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import matter
 
 args = sys.argv[sys.argv.index('--') + 1:]
 def flag(name, default=None): return args[args.index('--' + name) + 1] if '--' + name in args else default
@@ -45,12 +47,37 @@ def finish(obj, mat=None, bevel=0.0, smooth=0, segments=3, angle=35):
     if not smooth: obj.data.set_sharp_from_angle(angle=math.radians(angle))
     return obj
 
+# The tone curve of the stage and of these pictures (Khronos PBR Neutral), and what to put in for a colour to come out as it is.
+def neutral(c):
+    c = np.array(c, dtype=float)
+    low = c.min()
+    c = c - (low - 6.25 * low * low if low < 0.08 else 0.04)
+    peak = c.max()
+    if peak < 0.76: return c
+    top = 1 - 0.0576 / (peak - 0.52)
+    fade = 1 - 1 / (0.15 * (peak - top) + 1)
+    return c * top / peak * (1 - fade) + top * fade
+def untoned(color):
+    want = np.minimum(np.array(color[:3], dtype=float), 0.97)
+    put = want.copy()
+    for _ in range(200): put += want - neutral(put)
+    return (*put, 1.0)
+
 # A place brings light of its own: light(hour) in the script sets it with these two.
-def sky(color, strength=1.0):
+# seen: what the camera sees where nothing stands, whatever the sky gives in light: role('paper'), and a film melts into the page.
+def sky(color, strength=1.0, seen=None):
     world = bpy.data.worlds.new('sky')
     if not world.node_tree: world.use_nodes = True
     back = next(n for n in world.node_tree.nodes if n.type == 'BACKGROUND')
     back.inputs['Color'].default_value, back.inputs['Strength'].default_value = color, strength
+    if seen:
+        tree, end = world.node_tree, next(n for n in world.node_tree.nodes if n.type == 'OUTPUT_WORLD').inputs['Surface']
+        page, both, ray = (tree.nodes.new(k) for k in ('ShaderNodeBackground', 'ShaderNodeMixShader', 'ShaderNodeLightPath'))
+        page.inputs['Color'].default_value = untoned(seen)
+        tree.links.new(ray.outputs['Is Camera Ray'], both.inputs[0])
+        tree.links.new(back.outputs[0], both.inputs[1])
+        tree.links.new(page.outputs[0], both.inputs[2])
+        tree.links.new(both.outputs[0], end)
     bpy.context.scene.world = world
 def lamp(kind, at, to=(0, 0, 0), power=10.0, color=(1, 1, 1, 1), size=0.1):
     o = bpy.data.objects.new('lamp', bpy.data.lights.new('lamp', kind.upper()))
@@ -62,16 +89,28 @@ def lamp(kind, at, to=(0, 0, 0), power=10.0, color=(1, 1, 1, 1), size=0.1):
     bpy.context.scene.collection.objects.link(o)
     return o
 
-light = None
+# The camera of a shot, for shot(p) in the script: where it stands, what it looks at, what is sharp (focus) and how deep the sharp
+# part is, in metres (sharp): a finger's width for a close-up, nothing said for all of it.
+def camera(at, to, lens=50, focus=None, sharp=None, roll=0.0):
+    cam = scene.camera
+    cam.location = at
+    cam.rotation_euler = ((Vector(to) - Vector(at)).to_track_quat('-Z', 'Y') @ Matrix.Rotation(math.radians(roll), 3, 'Z').to_quaternion()).to_euler()
+    cam.data.sensor_fit, cam.data.lens = 'AUTO', lens
+    cam.data.dof.use_dof = sharp is not None
+    if sharp is not None:
+        away = (Vector(focus or to) - Vector(at)).length
+        cam.data.dof.focus_distance, cam.data.dof.aperture_fstop = away, max(0.1, sharp * (lens / 1000) ** 2 / (2 * 0.00003 * away ** 2))
+
+light = shot = apart = None
 if source.endswith('.blend'): bpy.ops.wm.open_mainfile(filepath=source)
 else:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if source.endswith(('.glb', '.gltf')): bpy.ops.import_scene.gltf(filepath=source)
     elif source.endswith('.py'):
         code = compile(open(source, encoding='utf-8').read(), source, 'exec')
-        build = {'bpy': bpy, 'math': math, 'Vector': Vector, 'role': role, 'linear': linear, 'material': material, 'finish': finish, 'sky': sky, 'lamp': lamp, '__file__': source, '__name__': 'build'}
+        build = {'bpy': bpy, 'math': math, 'Vector': Vector, 'role': role, 'linear': linear, 'material': material, 'finish': finish, 'sky': sky, 'lamp': lamp, 'camera': camera, **matter.ALL, '__file__': source, '__name__': 'build'}
         exec(code, build)
-        light = build.get('light')
+        light, shot, apart = build.get('light'), build.get('shot'), build.get('apart')
     else: fail('model.mjs takes a .py that builds the object, a .blend or a .glb')
 scene = bpy.context.scene
 bpy.context.view_layer.update()
@@ -97,16 +136,21 @@ say(f'triangles {total}: ' + ', '.join(f'{o.name} {n}' for n, o in sorted(counts
 bare = [o.name for _, o in counts if not any(s.material for s in o.material_slots)]
 if bare: say(f'no material on {", ".join(bare[:8])}')
 
-baked, pictures = flag('bake'), bool({'--look', '--turn', '--still'} & set(args))
+baked, skin, film = flag('bake'), flag('skin'), flag('film')
+pictures = bool({'--look', '--turn', '--still', '--close', '--film'} & set(args))
+if film and not shot: fail('--film: the script has no shot(p) to call')
+if skin and not flag('glb'): fail('--skin writes the surfaces into the model: name it with --glb')
 hours = flag('hours', '').split(',') if flag('hours') else ['']
 if flag('hours') and not light: fail('--hours: the script has no light(hour) to call')
 if baked and not flag('glb'): fail('--bake writes the light beside the model: name it with --glb')
 
-if baked or pictures:
+if baked or skin or pictures:
     scene.render.engine = 'CYCLES'
     cycles = scene.cycles
     prefs = bpy.context.preferences.addons['cycles'].preferences
-    for kind in ('OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI'):
+    # worn() feels for edges and corners with rays of its own, which some drivers cannot build for OptiX.
+    feels = any(n.type in ('BEVEL', 'AMBIENT_OCCLUSION') for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes)
+    for kind in ('CUDA', 'HIP', 'METAL', 'ONEAPI') if feels else ('OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI'):
         try: prefs.compute_device_type = kind
         except TypeError: continue
         prefs.get_devices()
@@ -119,6 +163,10 @@ if baked or pictures:
 # The light: what light(hour) sets, or the studio of blocks/studio.js, sized to the object. three.js has y up: (x, y, z) there is
 # (x, -z, y) here. The file's own lamps stay dark.
 reach = max(size) / 2
+stand = bpy.data.objects.new('camera', bpy.data.cameras.new('camera'))
+scene.collection.objects.link(stand)
+scene.camera = stand
+stand.data.clip_start = reach / 500
 def relight(hour):
     for o in [o for o in scene.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o)
     if light: light(hour); return
@@ -136,7 +184,8 @@ def relight(hour):
 # colours by it (blocks/model.js, light), so shadows are soft and true and cost nothing to draw.
 BRIGHTEST = 2.0  # this much light is white in the picture; model.js has the same number
 def principled(m): return next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
-def bake(px):
+def used(): return list(dict.fromkeys(s.material for o in things for s in o.material_slots if s.material))
+def unwrap():
     # Every part gets a mesh of its own, as it is seen: rounded edges are real, and two copies of a chair stand in different light.
     bpy.ops.object.select_all(action='DESELECT')
     for o in things: o.select_set(True)
@@ -146,16 +195,121 @@ def bake(px):
     for o in things: o.data.uv_layers.active = o.data.uv_layers.new(name='light')
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(72), island_margin=0.002)
     bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.average_islands_scale()
     bpy.ops.uv.pack_islands(rotate=True, margin_method='SCALED', margin=0.003)
     bpy.ops.object.mode_set(mode='OBJECT')
-    used, shiny = {s.material for o in things for s in o.material_slots if s.material}, False
-    raw = bpy.data.images.new('raw', px, px, float_buffer=True)
-    raw.colorspace_settings.name = 'Non-Color'
+# Baked as one: Blender starts again for every object, and a room has a hundred. Each part remembers its own space and its own lot,
+# which the patterns of matter.py ask an object for, so no two boards become the same board on the way.
+def remember():
+    for o in things:
+        lot, own = o.data.attributes.new('lot', 'FLOAT', 'POINT'), o.data.attributes.new('own', 'FLOAT_VECTOR', 'POINT')
+        lot.data.foreach_set('value', [zlib.crc32(o.name.encode()) / 2 ** 32] * len(o.data.vertices))
+        own.data.foreach_set('vector', [c for v in o.data.vertices for c in v.co])
+    for m in used():
+        tree = m.node_tree
+        for n in list(tree.nodes):
+            kind = {'TEX_COORD': (3, 'own', 1), 'OBJECT_INFO': (5, 'lot', 2)}.get(n.type)
+            if not kind or not n.outputs[kind[0]].links: continue
+            kept = tree.nodes.new('ShaderNodeAttribute')
+            kept.attribute_name = kind[1]
+            for link in list(n.outputs[kind[0]].links): tree.links.new(kept.outputs[kind[2]], link.to_socket)
+def joined():
+    for o in things: o.hide_render = False
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in things: o.select_set(True)
+    bpy.context.view_layer.objects.active = things[0]
+    bpy.ops.object.duplicate()
+    bpy.ops.object.join()
+    for o in things: o.hide_render = True
+    return bpy.context.view_layer.objects.active
+def canvas(name, px, colour=False, deep=True):
+    image = bpy.data.images.new(name, px, px, float_buffer=deep)
+    image.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'
+    return image
+def onto(image):
+    made = []
+    for m in used():
+        node = m.node_tree.nodes.new('ShaderNodeTexImage')
+        node.image, m.node_tree.nodes.active = image, node
+        made.append((m, node))
+    return lambda: [m.node_tree.nodes.remove(node) for m, node in made]
+def grid(image, px):
+    got = np.empty(px * px * 4, dtype=np.float32)
+    image.pixels.foreach_get(got)
+    return got.reshape(px, px, 4)
+
+# Skins: the patterns of matter.py live in Blender only. Here they are written into three textures that all parts share: the colour,
+# then crevices, roughness and metal in one, then the relief. The model carries them, and any light falls on them as on the original.
+def dress(px):
+    margin, names = max(4, px // 256), used()
+    def baked_as(kind, image, **how):
+        clear = onto(image)
+        bpy.ops.object.bake(type=kind, margin=margin, use_clear=True, **how)
+        clear()
+    def value_of(socket, image):
+        # Shown as light, a socket can be photographed. The pattern is the same whatever the lamps do.
+        put_back = []
+        for m in names:
+            tree, shader = m.node_tree, principled(m)
+            end = next(n for n in tree.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output).inputs['Surface']
+            glow = tree.nodes.new('ShaderNodeEmission')
+            source_ = shader.inputs[socket]
+            if source_.links: tree.links.new(source_.links[0].from_socket, glow.inputs['Color'])
+            else:
+                v = source_.default_value
+                glow.inputs['Color'].default_value = tuple(v) if hasattr(v, '__len__') else (v, v, v, 1)
+            put_back.append((tree, end, end.links[0].from_socket, glow))
+            tree.links.new(glow.outputs[0], end)
+        baked_as('EMIT', image)
+        for tree, end, was, glow in put_back: tree.links.new(was, end); tree.nodes.remove(glow)
+    cycles.samples = 16
+    colour, rough, metal, relief, hollow = (canvas(n, px) for n in ('colour', 'rough', 'metal', 'relief', 'hollow'))
+    value_of('Base Color', colour); value_of('Roughness', rough); value_of('Metallic', metal)
+    baked_as('NORMAL', relief)
+    cycles.samples = 64
+    baked_as('AO', hollow)
+    # Measured in light, kept in eight bits: the colour as a screen has it, the rest as it is.
+    def kept(name, data, seen=False):
+        image = canvas(name, px, colour=seen, deep=False)
+        v = np.clip(data, 0, 1)
+        whole = np.ones((px, px, 4), dtype=np.float32)
+        whole[..., :3] = np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055) if seen else v
+        image.pixels.foreach_set(whole.ravel())
+        image.pack()
+        return image
+    colour, relief, pack = kept('skin', grid(colour, px)[..., :3], seen=True), kept('relief', grid(relief, px)[..., :3]), \
+        kept('pack', np.stack([grid(i, px)[..., 0] for i in (hollow, rough, metal)], axis=2))
+    # The parts keep one set of coordinates, the one these pictures are laid out on.
+    for o in things:
+        for layer in [l for l in o.data.uv_layers if l.name != 'light']: o.data.uv_layers.remove(o.data.uv_layers[layer.name])
+    gltf = bpy.data.node_groups.new('glTF Material Output', 'ShaderNodeTree')
+    gltf.interface.new_socket('Occlusion', in_out='INPUT', socket_type='NodeSocketFloat')
+    for m in names:
+        tree = m.node_tree
+        for n in [n for n in tree.nodes if n.type not in ('BSDF_PRINCIPLED', 'OUTPUT_MATERIAL')]: tree.nodes.remove(n)
+        shader = principled(m)
+        def picture(image):
+            n = tree.nodes.new('ShaderNodeTexImage'); n.image = image
+            return n.outputs[0]
+        parts = tree.nodes.new('ShaderNodeSeparateColor')
+        tree.links.new(picture(pack), parts.inputs[0])
+        tree.links.new(picture(colour), shader.inputs['Base Color'])
+        tree.links.new(parts.outputs[1], shader.inputs['Roughness'])
+        tree.links.new(parts.outputs[2], shader.inputs['Metallic'])
+        bent = tree.nodes.new('ShaderNodeNormalMap')
+        tree.links.new(picture(relief), bent.inputs['Color'])
+        tree.links.new(bent.outputs[0], shader.inputs['Normal'])
+        group = tree.nodes.new('ShaderNodeGroup'); group.node_tree = gltf
+        tree.links.new(parts.outputs[0], group.inputs['Occlusion'])
+    say(f'skin      three pictures, {px}px, on {len(names)} materials')
+
+def bake(px):
+    shiny = False
+    raw = canvas('raw', px)
     kept = []
-    for m in used:
+    for m in used():
         node = m.node_tree.nodes.new('ShaderNodeTexImage')
         node.image, m.node_tree.nodes.active = raw, node
         shader = principled(m)
@@ -166,11 +320,6 @@ def bake(px):
                 kept.append((shader.inputs[key], shader.inputs[key].default_value))
                 shader.inputs[key].default_value = 0
         kept.append((m.node_tree.nodes, node))
-    # Baked as one: Blender starts again for every object, and a room has a hundred.
-    bpy.ops.object.duplicate()
-    bpy.ops.object.join()
-    whole = bpy.context.view_layer.objects.active
-    for o in things: o.hide_render = True
     cycles.samples = int(flag('samples', 256))
     stem = os.path.splitext(os.path.abspath(flag('glb')))[0]
     for hour in hours:
@@ -197,14 +346,30 @@ def bake(px):
             sizes.append(f'{os.path.getsize(path) / 1024:.0f} KB at {wide}px')
         say(f'light     {hour or "one"}: {", ".join(sizes)}: {stem}-light{"-" + hour if hour else ""}.webp')
         if over > 0.02: say(f'          {over:.0%} of it is brighter than the picture can hold: turn the lamps down')
-    bpy.data.objects.remove(whole)
-    for o in things: o.hide_render = False
     for place, value in kept:
         if hasattr(place, 'remove'): place.remove(value)
         else: place.default_value = value
     return shiny
 
-shiny = bake(int(baked)) if baked else True
+shiny = True
+if baked or skin:
+    unwrap()
+    remember()
+    if baked:
+        whole = joined()
+        shiny = bake(int(baked))
+        bpy.data.objects.remove(whole)
+    if skin:
+        # A lid that is shut has a dark side, and would keep it when it opens: apart() moves such things out of each other's way.
+        stood = [(o, o.matrix_basis.copy()) for o in scene.objects]
+        if apart: apart(); bpy.context.view_layer.update()
+        whole = joined()
+        for o, place in stood: o.matrix_basis = place
+        dress(int(skin))
+        bpy.data.objects.remove(whole)
+    for o in things:
+        o.hide_render = False
+        for name in ('lot', 'own'): o.data.attributes.remove(o.data.attributes[name])
 if flag('glb'):
     target = os.path.abspath(flag('glb'))
     os.makedirs(os.path.dirname(target), exist_ok=True)
@@ -212,13 +377,40 @@ if flag('glb'):
     for o in things:
         while o: o.select_set(True); o = o.parent  # with the groups it hangs in: a lid made of three pieces moves as one part
     # Which way a face looks matters only to live light: a place whose light is baked goes without.
-    bpy.ops.export_scene.gltf(filepath=target, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_normals=shiny, export_draco_mesh_compression_enable='--draco' in args)
+    bpy.ops.export_scene.gltf(filepath=target, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_normals=shiny, export_tangents=False, export_image_format='WEBP' if skin else 'AUTO', export_image_quality=84, export_draco_mesh_compression_enable='--draco' in args)
 
 if not pictures: raise SystemExit(0)
 for name in filter(None, flag('without', '').split(',')):
     part = next((o for o in things if o.name == name), None)
     if not part: fail(f'--without: no part "{name}". One of {", ".join(sorted(o.name for o in things))}')
     for o in (part, *part.children_recursive): o.hide_render = True
+
+cycles.use_denoising = True
+scene.render.use_persistent_data = True
+scene.view_settings.view_transform = 'Khronos PBR Neutral'
+scene.render.image_settings.file_format = 'WEBP'
+scene.render.image_settings.quality = int(flag('quality', 82))
+
+# A film: the script's own camera, moved by the scroll. shot(p) sets it for every p from 0 to 1, and moves what moves.
+if film:
+    relight(hours[0])
+    shape = float(flag('height', 0.5625))
+    tall = shape > 1
+    count, asked = int(film), flag('at')
+    scene.render.image_settings.color_mode = 'RGBA' if '--clear' in args else 'RGB'
+    scene.render.film_transparent = '--clear' in args
+    cycles.samples = int(flag('samples', 128))
+    for width in map(int, flag('widths', '780' if tall else '1600').split(',')):
+        scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = width, round(width * shape), 100
+        folder, bytes, shown = os.path.join(out, ('try' if asked else f'film{"-tall" if tall else ""}-w{width}')), 0, []
+        for i, p in enumerate(map(float, asked.split(','))) if asked else ((i, i / max(1, count - 1)) for i in range(count)):
+            shot(p, tall) if shot.__code__.co_argcount > 1 else shot(p)
+            path = os.path.join(folder, (f'{"tall-" if tall else ""}{p:.2f}' if asked else f'{i:03}') + '.webp')
+            scene.render.filepath = path
+            bpy.ops.render.render(write_still=True)
+            shown.append(os.path.getsize(path))
+        say(f'film      {len(shown)} frames at {width}px, {sum(shown) / 1024 / len(shown):.0f} KB each, {sum(shown) / 1048576:.1f} MB: {folder}')
+    if not {'--look', '--turn', '--still', '--close'} & set(args): raise SystemExit(0)
 
 turn = bpy.data.objects.new('turn', None)
 turn.location = (middle.x, middle.y, 0)
@@ -233,17 +425,10 @@ bpy.ops.mesh.primitive_plane_add(size=reach * 40, location=(middle.x, middle.y, 
 floor = bpy.context.object
 floor.is_shadow_catcher = True
 
-cycles.use_denoising = True
 scene.render.film_transparent = True
-scene.render.use_persistent_data = True
-scene.view_settings.view_transform = 'Khronos PBR Neutral'
-scene.render.image_settings.file_format = 'WEBP'
 scene.render.image_settings.color_mode = 'RGBA'
-scene.render.image_settings.quality = 82
 
-camera = bpy.data.objects.new('camera', bpy.data.cameras.new('camera'))
-scene.collection.objects.link(camera)
-scene.camera = camera
+camera = stand
 aspect = float(flag('height', 1))  # of the width
 camera.data.sensor_fit = 'VERTICAL'
 camera.data.angle = math.radians(float(flag('lens', 32)))
@@ -304,7 +489,7 @@ def shoot(path, width, samples):
     px[..., :3] = (px[..., :3] * both[..., None] + dark * shadow[..., None]) / np.maximum(alpha, 1e-3)[..., None]
     px[..., 3] = alpha
     picture.pixels.foreach_set(np.clip(px, 0, 1).ravel())
-    picture.save(filepath=path, quality=82)
+    picture.save(filepath=path, quality=int(flag('quality', 82)))
     bpy.data.images.remove(picture)
     bpy.data.images.remove(mask)
     os.remove(alone)
@@ -314,6 +499,22 @@ if '--look' in args:
         look(across, up)
         shoot(os.path.join(out, 'look', name + '.webp'), 640, 24)
     say(f'pictures  {os.path.join(out, "look")}')
+
+# One part alone fills the picture, as near as the page will ever go: what gives it away shows here and nowhere else.
+if flag('close'):
+    for name in flag('close').split(','):
+        part = next((o for o in things if o.name == name), None)
+        if not part: fail(f'--close: no part "{name}". One of {", ".join(sorted(o.name for o in things))}')
+        turn.rotation_euler.z = 0
+        bpy.context.view_layer.update()
+        box = [part.matrix_world @ Vector(c) for c in part.bound_box]
+        heart, wide = sum(box, Vector()) / 8, max((a - b).length for a in box for b in box) / 2
+        for side, across, up in (('a', 28, 14), ('b', -50, 34)):
+            e, w = math.radians(up), math.radians(across)
+            back = Vector((-math.sin(w) * math.cos(e), -math.cos(w) * math.cos(e), math.sin(e)))
+            camera.location, camera.rotation_euler = heart + back * wide / math.tan(camera.data.angle / 2) * 0.95, back.to_track_quat('Z', 'Y').to_euler()
+            shoot(os.path.join(out, 'close', f'{name}-{side}.webp'), 1100, 64)
+    say(f'close     {os.path.join(out, "close")}')
 
 if '--turn' in args or '--still' in args:
     across, up = map(float, flag('view', '25,12').split(','))
