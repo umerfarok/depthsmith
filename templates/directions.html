@@ -59,6 +59,8 @@
   .reply span { white-space: nowrap; }
   .reply output { flex: 1; min-width: 0; font-size: 17px; line-height: 1.2; font-weight: 600; text-wrap: balance; }
   .reply button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #fff; color: #16161a; font: inherit; font-weight: 600; cursor: pointer; }
+  /* On a phone the colours are one row that slides, cut at the edge so it shows that it does. */
+  @media (max-width: 700px) { .palettes { flex-wrap: nowrap; overflow-x: auto; min-width: 0; margin: 0 -16px 16px; padding: 4px 16px; scrollbar-width: none; } .palettes label { flex: none; } }
   @media (max-width: 700px) { .views { grid-template-columns: 1fr; } .frame.phone { max-width: 260px; } .title .pick { margin-left: 0; width: 100%; justify-content: center; } }
 </style>
 </head>
@@ -170,6 +172,7 @@ fetch(DIRECTIONS.palettes).then((r) => { if (!r.ok) throw new Error(`${DIRECTION
     const chips = ['paper', 'ground', 'action', 'object'].map((r) => { const i = el('i'); i.style.background = p.roles[r]; return i; });
     label.append(radio, ...chips, `${p.id}. ${p.name}`);
     $('palettes').append(label);
+    if (radio.checked) $('palettes').scrollLeft = label.offsetLeft - 16;
   }
 });
 
