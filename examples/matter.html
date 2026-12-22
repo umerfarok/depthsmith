@@ -8,7 +8,8 @@
 <meta name="description" content="One small box, live with its surfaces in textures and filmed with a lens: the scroll opens both.">
 <!-- A test bench for scripts/matter.py, model.mjs --skin and --film, not a design. Serve the repo root: node scripts/serve.mjs .
      node scripts/model.mjs examples/matter/box.py --palette examples/matter/palette.css --glb examples/matter/box.glb --skin 1024
-     node scripts/model.mjs examples/matter/box.py --palette examples/matter/palette.css --film 36 --height 1 --widths 800, then again with --sharp 0,1 -->
+     node scripts/model.mjs examples/matter/box.py --palette examples/matter/palette.css --film 36 --height 1 --widths 800, then again with --sharp 0,1
+     node scripts/model.mjs examples/glass/bottle.py --palette examples/glass/palette.css --film 40 --at 0 --samples 256 --stands -->
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
@@ -24,6 +25,7 @@
   figure { position: relative; min-height: 0; min-width: 0; }
   figure > div { width: 100%; height: 100%; }
   figcaption { position: absolute; left: 24px; top: 20px; font-weight: 700; }
+  .glass img { display: block; width: 100%; height: 100vh; object-fit: cover; }
   @media (max-aspect-ratio: 1/1) { .pin { grid-template: 1fr 1fr / none; } }
 </style>
 </head>
@@ -32,6 +34,7 @@
   <figure><div id="stage"></div><figcaption>Live: --skin</figcaption></figure>
   <figure><div id="film"></div><figcaption>Filmed: --film</figcaption></figure>
 </div></section>
+<figure class="glass"><img src="glass/bottle.webp" width="1600" height="900" loading="lazy" alt="A square bottle of walnut oil with a cork and a printed label, lit from behind"><figcaption>See-through: glass(), liquid(), printed()</figcaption></figure>
 <script type="module">
 import { createEngine, ease, range } from '../templates/blocks/engine.js';
 import { createStage } from '../templates/blocks/stage.js';

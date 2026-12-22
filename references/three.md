@@ -3,8 +3,8 @@
 Plain three.js covers everything here. The blocks in `templates/blocks/` implement these recipes, and the head of each explains
 its options; this file keeps what goes wrong. `craft.md` says what the scene must reach.
 
-For the studies, read The stage, Where the canvas lives, Where the object comes from (with Matter), The scene never covers a word, and
-Budget. Read any other section when the concept uses what its heading names.
+For the studies, read The stage, Where the canvas lives, Where the object comes from (with Matter), The scene never covers a
+word, and Budget. Read any other section when the concept uses what its heading names.
 
 ## The stage (`stage.js`)
 
@@ -168,8 +168,8 @@ to be what a photograph should show.
   The finish (`post.js`) lies over the picture and the objects alike.
 - **Give it depth.** Stand cut-outs from one picture on planes at two to four distances, each scaled so that from the opening
   camera they line up as they were taken. A mask is an SVG path drawn along the edge (as an `alphaMap`), or a cut-out the user
-  has. The camera then moves only as far as the cut can hide: look at every edge at both ends of the move. Where nothing can be cut
-  cleanly, whole pictures stand at different depths, as large as what each has to say.
+  has. The camera then moves only as far as the cut can hide: look at every edge at both ends of the move. Where nothing can be
+  cut cleanly, whole pictures stand at different depths, as large as what each has to say.
 - **What is built stands in its light.** Match the picture's lens (`fov`), the height of its horizon, the side its light comes
   from, how hard its shadows are, and its warmth. A `shadowGround()` on the photographed table is what puts an object there.
 - **Its size is its limit.** Never wider than its own pixels: a full screen needs 1600 or more, and a small picture is shown
@@ -180,9 +180,9 @@ to be what a photograph should show.
 
 Decide it for the hero object before the study, and for each other thing as it comes. One page often uses all three.
 
-**Watched or touched?** What the visitor turns, sets, opens or colours is live. Everything else may be filmed, and a film has what a
-live scene never will: light that goes round corners, metal that mirrors its room, a lens that leaves the rest soft. A page led by
-a made thing usually wants both: filmed where it comes close, live where it is handled, one model behind the two.
+**Watched or touched?** What the visitor turns, sets, opens or colours is live. Everything else may be filmed, and a film has
+what a live scene never will: light that goes round corners, metal that mirrors its room, a lens that leaves the rest soft. A
+page led by a made thing usually wants both: filmed where it comes close, live where it is handled, one model behind the two.
 
 | Way | For | Made with |
 | --- | --- | --- |
@@ -211,8 +211,8 @@ node <skill>/scripts/model.mjs .depthsmith/model/<object>.py --palette .depthsmi
    What opens or is looked into is hollow: `carved()` takes the inside out, and with it the mouth and the holes. Two parts that
    meet go a little into each other: two faces in exactly one place come out black.
 3. Run it with `--look` after every change and look at the four pictures. Fix the outline before any detail. `--without lid`
-   takes a part away, to see what it hides. Then `--close lid,valve`: each part in its place, filling the picture, from the side it is on.
-   That is where a page is judged, and where a model gives itself away.
+   takes a part away, to see what it hides. Then `--close lid,valve`: each part in its place, filling the picture, from the side
+   it is on. That is where a page is judged, and where a model gives itself away.
 4. Give every edge a bevel through `finish()`, a millimetre or two on a thing you can hold, and then the details of `craft.md`.
 5. Three to five materials from the matter library (below), named for what they are. Their colours are `role()`s of the palette
    where the page's colour belongs, and the real matter's elsewhere.
@@ -226,9 +226,10 @@ node <skill>/scripts/model.mjs .depthsmith/model/<object>.py --palette .depthsmi
 
 ### Matter
 
-One smooth colour is what makes a thing look computed, however well it is shaped. `scripts/matter.py` has what real things are made
-of, ready in any build script: `wood()`, `brushed()` (sheet and bar), `lathed()` (whatever is round), `cast()` (paint, enamel, a casting), `stone()`, `cloth()`, `bricks()`, and
-`worn()`, which rubs the edges of any of them and darkens the corners. Its head says what each takes.
+One smooth colour is what makes a thing look computed, however well it is shaped. `scripts/matter.py` has what real things are
+made of, ready in any build script: `wood()`, `brushed()` (sheet and bar), `lathed()` (whatever is round), `cast()` (paint,
+enamel, a casting), `stone()`, `cloth()`, `bricks()`, `glass()`, `liquid()`, `printed()`, and `worn()`, which rubs the edges of
+any of them and darkens the corners. Its head says what each takes.
 
 - Sizes are real: the width between two growth lines, of a thread, of a brick. Take them from a photograph with something in it
   whose size you know. Grain at three times its size is what turns a box into a toy.
@@ -237,12 +238,23 @@ of, ready in any build script: `wood()`, `brushed()` (sheet and bar), `lathed()`
   colours, since brass in the hand is lighter than the word.
 - Every object starts its pattern somewhere else, so a row of things is a row of different things. Vary the shape a little too.
 - Two matters beside each other differ in shine before they differ in colour.
-- What the library lacks (leather, bread, skin of a fruit, wet asphalt) is built in the same way: two or three noises of real sizes
-  for colour, shine and relief. Look at the head of each function, and at the photograph.
+- **See-through things** (a bottle, a jar, a drink, a sweet): `examples/glass/bottle.py` is one, whole. Take the inside out with
+  `carved(bottle, inside, keep=True)` and fill it with `poured()`. `liquid()` takes the colour you see through so much of it: hold
+  the real thing to a window. Glass is the picture of its room and of what is behind it, so light it with two panes: a window
+  to one side, tall enough to run the height of the thing, and a card behind it, out of sight, which makes what is inside glow. A
+  label shuts that light out where it stands.
+- Film what is see-through, above all full. Live, glass is good and a liquid is one glowing colour: right for a thing to
+  turn in the hand beside the film, not for the picture that has to convince.
+- **Print** is made as a page: the label in HTML at its own proportions, in the product's typeface and real words, 20 px to a
+  millimetre, shot with `shoot.mjs` and laid on with `label()` and `printed()`. On cloth or paper that folds, `sheet()`;
+  `cloth(..., flat=True)` then follows the folds.
+- What the library lacks (leather, bread, skin of a fruit, wet asphalt) is built in the same way: two or three noises of real
+  sizes for colour, shine and relief. Look at the head of each function, and at the photograph.
 
 ### A film
 
-The script's own camera, moved by the scroll: a function `shot(p)`, called for every p from 0 to 1. `examples/matter/box.py` is one.
+The script's own camera, moved by the scroll: a function `shot(p)`, called for every p from 0 to 1. `examples/matter/box.py` is
+one.
 
 ```python
 def shot(p):                                                  # also shot(p, tall), to frame an upright phone its own way
@@ -256,21 +268,25 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
 node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmith/palette.css --film 40 --height 1.9     # for phones
 ```
 
-- **Frames** come to 15 to 40 KB at 1600px, so 60 of them are 1 to 2 MB: load them near their chapter, with frame 0 as the poster in
-  the HTML. 40 to 60 for a slow move, 90 for a turn. A few seconds each to make: run the whole film in the background.
+- **Frames** come to 15 to 40 KB at 1600px, twice that where the picture is full of detail, so 60 of them are 1 to 4 MB: load
+  them near their chapter, with frame 0 as the poster in the HTML. 40 to 60 for a slow move, 90 for a turn. A few seconds each
+  to make: run the whole film in the background, alone on the graphics card, and go on with `--resume` if it stops halfway.
+- **It stands on the page.** `--stands` lays the thing's shadow on the ground. Without it, a film floats: right for a thing in
+  the air.
 - **Sharp where it rests.** A film is a little soft, which nobody sees while it moves and everybody sees when it stops. Once the
-  frames are made, run the same line again with `--sharp 0,0.5,1`, the places where the words hold the scroll, and give the pictures
-  to `createSequence()` as `sharp`. They take the film's place at rest, half as large again.
-- **Live beside filmed.** The two stand on one page and are compared: the live scene takes the same model with its `--skin`, the same
-  matter, the same lamps' places and warmth in its studio, and keeps the distance at which it holds. Where it still looks poorer,
-  film the section and let the hand choose the frame.
-- **The ground is the page's own.** `sky(role('paper'), 0.5, seen=role('paper'))` shows the paper to the camera and any light you like
-  to the thing, so the film has no edge. Or `--clear`, and lay it over the page: always on pure white or a bright pure colour, which
-  no lit picture reaches.
+  frames are made, run the same line again with `--sharp 0,0.5,1`, the places where the words hold the scroll, and give the
+  pictures to `createSequence()` as `sharp`. They take the film's place at rest, half as large again.
+- **Live beside filmed.** The two stand on one page and are compared: the live scene takes the same model with its `--skin`, the
+  same matter, the same lamps' places and warmth in its studio, and keeps the distance at which it holds. Where it still looks
+  poorer, film the section and let the hand choose the frame.
+- **The ground is the page's own.** `sky(role('paper'), 0.5, seen=role('paper'))` shows the paper to the camera and any light
+  you like to the thing, so the film has no edge. Or `--clear`, and lay it over the page: always on pure white or a bright pure
+  colour, which no lit picture reaches.
 - **One move, one thing learnt.** The camera starts on a detail and ends on what it belongs to, or the other way round. `sharp` is
   how deep the sharp part is: a finger for a close-up, a hand for a thing, nothing for a place.
-- **A loop** (an arm that swings, a wheel that turns) is a film played by time instead of by the scroll: `shot(p)` goes once round and
-  ends where it began, the page counts through the frames while the thing is on the screen, and it rests as `phones-a11y.md` says.
+- **A loop** (an arm that swings, a wheel that turns) is a film played by time instead of by the scroll: `shot(p)` goes once
+  round and ends where it began, the page counts through the frames while the thing is on the screen, and it rests as
+  `phones-a11y.md` says.
 - **A film can answer a hand.** Dragging a slide or pressing a button can choose the frame, as the scroll does. It is live enough
   where the thing has one way to move.
 - **Words** stand beside it in the page, never in the film. What the film shows is described in the section's text.
@@ -281,42 +297,43 @@ A film cannot follow the pointer, open at a tap or change its colour: where the 
 ### A place with baked light
 
 The most a page can get out of a room, a street, a landscape or a cutaway: Blender works out where the light goes, round corners
-and off the floor, and writes it into one picture. The page draws colour times that picture. The shadows are soft and true, there
-is not one lamp in the scene, and a phone shows the same thing. `examples/light.html` is one: fifty lines of script, and 220 KB in all.
+and off the floor, and writes it into one picture. The page draws colour times that picture. The shadows are soft and true,
+there is not one lamp in the scene, and a phone shows the same thing. `examples/light.html` is one: fifty lines of script, and
+220 KB in all.
 
 ```bash
 node <skill>/scripts/model.mjs .depthsmith/model/<place>.py --palette .depthsmith/palette.css --look
 node <skill>/scripts/model.mjs .depthsmith/model/<place>.py --palette .depthsmith/palette.css --glb .depthsmith/<place>.glb --bake 2048 --hours noon,night
 ```
 
-- Give the script a function `light(hour)`, made with `sky()` and `lamp()`. The hour is part of the story: the time at which this
-  buyer needs the product. With two, `loadModel(url, { width, light: [first, second] })` gives an `hour` from 0 to 1, and the scroll
-  takes the place from one to the other.
+- Give the script a function `light(hour)`, made with `sky()` and `lamp()`. The hour is part of the story: the time at which
+  this buyer needs the product. With two, `loadModel(url, { width, light: [first, second] })` gives an `hour` from 0 to 1, and
+  the scroll takes the place from one to the other.
 - The stage gets no light of its own: `createStage(el, { environment: false, keyLight: 0 })`. Metal and glass still need an
   environment to mirror.
 - It is for what stands still while the camera moves. What turns, opens or drives off takes its shadow along: light that live, or
   leave its shadow out of the bake.
 - Model only what the camera sees, and give the triangles to what it goes close to. 1024 is enough for a room seen whole, 2048 for
   one the camera enters. Phones take the `-phone` picture.
-- Fine pattern (brick, boards, plaster) comes from the matter library, with `--skin 2048` in the same line: the colour in one picture,
-  the soft light in another, half as large.
+- Fine pattern (brick, boards, plaster) comes from the matter library, with `--skin 2048` in the same line: the colour in one
+  picture, the soft light in another, half as large.
 
 ## Models and real assets
 
-- Bring a GLB in with `loadModel()` (`blocks/model.js`): it sizes it, stands it on the ground, and hands you its parts and materials
-  by name. About 500 KB or less each. Draco pays from about half a megabyte, since its decoder is 60 KB. Textures
-  go in as KTX2 (read by `KTX2Loader`) once they pass about 1 MB together: they stay compressed on the GPU, so a phone does not run
+- Bring a GLB in with `loadModel()` (`blocks/model.js`): it sizes it, stands it on the ground, and hands you its parts and
+  materials by name. About 500 KB or less each. Draco pays from about half a megabyte, since its decoder is 60 KB. Textures go
+  in as KTX2 (read by `KTX2Loader`) once they pass about 1 MB together: they stay compressed on the GPU, so a phone does not run
   out of memory. `gltf-transform optimize` does all of it in one step; installing it needs the user's yes.
 - Use a licensed or scanned model of the real thing, or make one. Never a lookalike of another brand's product.
 - An HDRI goes through `PMREMGenerator`, in the stage's `environment` function. Keep `scene.background` as the page ground unless
   the concept shows the place itself.
-- **Words drawn into the scene** (labels, stamps, signs) are canvas textures in the page's own font, with the story's data, drawn at
-  twice the size shown and kept out of the bevel. A piece of the product's interface takes the kit's font and values.
+- **Words drawn into the scene** (labels, stamps, signs) are canvas textures in the page's own font, with the story's data,
+  drawn at twice the size shown and kept out of the bevel. A piece of the product's interface takes the kit's font and values.
 - **Whatever draws words draws them twice.** The scene never waits for a web font, so the first drawing is in the fallback
   face: put the drawing in `theme.onChange(draw, { text: true })`, and call `theme.retype()` and `engine.wake()` on the
   `loadingdone` event of `document.fonts`.
-- **The object shows the product's state.** Each chapter changes what it shows: a reading on a gauge, a printed label, a message, a
-  status tag. Build these as planes with canvas textures, parented to the object and faded by chapter progress.
+- **The object shows the product's state.** Each chapter changes what it shows: a reading on a gauge, a printed label, a
+  message, a status tag. Build these as planes with canvas textures, parented to the object and faded by chapter progress.
 
 ## Product screens in the world
 

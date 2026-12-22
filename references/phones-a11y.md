@@ -52,7 +52,7 @@ Either way it sits where the stage was, sized for it, with no empty gap: gaps wh
   negative margin, so the target grows and the layout does not.
 - Test at 375 by 812 and on a short phone, 375 by 667. An upright tablet (820 by 1180) is neither a phone nor a
   desktop. Choose a pinned scene's composition by the screen's shape, not its width: words beside the picture where the screen is
-  wide, words under it where it is upright, whatever its size. In CSS `(max-width: 767px), (max-aspect-ratio: 9/10)`, and the
+  wide, words under it where it is upright, whatever its size. In CSS `(max-width: 767px), (max-aspect-ratio: 1/1)`, and the
   same rule in the scene.
 
 ## Reduced motion

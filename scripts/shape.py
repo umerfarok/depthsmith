@@ -10,6 +10,9 @@
 #   screw('a', (0.01, 0, 0.05), 'z', steel)                                             a slotted head, turned to an angle of its own
 #   coil('spring', 0.004, 0.02, turns=9, wide=0.006, thick=0.0004, mat=blued)           a flat spring, wound tight in the middle
 #   carved(cup, inside, hole)                                                           what the others fill is taken out of the first
+#   poured('tea', cup, inside, 0.07, liquid(...))                                       fills the cup carved(cup, inside, keep=True) left, up to that height
+#   label('front', 0.06, 0.04, printed(...), r=0.035, at=(0, 0, 0.05))                  paper on a round thing of that radius; flat without r
+#   sheet('cover', place, 0.12, 0.12, cloth(..., flat=True))                            whatever is flat and bends: place(x, y) gives the point in space
 #   joined('unit', plate, wheel_a, wheel_b)                                             several parts become one
 #
 # axis: the way a turned or cut thing points, 'x', 'y' or 'z'. at: where it stands. Every one gives the object, and names it.
@@ -17,6 +20,7 @@ import math
 import bpy, bmesh
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 finish = None  # model.py lends its own
 AXES = {'z': Matrix(), 'x': Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))), 'y': Matrix(((0, 1, 0, 0), (0, 0, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1)))}
@@ -154,6 +158,57 @@ def carved(body, *tools, keep=False, angle=35):
     body.data.set_sharp_from_angle(angle=math.radians(angle))
     return body
 
+# What stands in a vessel, to a height above the ground. Glass and liquid share one surface, not two with a gap or one inside the
+# other: the vessel loses its own where it is wet, and the liquid's bends light as the step from the one to the other does.
+def poured(name, vessel, inside, level, mat):
+    bpy.context.view_layer.update()
+    whole = inside.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    hollow = bmesh.new(); hollow.from_mesh(whole.to_mesh()); hollow.transform(inside.matrix_world)
+    whole.to_mesh_clear()
+    wall = BVHTree.FromBMesh(hollow)
+    def level_off(b, **how): return bmesh.ops.bisect_plane(b, geom=[*b.verts, *b.edges, *b.faces], plane_co=(0, 0, level), plane_no=(0, 0, 1), **how)['geom_cut']
+    rim = [e for e in level_off(hollow, clear_outer=True) if isinstance(e, bmesh.types.BMEdge)]
+    if not rim: raise SystemExit(f'poured "{name}": there is no inside at that height')
+    surface = bmesh.ops.edgeloop_fill(hollow, edges=rim)['faces']
+    hollow.faces.index_update()
+    top = {f.index for f in surface}
+    data = bpy.data.meshes.new(name); hollow.to_mesh(data); hollow.free()
+    data.attributes.new('air', 'FLOAT', 'FACE').data.foreach_set('value', [float(f.index in top) for f in data.polygons])
+    glass = bmesh.new(); glass.from_mesh(vessel.data); glass.transform(vessel.matrix_world)
+    level_off(glass)
+    wet = [f for f in glass.faces if f.calc_center_median().z < level and wall.find_nearest(f.calc_center_median())[3] < 1e-5]
+    if not wet: raise SystemExit(f'poured "{name}": "{vessel.name}" is not hollow there. First carved({vessel.name}, inside, keep=True)')
+    bmesh.ops.delete(glass, geom=wet, context='FACES')
+    glass.transform(vessel.matrix_world.inverted()); glass.to_mesh(vessel.data); glass.free()
+    bpy.data.objects.remove(inside)
+    o = bpy.data.objects.new(name, data)
+    bpy.context.scene.collection.objects.link(o)
+    return finish(o, mat)
+
+# It keeps its flat measure, in metres from its lower left corner, as coordinates: a print or a weave follows every bend.
+def sheet(name, place, wide, high, mat, thick=0.0, steps=(120, 60)):
+    n, rows = steps[0] + 1, steps[1] + 1
+    flat = [(i / steps[0] * wide, j / steps[1] * high) for j in range(rows) for i in range(n)]
+    data = bpy.data.meshes.new(name)
+    data.from_pydata([tuple(place(x - wide / 2, y - high / 2)) for x, y in flat], [], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(rows - 1) for i in range(n - 1)])
+    layer = data.uv_layers.new(name='flat')
+    for loop in data.loops: layer.data[loop.index].uv = flat[loop.vertex_index]
+    o = bpy.data.objects.new(name, data)
+    bpy.context.scene.collection.objects.link(o)
+    if thick:
+        m = o.modifiers.new('thick', 'SOLIDIFY')
+        m.thickness, m.offset = thick, 1
+    return finish(o, mat, angle=180)
+
+# Stuck on by hand: tilt, in degrees, a hair out of true. Its front toward -y, like the front of everything.
+def label(name, wide, high, mat, r=None, at=(0, 0, 0), thick=0.00012, tilt=0.4):
+    c, s, off = math.cos(math.radians(tilt)), math.sin(math.radians(tilt)), 0.00003
+    def place(x, y):
+        x, y = x * c - y * s, y * c + x * s
+        p = ((r + off) * math.sin(x / r), -(r + off) * math.cos(x / r), y) if r else (x, -off, y)
+        return Vector(p) + Vector(at)
+    return sheet(name, place, wide, high, mat, thick, steps=(max(8, round(wide / r * 14)) if r else 1, 1))  # as many as the bend needs
+
 def joined(name, *things):
     bpy.ops.object.select_all(action='DESELECT')
     for o in things: o.select_set(True)
@@ -220,4 +275,4 @@ def coil(name, inner, outer, turns, wide, thick, mat, axis='z', at=(0, 0, 0), wo
     faces += [(3, 2, 1, 0), (n * 4, n * 4 + 1, n * 4 + 2, n * 4 + 3)]
     return solid(name, verts, faces, mat, axis=axis, at=at, angle=40)
 
-ALL = {f.__name__: f for f in (ring, rounded, flowing, solid, loft, turned, cut, bent, carved, joined, wheel, screw, coil)}
+ALL = {f.__name__: f for f in (ring, rounded, flowing, solid, loft, turned, cut, bent, carved, poured, sheet, label, joined, wheel, screw, coil)}

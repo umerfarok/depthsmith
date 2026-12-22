@@ -8,13 +8,19 @@
 #   stone('step', linear('#b9b2a6'))                       a ground of grains and specks
 #   cloth('felt', role('action'), thread=0.0007)           a weave
 #   bricks('wall', linear('#a4553a'), linear('#cfc4b2'))   courses, each brick a tone of its own
+#   glass('bottle')                                        clear, and never quite flat. A colour tints it, roughness frosts it
+#   liquid('tea', linear('#b8651c'), depth=0.06)           the colour you see through that much of it: poured() puts it in a glass
+#   printed('label', 'label.png', 0.06, 0.04)              a picture beside the script, that wide and high, on a label() or a sheet()
 #   worn(ash, edge=0.4, dirt=0.4)                          any of them, or your own material(): edges rubbed lighter, corners darker
 #
 # Metal is paler than it looks, since most of what you see in it is the room: brass is about #e6cd92, copper #efb394, steel #d2d4d6,
 # gold #ffdf9b. Sizes are metres, measured on the part itself, so a pattern is as fine on a spoon as it is on a door: look at a photograph of the
 # real thing beside a ruler, and set it. Every object starts its pattern at another place: no two boards are the same board.
 # The patterns are worked out as the picture is made. For a live scene, model.mjs --skin writes them into textures.
+import math, os
 import bpy
+
+folder = '.'  # model.py says where the script lies
 
 def nodes_of(m):
     if not m.node_tree: m.use_nodes = True
@@ -164,9 +170,12 @@ def stone(name, color, grain=0.0016, speck=0.25, roughness=0.75):
     g.bump(g.noise(at, grain * 2.2, detail=6, rough=0.65), grain * 0.35)
     return m
 
-def cloth(name, color, thread=0.0006, roughness=0.92):
+def flat_of(g): return g.add('ShaderNodeUVMap', _set={'uv_map': 'flat'})
+
+def cloth(name, color, thread=0.0006, roughness=0.92, flat=False):
+    """flat: woven in the measure of a sheet(), so the threads go over the edge and down the folds with it."""
     m, g = make(name)
-    at = g.place()
+    at = flat_of(g) if flat else g.place()
     def threads(axis, other):
         n = g.tree.nodes.new('ShaderNodeSeparateXYZ'); g.put(at, n.inputs[0])
         across, on = n.outputs['XYZ'.index(axis)], n.outputs['XYZ'.index(other)]
@@ -178,7 +187,7 @@ def cloth(name, color, thread=0.0006, roughness=0.92):
     ahead, aside, up = (g.math('ABSOLUTE', facing.outputs[k]) for k in (1, 0, 2))
     def woven(a, b): return g.math('MAXIMUM', threads(a, b), threads(b, a))
     hung = g.either(woven('X', 'Z'), woven('Y', 'Z'), g.step(g.math('SUBTRACT', aside, ahead), -0.1, 0.1))
-    weave = g.either(hung, woven('X', 'Y'), g.step(up, 0.6, 0.75))
+    weave = woven('X', 'Y') if flat else g.either(hung, woven('X', 'Y'), g.step(up, 0.6, 0.75))
     slub = g.noise(g.place(), thread * 30, detail=3)
     g.set('Base Color', g.mix(weave, tint(color, 0.55), g.mix(g.step(slub, 0.3, 0.7), tint(color, 0.93), tint(color, 1.07))))
     g.set('Roughness', roughness); g.set('Sheen Weight', 0.25)
@@ -205,6 +214,40 @@ def bricks(name, color, mortar, size=(0.215, 0.065), joint=0.01, roughness=0.88)
     g.bump(clay, 0.0009)
     return m
 
+def glass(name, color=(1, 1, 1, 1), roughness=0.0, wave=0.0002, ior=1.5):
+    m, g = make(name)
+    for key, value in {'Base Color': color, 'Roughness': roughness, 'Transmission Weight': 1.0, 'IOR': ior}.items(): g.set(key, value)
+    if wave: g.bump(g.noise(g.place(), 0.018, detail=1.5), wave)
+    return m
+
+def liquid(name, color, depth, haze=0.0, ior=1.34, glass=1.5):
+    """haze: how cloudy it is over that depth (honey 0.1, juice 2). What nobody sees into (milk, cream, paint) is a material() of its
+    own, poured in the same way. glass: what it stands in; 1 for a
+    drop, ice, a sweet, which stand in nothing. ior: water and tea 1.34, oil 1.47, syrup 1.45."""
+    m, g = make(name)
+    air = g.add('ShaderNodeAttribute', _out=2, _set={'attribute_name': 'air'})  # poured() marks the surface that touches no glass
+    for key, value in {'Base Color': (1, 1, 1, 1), 'Roughness': 0.0, 'Transmission Weight': 1.0}.items(): g.set(key, value)
+    g.set('IOR', g.math('MULTIPLY_ADD', air, ior - ior / glass, ior / glass))
+    lost = [-math.log(max(c, 0.002)) / depth for c in color[:3]]
+    most = max(max(lost), 1e-6)
+    inside = g.add('ShaderNodeVolumeAbsorption', Color=(*(1 - v / most for v in lost), 1), Density=most)
+    if haze: inside = g.add('ShaderNodeAddShader', i0=inside, i1=g.add('ShaderNodeVolumeScatter', Color=(1, 1, 1, 1), Density=haze / depth, Anisotropy=0.6))
+    g.tree.links.new(inside, next(n for n in g.tree.nodes if n.type == 'OUTPUT_MATERIAL').inputs['Volume'])
+    m['seen'] = color[:3]  # what a live page shows of it
+    return m
+
+def printed(name, picture, wide, high, roughness=0.75, coat=0.0, fibre=0.00008):
+    path = os.path.join(folder, picture)
+    if not os.path.exists(path): raise SystemExit(f'printed "{name}": no picture {path}')
+    m, g = make(name)
+    at = g.add('ShaderNodeVectorMath', _set={'operation': 'MULTIPLY'}, i0=flat_of(g), i1=(1 / wide, 1 / high, 1))
+    ink = g.add('ShaderNodeTexImage', _set={'image': bpy.data.images.load(path)}, Vector=at)
+    pulp = g.noise(g.place(), 0.0006, detail=5, bend=2)
+    g.set('Base Color', g.mix(g.step(pulp, 0.38, 0.68, 0.0, 0.08), ink, (0.3, 0.24, 0.16, 1)))
+    g.set('Roughness', roughness); g.set('Coat Weight', coat); g.set('Coat Roughness', 0.1)
+    if fibre: g.bump(pulp, fibre)
+    return m
+
 def worn(m, edge=0.35, dirt=0.35, size=0.003):
     g = Graph(m)
     # Where the surface turns: the normal of a rounder edge against its own.
@@ -221,4 +264,4 @@ def worn(m, edge=0.35, dirt=0.35, size=0.003):
     g.set('Roughness', g.math('ADD', shine, g.math('SUBTRACT', g.math('MULTIPLY', dark, 0.25), g.math('MULTIPLY', rubbed, 0.08))))
     return m
 
-ALL = {f.__name__: f for f in (wood, brushed, lathed, cast, stone, cloth, bricks, worn)}
+ALL = {f.__name__: f for f in (wood, brushed, lathed, cast, stone, cloth, bricks, glass, liquid, printed, worn)}

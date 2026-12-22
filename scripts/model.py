@@ -1,5 +1,5 @@
 # depthsmith model, the half that runs inside Blender. Start it with model.mjs, which explains the options.
-import math, os, re, shutil, sys, zlib
+import math, os, re, glob, shutil, sys, zlib
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -17,6 +17,7 @@ def flag(name, default=None):
     return value[0]
 if bpy.app.version < (4, 2, 0): fail(f'This is Blender {bpy.app.version_string}, and 4.2 or newer is needed. BLENDER_PATH names another one')
 source, out = os.path.abspath(args[0]), os.path.abspath(flag('out', '.depthsmith/model'))
+matter.folder = os.path.dirname(source)
 
 # Colours: Blender's shaders want linear light, a palette is written in sRGB.
 def linear(hex):
@@ -39,6 +40,13 @@ def material(name, color, **values):
         if key not in SOCKETS: fail(f'material: no "{key}". One of {", ".join(SOCKETS)}')
         shader.inputs[SOCKETS[key]].default_value = value
     return m
+
+def principled(m): return next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+def used(these=None): return list(dict.fromkeys(s.material for o in these or things for s in o.material_slots if s.material))
+def clear(o):
+    ways = [principled(s.material).inputs['Transmission Weight'] for s in o.material_slots if s.material and principled(s.material)]
+    return bool(ways) and all(w.default_value > 0.9 and not w.links for w in ways)
+def has(shader, key): return bool(shader.inputs[key].links or shader.inputs[key].default_value)
 
 def finish(obj, mat=None, bevel=0.0, smooth=0, segments=3, angle=35):
     if mat: obj.data.materials.clear(); obj.data.materials.append(mat)
@@ -73,7 +81,8 @@ def untoned(color):
     return (*put, 1.0)
 
 # A place brings light of its own: light(hour) in the script sets it with these two.
-# seen: what the camera sees where nothing stands, whatever the sky gives in light: role('paper'), and a film melts into the page.
+# seen: what the camera sees where nothing stands, through glass as well, whatever the sky gives in light: role('paper'), and a film
+# melts into the page.
 def sky(color, strength=1.0, seen=None):
     world = bpy.data.worlds.new('sky')
     if not world.node_tree: world.use_nodes = True
@@ -81,9 +90,11 @@ def sky(color, strength=1.0, seen=None):
     back.inputs['Color'].default_value, back.inputs['Strength'].default_value = color, strength
     if seen:
         tree, end = world.node_tree, next(n for n in world.node_tree.nodes if n.type == 'OUTPUT_WORLD').inputs['Surface']
-        page, both, ray = (tree.nodes.new(k) for k in ('ShaderNodeBackground', 'ShaderNodeMixShader', 'ShaderNodeLightPath'))
+        page, both, ray, either = (tree.nodes.new(k) for k in ('ShaderNodeBackground', 'ShaderNodeMixShader', 'ShaderNodeLightPath', 'ShaderNodeMath'))
         page.inputs['Color'].default_value = untoned(seen)
-        tree.links.new(ray.outputs['Is Camera Ray'], both.inputs[0])
+        either.operation = 'MAXIMUM'
+        for k, kind in enumerate(('Is Camera Ray', 'Is Transmission Ray')): tree.links.new(ray.outputs[kind], either.inputs[k])
+        tree.links.new(either.outputs[0], both.inputs[0])
         tree.links.new(back.outputs[0], both.inputs[1])
         tree.links.new(page.outputs[0], both.inputs[2])
         tree.links.new(both.outputs[0], end)
@@ -96,6 +107,12 @@ def lamp(kind, at, to=(0, 0, 0), power=10.0, color=(1, 1, 1, 1), size=0.1):
     else: o.data.shadow_soft_size = size
     o.location, o.rotation_euler = at, (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y').to_euler()
     bpy.context.scene.collection.objects.link(o)
+    return o
+
+# A window, or the card behind a bottle: a lamp as bright as it is told, whatever its size. Seen in glass and metal, never by the camera.
+def pane(at, to, wide, high, bright=3.0, color=(1, 1, 1, 1)):
+    o = lamp('area', at, to, bright * math.pi * wide * high, color)
+    o.data.shape, o.data.size, o.data.size_y, o.visible_camera = 'RECTANGLE', wide, high, False
     return o
 
 # The camera of a shot, for shot(p) in the script: where it stands, what it looks at, what is sharp (focus) and how deep the sharp
@@ -119,7 +136,7 @@ else:
     if source.endswith(('.glb', '.gltf')): bpy.ops.import_scene.gltf(filepath=source)
     elif source.endswith('.py'):
         code = compile(open(source, encoding='utf-8').read(), source, 'exec')
-        build = {'bpy': bpy, 'math': math, 'Vector': Vector, 'role': role, 'linear': linear, 'material': material, 'finish': finish, 'sky': sky, 'lamp': lamp, 'camera': camera, **matter.ALL, **shape.ALL, '__file__': source, '__name__': 'build'}
+        build = {'bpy': bpy, 'math': math, 'Vector': Vector, 'role': role, 'linear': linear, 'material': material, 'finish': finish, 'sky': sky, 'lamp': lamp, 'pane': pane, 'camera': camera, **matter.ALL, **shape.ALL, '__file__': source, '__name__': 'build'}
         exec(code, build)
         light, shot, apart = build.get('light'), build.get('shot'), build.get('apart')
     else: fail('model.mjs takes a .py that builds the object, a .blend or a .glb')
@@ -142,17 +159,20 @@ bpy.context.view_layer.update()
 if not things: fail('Nothing was built: the scene has no meshes')
 
 # What was made: the size in millimetres and the triangles of every part, heaviest first.
-graph = bpy.context.evaluated_depsgraph_get()
-low, high, counts = Vector((1e9,) * 3), Vector((-1e9,) * 3), []
-for o in things:
-    made = o.evaluated_get(graph)
-    mesh = made.to_mesh()
-    mesh.calc_loop_triangles()
-    counts.append((len(mesh.loop_triangles), o))
-    for v in mesh.vertices:
-        p = made.matrix_world @ v.co
-        low, high = Vector(map(min, low, p)), Vector(map(max, high, p))
-    made.to_mesh_clear()
+def measure(these):
+    graph = bpy.context.evaluated_depsgraph_get()
+    low, high, counts = Vector((1e9,) * 3), Vector((-1e9,) * 3), []
+    for o in these:
+        made = o.evaluated_get(graph)
+        mesh = made.to_mesh()
+        mesh.calc_loop_triangles()
+        counts.append((len(mesh.loop_triangles), o))
+        for v in mesh.vertices:
+            p = made.matrix_world @ v.co
+            low, high = Vector(map(min, low, p)), Vector(map(max, high, p))
+        made.to_mesh_clear()
+    return low, high, counts
+low, high, counts = measure(things)
 size, middle, total = high - low, (low + high) / 2, sum(n for n, _ in counts)
 say(f'size      {size.x * 1000:.0f} x {size.y * 1000:.0f} x {size.z * 1000:.0f} mm (wide, deep, high), standing on z = {low.z * 1000:.1f} mm')
 say(f'triangles {total}: ' + ', '.join(f'{o.name} {n}' for n, o in sorted(counts, key=lambda c: -c[0])[:8]))
@@ -168,6 +188,8 @@ def named(option, name):
 baked, skin, film = flag('bake'), flag('skin'), flag('film')
 pictures = bool({'--look', '--turn', '--still', '--close', '--film'} & set(args))
 if film and not shot: fail('--film: the script has no shot(p) to call')
+if '--resume' in args and (not film or flag('at')): fail('--resume goes on with a film that was cut short: name it, with its number of frames, as in --film 60')
+if '--stands' in args and not film: fail('--stands puts a floor under a film. A still and a turn have theirs')
 if film and int(film) < 2: fail('--film: how many frames? It takes two or more')
 if (flag('at') or flag('sharp')) and not film: fail('--at and --sharp say which frames of a film: name it, with its number of frames, as in --film 60')
 if skin and not flag('glb'): fail('--skin writes the surfaces into the model: name it with --glb')
@@ -190,6 +212,10 @@ if baked or skin or pictures:
             for d in prefs.devices: d.use = d.type == kind
             cycles.device = 'GPU'
             break
+    # Through a full bottle light passes a dozen surfaces; stopped halfway, the picture is black there.
+    deep = 32 if any(principled(m) and has(principled(m), 'Transmission Weight') for m in used()) else 12
+    cycles.max_bounces = cycles.transmission_bounces = deep
+    if deep > 12: cycles.transparent_max_bounces, cycles.volume_bounces, cycles.sample_clamp_indirect = 32, 16, 8
     say(f'rendering on the {"graphics card" if cycles.device == "GPU" else "processor: slow, so keep --samples and --turn low"}')
 
 # The light: what light(hour) sets, or the studio of blocks/studio.js, sized to the object. three.js has y up: (x, y, z) there is
@@ -241,9 +267,6 @@ def write(image, what, **how):
 # Baked light: what reaches every surface, written into one picture on a second set of texture coordinates. The page multiplies its
 # colours by it (blocks/model.js, light), so shadows are soft and true and cost nothing to draw.
 BRIGHTEST = 2.0  # this much light is white in the picture; model.js has the same number
-def principled(m): return next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
-def used(): return list(dict.fromkeys(s.material for o in things for s in o.material_slots if s.material))
-def has(shader, key): return bool(shader.inputs[key].links or shader.inputs[key].default_value)
 def unwrap():
     # Every part gets a mesh of its own, as it is seen: rounded edges are real, and two copies of a chair stand in different light.
     bpy.ops.object.select_all(action='DESELECT')
@@ -271,8 +294,9 @@ def unwrap():
     # A part the camera comes close to asks for more of the picture: knob['close'] = 3 in the script is three times as fine.
     bpy.ops.object.mode_set(mode='OBJECT')
     for o in things:
-        if o.get('close'):
-            for corner in o.data.uv_layers['light'].data: corner.uv = corner.uv * float(o['close'])
+        share = float(o.get('close', 0.05 if clear(o) and not baked else 1))  # glass has no use for a skin
+        if share != 1:
+            for corner in o.data.uv_layers['light'].data: corner.uv = corner.uv * share
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(rotate=True, margin_method='SCALED', margin=0.003)
@@ -304,11 +328,11 @@ def remember():
             # A pattern that names no coordinates takes the box.
             if n.type in ('TEX_NOISE', 'TEX_VORONOI', 'TEX_WAVE', 'TEX_MAGIC', 'TEX_BRICK', 'TEX_CHECKER', 'TEX_GRADIENT', 'TEX_GABOR') and not n.inputs['Vector'].links:
                 tree.links.new(kept('box'), n.inputs['Vector'])
-def joined():
-    for o in things: o.hide_render = False
+def joined(these):
+    for o in things: o.hide_render = o not in these
     bpy.ops.object.select_all(action='DESELECT')
-    for o in things: o.select_set(True)
-    bpy.context.view_layer.objects.active = things[0]
+    for o in these: o.select_set(True)
+    bpy.context.view_layer.objects.active = these[0]
     bpy.ops.object.duplicate()
     # It stands in no group and at no scale of its own, so the metres of each part are written into it.
     for o in bpy.context.selected_objects:
@@ -342,8 +366,8 @@ def grid(image):
 # Skins: the patterns of matter.py live in Blender only. Here they are written into three textures that all parts share: the colour,
 # then crevices, roughness and metal in one, then the relief. The model carries them, and any light falls on them as on the original.
 # plain: its light is baked too and nothing in it shines, so a page shows the colour alone, and the rest would be carried for nothing.
-def dress(px, plain):
-    margin, names = max(4, px // 256), used()
+def dress(px, plain, these):
+    margin, names = max(4, px // 256), used(these)
     for m in names:
         lost = [k for k in ('Alpha', 'Transmission Weight', 'Emission Color', 'Emission Strength') if principled(m).inputs[k].links]
         if lost: fail(f'--skin: the {" and ".join(lost)} of "{m.name}" is a pattern, and a skin holds colour, relief, roughness and metal only. Give it one value')
@@ -388,11 +412,18 @@ def dress(px, plain):
     colour = kept('skin', grid(colour)[..., :3], seen=True)
     if not plain:
         shine = grid(metal)[..., 0]
+        # A part in the dark all over will be black on the page, and nothing in the pictures of Blender says so.
+        shade = grid(hollow)[..., 0]
+        for o in these:
+            uv = o.data.uv_layers['light'].data
+            at = [sum((uv[i].uv for i in f.loop_indices), Vector((0, 0))) / f.loop_total * px for f in list(o.data.polygons)[::max(1, len(o.data.polygons) // 400)]]
+            if np.quantile([shade[min(px - 1, int(y)), min(px - 1, int(x))] for x, y in at], 0.9) < 0.04:
+                say(f'dark      "{o.name}" will be black on the page: its faces look inward (recalculate its normals), or something shuts it in (move that away in apart())')
         relief, pack = kept('relief', grid(relief)[..., :3]), kept('pack', np.stack([grid(hollow)[..., 0], grid(rough)[..., 0], shine], axis=2))
         # What is metal nowhere has to say so in a number: a viewer that finds a picture alone takes the thing for metal. Where the
         # material has only a number that is known, and where it has a pattern the picture tells.
         metals = {m for m in names if not principled(m).inputs['Metallic'].links and principled(m).inputs['Metallic'].default_value > 0}
-        for o in things:
+        for o in these:
             uv, own = o.data.uv_layers['light'].data, [s.material for s in o.material_slots]
             for face in o.data.polygons if own else ():
                 m = own[face.material_index]
@@ -487,16 +518,19 @@ if baked or skin:
     remember()
     if baked:
         shiny = any(has(principled(m), k) for m in used() if m.name not in odd for k in ('Metallic', 'Transmission Weight'))
-        whole = joined()
+        whole = joined(things)
         bake(int(baked))
         bpy.data.objects.remove(whole)
     if skin:
         # A lid that is shut has a dark side, and would keep it when it opens: apart() moves such things out of each other's way.
         places = stood()
         if apart: apart(); bpy.context.view_layer.update()
-        whole = joined()
+        # Glass has no pattern to write down. Left in, it would keep the light from what stands in it.
+        these = [o for o in things if not clear(o)]
+        if not these: fail('--skin: everything here is see-through, and has no surface to write down. Leave --skin out')
+        whole = joined(these)
         put_back(places)
-        dress(int(skin), plain=bool(baked) and not shiny)
+        dress(int(skin), bool(baked) and not shiny, these)
         bpy.data.objects.remove(whole)
     for o in things:
         # What it remembers it keeps: its patterns read it from now on, in the pictures too. A model file leaves it behind.
@@ -515,12 +549,35 @@ if flag('glb'):
         if much.default_value and not much.links and not tint.links:
             tint.default_value, much.default_value = (*(c * much.default_value for c in tint.default_value[:3]), 1), 1
     # Which way a face looks matters only to live light: a place whose light is baked goes without.
+    # In a browser a see-through thing does not show another one behind it. What stands in a glass is drawn as the colour it has, and
+    # glows a little, as light from behind makes it.
+    swapped = [(s, s.material) for o in things for s in o.material_slots if s.material and 'seen' in s.material]
+    solid_ = {}
+    for slot, m in swapped:
+        if m not in solid_:
+            name, m.name = m.name, m.name + ' in the pictures'
+            solid_[m] = material(name, (*m['seen'], 1), roughness=0.06, emission=(*m['seen'], 1), emission_strength=0.35)
+        slot.material = solid_[m]
     bpy.ops.export_scene.gltf(filepath=target, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_normals=shiny, export_tangents=False, export_image_format='WEBP' if skin else 'AUTO', export_image_quality=84, export_draco_mesh_compression_enable='--draco' in args)
+    for slot, m in swapped: slot.material = m
+    for m, copy in solid_.items():
+        name = copy.name
+        bpy.data.materials.remove(copy); m.name = name
+    glasses = [m.name for m in dict.fromkeys(m for o in things if clear(o) for m in used([o])) if m not in solid_]
+    if glasses or solid_:
+        say(f'see-through {", ".join(glasses + [m.name for m in solid_])}: live, glass needs scene.background or a set behind it, and a liquid is one glowing colour. Where it counts, film it')
 
 if not pictures: raise SystemExit(0)
 for name in filter(None, flag('without', '').split(',')):
     for part in named('without', name):
         for o in (part, *part.children_recursive): o.hide_render = o.hide_viewport = True
+if flag('without'):
+    # What is left fills the picture.
+    left = [o for o in things if not o.hide_render]
+    if not left: fail('--without: that leaves nothing to show')
+    low, high, _ = measure(left)
+    size, middle = high - low, (low + high) / 2
+    reach = max(size) / 2
 
 cycles.use_denoising = True
 scene.render.use_persistent_data = True
@@ -531,6 +588,11 @@ scene.render.image_settings.quality = int(flag('quality', 82))
 # A film: the script's own camera, moved by the scroll. shot(p) sets it for every p from 0 to 1, and moves what moves.
 if film:
     relight(hours[0])
+    # Things that stand on the page need a floor that shows their shadow and nothing else, and that no glass or metal mirrors.
+    if '--stands' in args:
+        bpy.ops.mesh.primitive_plane_add(size=reach * 40, location=(middle.x, middle.y, low.z - reach / 2000))
+        bpy.context.object.is_shadow_catcher, bpy.context.object.visible_glossy = True, False
+        bpy.context.object.name = 'film-floor'
     places = stood()
     shape = float(flag('height', 0.5625))
     tall = shape > 1
@@ -543,9 +605,14 @@ if film:
         width = round(wide * 1.5) if sharp else wide
         scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = width, round(width * shape), 100
         folder, shown = os.path.join(out, f'{"try" if asked and not sharp else "film"}{"-tall" if tall else ""}-w{wide}'), []
-        if not sharp: shutil.rmtree(folder, ignore_errors=True)  # frames of an earlier film would play on in this one
+        if '--resume' in args:
+            # The last one may have been cut off as it was written.
+            done = sorted(glob.glob(os.path.join(folder, '[0-9][0-9][0-9].webp')), key=os.path.getmtime)
+            if done: os.remove(done[-1])
+        elif not sharp: shutil.rmtree(folder, ignore_errors=True)  # frames of an earlier film would play on in this one
         for i, p in enumerate(map(float, asked.split(','))) if asked else ((i, i / (count - 1)) for i in range(count)):
             path = os.path.join(folder, (f'sharp-{p:.2f}' if sharp else f'{p:.2f}' if asked else f'{i:03}') + '.webp')
+            if '--resume' in args and os.path.exists(path): shown.append(path); continue
             # A sharp picture lies over the frame the page shows at p, so it is taken where that frame was.
             if sharp: p = math.floor(p * (count - 1) + 0.5) / (count - 1)
             shot(p, tall) if shot.__code__.co_argcount > 1 else shot(p)
@@ -555,6 +622,7 @@ if film:
         say(f'film      {len(shown)} frames at {width}px, {sum(sizes) / 1024 / len(shown):.0f} KB each, {sum(sizes) / 1048576:.1f} MB: {folder}')
         if asked: say(f'          {", ".join(map(os.path.basename, shown))}')
     put_back(places)
+    if 'film-floor' in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects['film-floor'])
     if not {'--look', '--turn', '--still', '--close'} & set(args): raise SystemExit(0)
 
 turn = bpy.data.objects.new('turn', None)
@@ -618,7 +686,7 @@ def shoot(path, width, samples):
     cycles.samples, cycles.max_bounces = 16, 0
     draw(alone, 'the outline of the object', channels=3)
     floor.hide_render = False
-    cycles.samples, cycles.max_bounces = samples, 12
+    cycles.samples, cycles.max_bounces = samples, deep
     draw(path, 'the picture')
     mask, only = pixels(alone)
     picture, px = pixels(path)

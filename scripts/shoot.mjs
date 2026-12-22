@@ -140,7 +140,11 @@ const foreign = (from) => {
   thirdParty++;
   return true;
 };
-const report = (kind, text) => problems.push(`[w${currentWidth}] ${kind}: ${String(text).split('\n')[0].slice(0, 300)}`);
+// The first line says what it is; of a shader, the lines that say why come far below it.
+const report = (kind, text) => {
+  const [first, ...rest] = String(text).split('\n');
+  problems.push([`[w${currentWidth}] ${kind}: ${first.slice(0, 300)}`, ...rest.filter((l) => /^(ERROR|WARNING): \d+:/.test(l.trim())).slice(0, 4).map((l) => `    ${l.trim().slice(0, 300)}`)].join('\n'));
+};
 on('Runtime.consoleAPICalled', ({ type, args: a, stackTrace }) => {
   // On your own page a warning counts too: three.js reports a shader's faults as warnings.
   if ((type === 'error' || type === 'assert' || (localPage && type === 'warning')) && !foreign(stackTrace?.callFrames[0]?.url)) report(type === 'warning' ? 'console.warn' : 'console.error', a.map((x) => x.value ?? x.description ?? '').join(' '));

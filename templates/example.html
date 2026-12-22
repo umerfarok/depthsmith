@@ -101,7 +101,7 @@
     /* CONCEPT: the phone navigation (a menu button, or the links in the footer only). */
     .site nav { display: none; }
   }
-  @media (max-width: 767px), (max-aspect-ratio: 9/10) {
+  @media (max-width: 767px), (max-aspect-ratio: 1/1) {
     :root { --stage-phone: 50svh; }
     .stage { height: var(--stage-phone); }
     .opening { margin-top: calc(-1 * var(--stage-phone)); }
@@ -204,7 +204,7 @@ const engine = createEngine();
 // The page's colour roles, for the scene. accept: true lets directions.html recolour a study, with or without its scene; drop it
 // when porting.
 const theme = createTheme({ accept: true });
-const UPRIGHT = matchMedia('(max-width: 767px), (max-aspect-ratio: 9/10)'); // the layout for phones, as in the CSS above
+const UPRIGHT = matchMedia('(max-width: 767px), (max-aspect-ratio: 1/1)'); // the layout for phones, as in the CSS above
 const opening = engine.chapter(document.getElementById('opening'), { start: 0, end: 0, reducedAt: 0 });
 const chapter = engine.chapter(document.getElementById('chapter'));
 const beats = [...document.querySelectorAll('.beat')];

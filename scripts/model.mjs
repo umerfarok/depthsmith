@@ -10,11 +10,14 @@
 //                role('object')                      a colour of palette.css, ready for a shader
 //                material('enamel', role('object'), roughness=0.3, coat=1, metallic=0)
 //                finish(obj, enamel, bevel=0.002, smooth=2)   rounds the edges, smooths, and gives the material
-//                wood(), brushed(), lathed(), cast(), stone(), cloth(), bricks(), worn()   real matter: scripts/matter.py says what each takes
-//                turned(), cut(), loft(), bent(), wheel(), screw(), coil(), carved(), joined()       made things: scripts/shape.py
+//                wood(), brushed(), lathed(), cast(), stone(), cloth(), bricks(), glass(), liquid(), printed(), worn()
+//                                                    real matter: scripts/matter.py says what each takes
+//                turned(), cut(), loft(), bent(), wheel(), screw(), coil(), carved(), poured(), sheet(), label(), joined()
+//                                                    made things: scripts/shape.py
 //              A place (a room, a street) and a film bring their own light: a function light(hour) in the script, made with
 //                sky(role('paper'), 0.8)             what comes from everywhere, and how much
 //                lamp('sun', at, to, power=5, color=linear('#ffe6bd'), size=0.6)   or 'spot', 'area', 'point'; a sun's size is in degrees
+//                pane(at, to, wide, high, bright=3)  a window to see in glass and metal, or the card behind a bottle that makes it glow
 //              A film has a camera of its own: a function shot(p) in the script, p from 0 to 1, which moves what moves and calls
 //                camera(at, to, lens=60, focus=(0, 0, 0.1), sharp=0.04)            sharp: how deep the sharp part is, in metres
 //   --look     four quick pictures (front, turned, side, above), to look at after every change
@@ -34,7 +37,7 @@
 //              shadow: --ground without it)
 //   --film     60: that many frames of shot(p), as the scroll will play them (blocks/sequence.js). --at 0,0.5,1 with it makes only those, to look at.
 //              --height 0.5625 of the width; more than 1 is for a phone, and shot(p, tall) hears of it. --widths, --samples 128,
-//              --quality 82, --clear for no ground. Then, once the film is made, the same line with --sharp 0,0.5,1: a picture half as
+//              --quality 82, --clear for no ground, --stands for the shadow on it, --resume to go on with a film that was cut short. Then, once the film is made, the same line with --sharp 0,0.5,1: a picture half as
 //              large again for each place where the scroll comes to rest, laid beside the frames
 //   --still    frame 0 alone, for a poster, a phone still or the social picture
 //   --without  parts to leave out of the pictures, by name (cover,screws), to see or show what is behind them. The model keeps them
@@ -53,7 +56,7 @@ if (source !== null) check();
 function check() {
   if (!source || source.startsWith('--')) { console.error('Usage: node model.mjs <build.py | model.blend | model.glb> [--palette palette.css] [--look] [--glb out.glb] [--turn 72] [--out dir]'); process.exit(1); }
   if (!existsSync(source)) { console.error(`No file ${resolve(source)}`); process.exit(1); }
-  const known = ['palette', 'look', 'close', 'glb', 'draco', 'skin', 'bake', 'hours', 'samples', 'turn', 'widths', 'view', 'height', 'lens', 'on', 'film', 'at', 'sharp', 'quality', 'clear', 'still', 'without', 'out'];
+  const known = ['palette', 'look', 'close', 'glb', 'draco', 'skin', 'bake', 'hours', 'samples', 'turn', 'widths', 'view', 'height', 'lens', 'on', 'film', 'at', 'sharp', 'quality', 'clear', 'stands', 'resume', 'still', 'without', 'out'];
   const odd = args.filter((a) => a.startsWith('--') && !known.includes(a.slice(2)));
   if (odd.length) { console.error(`No option ${odd.join(', ')}. There are: ${known.map((k) => `--${k}`).join(' ')}`); process.exit(1); }
 }
