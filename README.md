@@ -1,7 +1,8 @@
 # depthsmith
 
-**An agent skill that settles your brand identity and builds an original 3D scroll-animated landing page in it.**
-It works with Claude Code, Codex and any agent that reads the open Agent Skills format (`SKILL.md`).
+**An agent skill that settles your brand identity and builds an original 3D landing page with scroll animation in it.**
+It works with Claude Code, Codex and any agent that reads the open Agent Skills format (`SKILL.md`), and builds with
+three.js and, where it is installed, Blender.
 
 Most 3D landing pages an agent builds look the same: a glossy blob in a gradient, some particles, a headline
 beside it. Most redesigns also lose things: the old page's plans, numbers, questions and links disappear
@@ -170,7 +171,7 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 | `scripts/palettes.mjs` | Turns your brand colour, and colours from your product's world, into complete palettes that pass every contrast rule |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, how far apart the action and object colours are, and whether the page's colours are your product's own or clearly different |
 | `scripts/check-skill.mjs` | For work on the skill itself: checks its frontmatter, the files it names and its syntax |
-| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`, `model.html`, `matter.html`, `light.html`), and three whole pages with their concepts, for fictional businesses (`hark/`, `tare/`, `burr/`) |
+| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`, `model.html`, `matter.html`, `light.html`), the Blender scripts and the models, pictures and films made from them (`glass/`, `model/`, `matter/`, `light/`), and three whole pages with their concepts, for fictional businesses (`hark/`, `tare/`, `burr/`) |
 
 ## Requirements
 
