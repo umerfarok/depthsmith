@@ -417,17 +417,20 @@ if film:
     relight(hours[0])
     shape = float(flag('height', 0.5625))
     tall = shape > 1
-    count, asked = int(film), flag('at')
+    count, asked, sharp = int(film), flag('at') or flag('sharp'), '--sharp' in args
     scene.render.image_settings.color_mode = 'RGBA' if '--clear' in args else 'RGB'
     scene.render.film_transparent = '--clear' in args
-    cycles.samples = int(flag('samples', 128))
+    cycles.samples = int(flag('samples', 384 if sharp else 128))
+    if sharp: scene.render.image_settings.quality = int(flag('quality', 90))
     for width in map(int, flag('widths', '780' if tall else '1600').split(',')):
+        named = width
+        if sharp: width = round(width * 1.5)
         scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = width, round(width * shape), 100
-        folder, shown = os.path.join(out, ('try' if asked else f'film{"-tall" if tall else ""}-w{width}')), []
-        shutil.rmtree(folder, ignore_errors=True)  # frames of an earlier film would play on in this one
+        folder, shown = os.path.join(out, ('try' if asked and not sharp else f'film{"-tall" if tall else ""}-w{named}')), []
+        if not sharp: shutil.rmtree(folder, ignore_errors=True)  # frames of an earlier film would play on in this one
         for i, p in enumerate(map(float, asked.split(','))) if asked else ((i, i / max(1, count - 1)) for i in range(count)):
             shot(p, tall) if shot.__code__.co_argcount > 1 else shot(p)
-            path = os.path.join(folder, (f'{"tall-" if tall else ""}{p:.2f}' if asked else f'{i:03}') + '.webp')
+            path = os.path.join(folder, (f'sharp-{p:.2f}' if sharp else f'{"tall-" if tall else ""}{p:.2f}' if asked else f'{i:03}') + '.webp')
             scene.render.filepath = path
             bpy.ops.render.render(write_still=True)
             # A busy graphics card can give back an empty frame and call it done.

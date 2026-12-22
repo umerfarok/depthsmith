@@ -255,6 +255,12 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
 
 - **Frames** come to 15 to 40 KB at 1600px, so 60 of them are 1 to 2 MB: load them near their chapter, with frame 0 as the poster in
   the HTML. 40 to 60 for a slow move, 90 for a turn. A few seconds each to make: run the whole film in the background.
+- **Sharp where it rests.** A film is a little soft, which nobody sees while it moves and everybody sees when it stops. Once the
+  frames are made, run the same line again with `--sharp 0,0.5,1`, the places where the words hold the scroll, and give the pictures
+  to `createSequence()` as `sharp`. They lie over the film at rest, half as large again.
+- **Live beside filmed.** The two stand on one page and are compared: the live scene takes the same model with its `--skin`, the same
+  matter, the same lamps' places and warmth in its studio, and keeps the distance at which it holds. Where it still looks poorer,
+  film the section and let the hand choose the frame.
 - **The ground is the page's own.** `sky(role('paper'), 0.5, seen=role('paper'))` shows the paper to the camera and any light you like
   to the thing, so the film has no edge. Or `--clear`, and lay it over the page.
 - **One move, one thing learnt.** The camera starts on a detail and ends on what it belongs to, or the other way round. `sharp` is

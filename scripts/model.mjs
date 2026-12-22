@@ -33,7 +33,8 @@
 //              shadow: --ground without it)
 //   --film     60: that many frames of shot(p), as the scroll will play them (blocks/sequence.js). --at 0,0.5,1 makes only those, to look at.
 //              --height 0.5625 of the width; more than 1 is for a phone, and shot(p, tall) hears of it. --widths, --samples 128,
-//              --quality 82, --clear for no ground
+//              --quality 82, --clear for no ground. Then, once the film is made, the same line with --sharp 0,0.5,1: a picture half as
+//              large again for each place where the scroll comes to rest, laid beside the frames
 //   --still    frame 0 alone, for a poster, a phone still or the social picture
 //   --without  parts to leave out of the pictures, by name (cover,screws), to see or show what is behind them. The model keeps them
 //

@@ -8,7 +8,7 @@
 <meta name="description" content="One small box, live with its surfaces in textures and filmed with a lens: the scroll opens both.">
 <!-- A test bench for scripts/matter.py, model.mjs --skin and --film, not a design. Serve the repo root: node scripts/serve.mjs .
      node scripts/model.mjs examples/matter/box.py --palette examples/matter/palette.css --glb examples/matter/box.glb --skin 1024
-     node scripts/model.mjs examples/matter/box.py --palette examples/matter/palette.css --film 36 --height 1 --widths 800 -->
+     node scripts/model.mjs examples/matter/box.py --palette examples/matter/palette.css --film 36 --height 1 --widths 800, then again with --sharp 0,1 -->
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
@@ -44,7 +44,8 @@ const engine = createEngine(), theme = createTheme();
 const stage = createStage(document.getElementById('stage'), {
   shadows: true, environment: (renderer) => studioEnvironment(renderer, { ambient: theme.get('ground'), floor: 0.8 }),
 });
-const film = createSequence(document.getElementById('film'), { count: 36, src: (i) => `matter/film/${String(i).padStart(3, '0')}.webp`, fit: 'contain' });
+const film = createSequence(document.getElementById('film'), { count: 36, src: (i) => `matter/film/${String(i).padStart(3, '0')}.webp`, fit: 'contain',
+  sharp: { 0: 'matter/film/sharp-0.00.webp', 1: 'matter/film/sharp-1.00.webp' } });
 const box = await loadModel('matter/box.glb', { width: 2 });
 stage.scene.add(box.object);
 theme.shade(stage.shadowGround({ y: 0, opacity: 0.4 }).material, 'ground');

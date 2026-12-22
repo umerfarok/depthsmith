@@ -133,8 +133,8 @@ always a studio:
 Whatever it is, it has:
 
 - **depth:** forms at near, mid and far, with the near ones crossing the frame edge;
-- **designed light:** falloff, separation from the ground, and changes by chapter when the story says
-  so;
+- **designed light:** one light with an edge and a direction, and most of the picture falling away from it. Where everything is
+  equally visible, nothing is looked at. It separates the thing from the ground, and changes by chapter when the story says so;
 - **atmosphere** that separates depths and is felt, not seen;
 - **surface detail** on every material: no flat colour;
 - **a finish:** tone mapping, grain, a vignette, and bloom only on light sources;
@@ -170,7 +170,7 @@ Open a photograph of the real one first and work from it:
    towards ochre: the block turns it, in CSS take about 15 off its `h`.
 9. No two copies are one copy. A row, a street, a shelf: each has its own tone, grain, turn and wear, and one is out of line.
 10. Somebody was just here. A thing alone on a clean floor is a showroom; the cup, the wet ring, the glove, the open page beside it
-    say what it is for. One or two, where the eye goes second.
+    say what it is for, and the maker's pencil mark inside says whose hands it came from. One or two, where the eye goes second.
 11. Crop the render at full size beside the photograph (`model.mjs --close <part>`). Name what gives it away, fix that, and crop
     again. The page may go no closer than the last crop that held.
 
@@ -190,6 +190,8 @@ its shot, the product it shows, its one motion, and what the visitor knows after
   3D world (`palette.md`);
 - density alternates: a dense section is followed by an open one;
 - where two neighbours show the same object, its side, scale and angle all change;
+- the words do not always stand at the left with the picture at the right: a third of the sections at most;
+- a thing stands somewhere. Cut out on flat colour it is a shop listing, in the price list too: give it a shelf, a bench, a wall;
 - every three sections have at least one full-bleed moment;
 - the first screen's device comes back at the close, changed by what the visitor now knows. A page that spends its idea in the first
   act ends on a button.
