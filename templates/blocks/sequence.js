@@ -1,25 +1,28 @@
 // depthsmith image sequence: frames rendered offline, drawn to a canvas by scroll progress. The way the best
 // hardware pages turn a photoreal product, where a live scene cannot reach its glass, metal or food
 // (references/three.md, "A film"). scripts/model.mjs --film makes them.
-// - Frame 0 loads at once, the rest when the film comes within two screens of the visitor: a film at the foot of the page costs
-//   nothing to somebody who never gets there. They load first and last, then by halves (the middle, the quarters, ...), so a fast scroll early shows a
-//   coarse turn rather than a frozen one, and the page draws the nearest frame that has arrived.
+// - Frame 0 loads at once, a first few when the film comes within two screens of the visitor, and the rest once it moves. A film
+//   at the foot of the page costs nothing to somebody who never gets there, and one in the first screen nothing to somebody who
+//   only reads the headline. They load first and last, then by halves (the middle, the quarters, ...), so a fast scroll early
+//   shows a coarse turn rather than a frozen one, and the page draws the nearest frame that has arrived.
 // - Frame 0 is the poster: draw it in the HTML too (an <img> under the canvas) so it is the largest paint.
 // - Under reduced motion or Save-Data, show the rest frame as an image and do not create the sequence.
 // - The browser keeps the decoded frames and may drop them under memory pressure, so size the frames for the
 //   slot: about 1600px wide on a desktop, 800px on a phone, WebP or AVIF, 40 to 90 frames.
-
 // - A film is a little soft, and nobody sees it while it moves. Where it comes to rest they look: give those places a sharp picture
 //   (model.mjs --sharp), and it is laid over the film as soon as the scroll stands still there.
-
-// createSequence(container, { count, src, sharp, fit, maxDpr, parallel })
+//
+// createSequence(container, { count, src, sharp, fit, at, first, maxDpr, parallel })
 //   count: how many frames; src(i): the URL of frame i (pick the phone set by width inside it).
 //   sharp: { 0: 'film/sharp-0.00.webp', 1: 'film/sharp-1.00.webp' }, by the progress they stand at.
 //   fit: 'cover' (fills the container, cropping) or 'contain' (shows the whole frame).
+//   at: [0.5, 0.5], the point of the picture that stays in view when it is cropped, and of the container where it stands, as in
+//     object-position: [0, 0] keeps the top left.
+//   first: how many frames come before the film moves.
 //   show(p): shows the frame for progress p (0..1). It draws only when the frame on screen changes.
 //   ready: resolves once frame 0, the poster, has arrived, and rejects when it cannot be had.
 //   loaded: how many frames have arrived.
-export function createSequence(container, { count, src, sharp = {}, fit = 'cover', maxDpr = 2, parallel = 6 } = {}) {
+export function createSequence(container, { count, src, sharp = {}, fit = 'cover', at = [0.5, 0.5], first = 9, maxDpr = 2, parallel = 6 } = {}) {
   if (!container) throw new Error('createSequence: container not found');
   if (!(count > 1)) throw new Error('createSequence: count must be 2 or more');
   if (typeof src !== 'function') throw new Error('createSequence: src(i) must return the URL of frame i');
@@ -62,7 +65,7 @@ export function createSequence(container, { count, src, sharp = {}, fit = 'cover
     const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
     if (alpha === 1) ctx.clearRect(0, 0, cw, ch);
     ctx.globalAlpha = alpha;
-    ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
+    ctx.drawImage(img, (cw - w) * at[0], (ch - h) * at[1], w, h);
     ctx.globalAlpha = 1;
   };
 
@@ -128,16 +131,26 @@ export function createSequence(container, { count, src, sharp = {}, fit = 'cover
 
   // A frame that fails is a broken path. It is said aloud, by its address, and the others still come: one lost frame shows as its
   // neighbour, and must not stop the film.
-  let next = 1;
-  const worker = async () => {
-    while (next < order.length && !disposed) await fetchFrame(order[next++]).catch(reportError);
+  let next = 1, busy = 0, reached = false, moved = false;
+  const load = () => {
+    if (!reached) return;
+    const until = moved ? count : Math.min(count, first);
+    while (busy < parallel && next < until && !disposed) {
+      busy++;
+      fetchFrame(order[next++]).catch(reportError).finally(() => { busy--; load(); });
+    }
+    for (const [i, picture] of rests) {
+      if (picture.asked || !(moved || i === want)) continue;
+      picture.asked = true;
+      fetchPicture(picture.url).then((img) => { picture.img = img; if (!disposed && i === want) settle(); });
+    }
   };
   const ready = fetchFrame(0);
   const near = new IntersectionObserver(([e]) => {
     if (!e.isIntersecting) return;
     near.disconnect();
-    for (let k = 0; k < parallel; k++) worker();
-    for (const [i, picture] of rests) fetchPicture(picture.url).then((img) => { picture.img = img; if (!disposed && i === want) settle(); });
+    reached = true;
+    load();
   }, { rootMargin: '200% 0px' });
   near.observe(container);
 
@@ -151,6 +164,7 @@ export function createSequence(container, { count, src, sharp = {}, fit = 'cover
       if (next === want) return;
       want = next;
       settle();
+      if (!moved) { moved = true; load(); }
     },
     dispose() {
       disposed = true;

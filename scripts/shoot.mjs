@@ -67,7 +67,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { launch, sleep } from './chrome.mjs';
+import { aboutThePage, launch, sleep } from './chrome.mjs';
+import { runFolder } from './folder.mjs';
 import { compose } from './sheet.mjs';
 
 const args = process.argv.slice(2);
@@ -87,7 +88,7 @@ const stops = placed ? [{ label: 'placed', p: null }] : (flag('at') ?? (args.inc
 });
 if (args.includes('--no-words') && args.includes('--legible')) { console.error('--legible measures words; leave --no-words out.'); process.exit(1); }
 const pageName = new URL(url).pathname.replace(/\.html?$/, '').split('/').filter(Boolean).slice(-2).join('-') || 'index';
-const out = resolve(flag('out', join('.depthsmith/shots', pageName)));
+const out = flag('out') ? resolve(flag('out')) : runFolder('shots', pageName);
 const sampleBox = flag('sample') ? flag('sample').split(',').map(Number) : null;
 if (sampleBox && (sampleBox.length !== 4 || sampleBox.some(Number.isNaN))) throw new Error('--sample needs x,y,w,h');
 const wait = Number(flag('wait', 2500));
@@ -353,7 +354,6 @@ const walkDown = async (w, h) => {
 // The visible part of the first matching element that is on screen, in page coordinates for the screenshot clip.
 const clipBox = (selector) => `(() => {
   const els = [...document.querySelectorAll(${JSON.stringify(selector)})];
-  if (!els.length) throw new Error(${JSON.stringify(`--clip: no element matches ${selector}`)});
   const r = els.map((el) => el.getBoundingClientRect())
     .find((b) => b.width && b.height && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth);
   if (!r) return null;
@@ -432,11 +432,13 @@ const popups = `(() => {
   const name = (e) => [e.id, e.className?.baseVal ?? e.className, e.getAttribute('aria-label'), e.getAttribute('title')].join(' ');
   const vendor = /onetrust|cookiebot|usercentrics|didomi|truste|cookieyes|cky-|termly|klaviyo|iubenda|osano|privy-/i;
   const popup = /cookie|consent|gdpr|newsletter|pop-?up|modal|subscribe|privacy/i;
+  // One in a shadow tree has a name that says nothing. It asks about cookies, and has something to press.
+  const asks = (e) => e.shadowRoot && /cookie/i.test(e.shadowRoot.textContent) && e.shadowRoot.querySelector('button, a, [role="button"]');
   let hidden = 0;
   for (const e of document.querySelectorAll('body *')) {
     const n = name(e);
     const floats = () => /fixed|sticky/.test(getComputedStyle(e).position);
-    if (!(vendor.test(n) || (e.matches('dialog[open], [role="dialog"], [aria-modal="true"]')) || (popup.test(n) && floats())) || e.querySelector('main, h1')) continue;
+    if (!(vendor.test(n) || asks(e) || (e.matches('dialog[open], [role="dialog"], [aria-modal="true"]')) || (popup.test(n) && floats())) || e.querySelector('main, h1')) continue;
     e.style.setProperty('display', 'none', 'important');
     hidden++;
   }
@@ -492,7 +494,13 @@ try {
           await new Promise((r) => setTimeout(r, 150));
         }
         scrollTo({ top: 0, behavior: 'instant' });
-        await new Promise((r) => setTimeout(r, 300));
+        // A number that counts up is read when it has arrived: the words have to stay the same for half a second.
+        for (let last = null, same = 0, tries = 0; same < 2 && tries < 20; tries++) {
+          const now = document.body.innerText;
+          same = now === last ? same + 1 : 0;
+          last = now;
+          await new Promise((r) => setTimeout(r, 250));
+        }
       })()`);
       const file = join(out, `content-w${w}.json`);
       writeFileSync(file, JSON.stringify(await evaluate(contentSource), null, 2));
@@ -512,7 +520,7 @@ try {
     turned = 0;
     if (clean) await evaluate(popups); // an open one often locks the scroll
     if (!wheel && stops.some((s) => s.p > 0) && await evaluate('document.documentElement.scrollHeight - innerHeight < 2')) {
-      report('stuck', 'the document does not scroll: the page is still loading (raise --wait), or it scrolls by its own script (--wheel 12000)');
+      report('stuck', 'the document does not scroll: the page is still loading (raise --wait), scrolls by its own script (--wheel 12000), or is a robot check (leave it, and take another site)');
     }
     if (noWords) await evaluate(`(document.head.append(Object.assign(document.createElement('style'), { textContent: '*, *::before, *::after { -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important } svg text { fill: transparent !important } header, [role=banner] { visibility: hidden !important }' })),
       document.querySelectorAll('body *').forEach((e) => { if (getComputedStyle(e).backgroundClip === 'text') e.style.setProperty('background-image', 'none', 'important'); }), true)`);
@@ -541,6 +549,7 @@ try {
       await sleep(settle);
       const moved = localPage && landed !== null ? await evaluate('scrollY') - landed : 0;
       if (Math.abs(moved) > 2) report('scroll', `${stop.label}: the page moved its own scroll by ${Math.round(moved)}px while nobody touched it`);
+      if (clipSelector && !(await evaluate(`Boolean(document.querySelector(${JSON.stringify(clipSelector)}))`))) throw aboutThePage(`--clip: nothing on the page matches ${clipSelector}`);
       const clip = clipSelector ? await evaluate(clipBox(clipSelector)) : null;
       if (clipSelector && !clip) { console.log(`--clip ${clipSelector} is off screen at w${w} ${stop.label}; skipped`); continue; }
       const { data } = await send('Page.captureScreenshot', clip ? { format: 'png', clip } : { format: 'png' });
@@ -576,7 +585,7 @@ try {
     if (lateType.size) report('type', `never loaded, so the shots show a fallback face: ${[...lateType].join(', ')}`);
     // A page that never left its loader, or scrolls by its own script, gives the same picture at every stop.
     if (seen.length > 2 && seen.every((s) => same(s, seen[0]))) {
-      report('stuck', `all ${seen.length} shots show the same picture. The page is still loading (raise --wait), or it scrolls by its own script (--wheel 12000)`);
+      report('stuck', `all ${seen.length} shots show the same picture. The page is still loading (raise --wait), scrolls by its own script (--wheel 12000), or is a robot check (leave it, and take another site)`);
     }
   }
   if (sheet || walk) await open('about:blank');

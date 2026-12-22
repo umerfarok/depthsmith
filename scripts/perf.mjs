@@ -33,12 +33,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { aboutThePage, launch, sleep } from './chrome.mjs';
+import { runFolder } from './folder.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const url = args.find((a) => /^https?:/.test(a));
 if (!url) { console.error('Usage: node perf.mjs <url> [--profiles phone,desktop] [--out dir] [--no-controls] [--away selector]'); process.exit(1); }
-const out = resolve(flag('out', '.depthsmith/perf'));
+const out = flag('out') ? resolve(flag('out')) : runFolder('perf');
 const local = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(new URL(url).hostname);
 const away = flag('away', '');
 const clicks = local && !args.includes('--no-controls');

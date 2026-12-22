@@ -23,8 +23,8 @@ rack.
 
 Sources, in order: the product's own documents and photographs; the trade's suppliers, whose product pages show the tools,
 forms and labels up close; its standards and manuals, where the exact layout, order and limits are written; museum and
-archive collections. Many of those turn scripts away: the encyclopedia's article on the thing has its picture (`shoot.mjs <url>
---clip 'table.infobox'`). Look at them with `shoot.mjs`. A standard is usually a PDF: read its
+archive collections. Look at them with `shoot.mjs`, and at one picture with `--clip`. Many turn scripts away
+(an error 403 or 429, a robot check): leave them alone, and take the next source. A standard is usually a PDF: read its
 text, and its figures as pictures. What you know without having looked is marked "from memory". One line each:
 
 ```

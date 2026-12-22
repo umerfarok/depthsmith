@@ -233,7 +233,7 @@ chapter, a photographed or textured surface.
    that makes its case. Nothing else yet: no other section, no signature, no vignette. Where the first screen is itself a screen of
    the product, build that one from its source (`craft.md`, "The product kit").
    - **Decide first where its canvas lives** (`three.md`): it is the one thing that is expensive to change later.
-   - **Colour.** Every colour in the scene is bound to its role with `theme.js`, never typed as a hex. Matter that is no role (timber,
+   - **Colour.** Every colour in the scene is bound to its role, never typed as a hex: with `theme.js` live, with `role()` in a film. Matter that is no role (timber,
      sand, steel, stone) is a mix of two of them (`theme.mix()`). A thing with one true colour (a lemon, a brick, a warning light)
      takes it from the palette's `extra`. A photograph keeps its own.
 3. Shoot it (`--widths 1440,375 --at 0,0.25,0.5,0.75,1 --sheet --legible`, and once with `--widths 1280 --height 720`), open every shot

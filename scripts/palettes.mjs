@@ -27,12 +27,13 @@
 // Writes palettes.json and prints a table for the chat. Exits 2 if a palette still fails or two are too alike.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { runFolder } from './folder.mjs';
 import { LABEL_NEED, NEUTRAL, PAIRS, apart, chroma, deltaE, fromLch, hexToRgb, hue, hueGap, ratio, toLch } from './color.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
 const fail = (message) => { console.error(message); process.exit(1); };
-const out = resolve(flag('out') ?? '.depthsmith');
+const out = flag('out') ? resolve(flag('out')) : runFolder();
 const file = join(out, 'palettes.json');
 const ORDER = ['paper', 'ground', 'ink', 'light', 'muted', 'muted-dark', 'action', 'action-ink', 'action-dark', 'action-ink-dark',
   'action-border', 'object', 'object-dark'];

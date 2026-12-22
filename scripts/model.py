@@ -16,7 +16,7 @@ def flag(name, default=None):
     if not value or value[0].startswith('--'): fail(f'--{name} needs a value: the head of model.mjs says which')
     return value[0]
 if bpy.app.version < (4, 2, 0): fail(f'This is Blender {bpy.app.version_string}, and 4.2 or newer is needed. BLENDER_PATH names another one')
-source, out = os.path.abspath(args[0]), os.path.abspath(flag('out', '.depthsmith/model'))
+source, out = os.path.abspath(args[0]), os.path.abspath(flag('out', 'model' if os.path.basename(os.getcwd()) == '.depthsmith' else '.depthsmith/model'))
 matter.folder = os.path.dirname(source)
 
 # Colours: Blender's shaders want linear light, a palette is written in sRGB.
@@ -156,7 +156,9 @@ def drawn(layer):
     for inner in layer.children: yield from drawn(inner)
 things = [o for o in dict.fromkeys(drawn(bpy.context.view_layer.layer_collection)) if o.type in KINDS]
 bpy.context.view_layer.update()
-if not things: fail('Nothing was built: the scene has no meshes')
+if not things:
+    copies = [o.name for o in scene.objects if o.type == 'EMPTY' and o.instance_type == 'COLLECTION']
+    fail(f'The scene holds only instances of collections ({", ".join(copies[:3])}): give it one real mesh too, or make them real' if copies else 'Nothing was built: the scene has no meshes')
 
 # What was made: the size in millimetres and the triangles of every part, heaviest first.
 def measure(these):

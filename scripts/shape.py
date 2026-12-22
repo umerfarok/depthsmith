@@ -15,7 +15,8 @@
 #   sheet('cover', place, 0.12, 0.12, cloth(..., flat=True))                            whatever is flat and bends: place(x, y) gives the point in space
 #   joined('unit', plate, wheel_a, wheel_b)                                             several parts become one
 #
-# axis: the way a turned or cut thing points, 'x', 'y' or 'z'. at: where it stands. Every one gives the object, and names it.
+# axis: the way a turned or cut thing points, 'x', 'y' or 'z'. An outline's (a, b) lies as (x, y) for 'z', (y, z) for 'x' and (z, x)
+# for 'y'. at: where it stands. Every one gives the object, and names it.
 import math
 import bpy, bmesh
 import numpy as np

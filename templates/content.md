@@ -8,7 +8,7 @@ Current page: <url>, about <n> words, <n> sections, <n> links.
 
 ## Sections
 
-### 1. <section name on the current page> ==> <section or chapter on the new page>
+### 1. <section name on the current page> ==> <its section on the new page: filled in at step 4, once there is a concept>
 
 - **Claim:**
 - **Details:** (every list item, step, feature line)

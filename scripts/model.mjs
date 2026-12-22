@@ -87,7 +87,7 @@ for (const stream of [run.stdout, run.stderr]) {
 }
 run.on('close', (code, signal) => {
   // Without a code it was ended from outside, or crashed: on macOS and Linux that comes as a signal.
-  if (code !== 0) { console.error([...log.slice(-30), signal ? `Blender ended with ${signal}` : ''].filter(Boolean).join('\n')); process.exitCode = 1; return; }
+  if (code !== 0) { console.error([...log.slice(-30), signal ? `Blender ended with ${signal}` : '', args.includes('--film') && !args.includes('--at') ? 'The frames made so far are kept: the same line with --resume goes on from there.' : ''].filter(Boolean).join('\n')); process.exitCode = 1; return; }
   if (!args.includes('--glb')) return;
   const glb = resolve(args[args.indexOf('--glb') + 1]), bytes = readFileSync(glb);
   console.log(`glb       ${Math.round(bytes.length / 1024)} KB, ${Math.round(brotliCompressSync(bytes).length / 1024)} KB from a server that compresses it: ${glb}`);

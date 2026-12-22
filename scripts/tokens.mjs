@@ -542,5 +542,7 @@ if (flag('out')) {
   }
   const lead = ranked(chromatic, 4);
   console.log(`${flag('out')}: ${files.length} files, ${total(kinds.surface) + total(kinds.text) + total(kinds.line) + total(kinds.other)} colour uses, ${base.size} base variables, ${scoped.size} other scopes.`);
-  if (lead.length) console.log(`Most used chromatic colours: ${lead.map(([k, n]) => `${k} (${n})`).join(', ')}`);
+  // Without the package a class name has no value, and what is left would name the wrong colour.
+  if (twDeclared && !twDir) console.log('The most used colour is not known: Tailwind is a dependency here but is not installed. Install the project\'s packages, or pass --tailwind <dir>.');
+  else if (lead.length) console.log(`Most used chromatic colours: ${lead.map(([k, n]) => `${k} (${n})`).join(', ')}`);
 } else console.log(report);
