@@ -152,21 +152,27 @@ before going on: model it where this machine has a 3D program, adapt a CC0 model
 **A thing you want to touch.** Objects made by a script, in code or in a 3D program, fail in one way: right shape, plastic surface.
 Open a photograph of the real one first and work from it:
 
-1. Name five details in the photograph that nobody would invent (the rolled lip, the seam, the screw, the worn corner, the
+1. Model the part the money goes into. A buyer of the thing knows what is inside it, or behind the lid, and looks there first: a
+   plain box in its place says the maker has never opened one.
+2. Name five details in the photograph that nobody would invent (the rolled lip, the seam, the screw, the worn corner, the
    maker's plate) and build at least three.
-2. No edge is sharp. Every edge the light crosses gets a bevel, however small, and catches a line of light.
-3. No surface is one value. Its colour drifts by a few per cent, and its roughness more: smoother where hands and cloths go,
+3. No edge is sharp. Every edge the light crosses gets a bevel, however small, and catches a line of light.
+4. No surface is one value. Its colour drifts by a few per cent, and its roughness more: smoother where hands and cloths go,
    duller where nobody wipes. `touched()` in `materials.js` does this with no picture file, wood grain and brushed metal
    included.
-4. Parts of different matter meet with a gap, a lip or a shadow line, never as two colours of one skin.
-5. Give a glossy thing something to reflect (`three.md`, "Studio light"): in an even room, enamel, glass and lacquer all
+5. Parts of different matter meet with a gap, a lip or a shadow line, never as two colours of one skin.
+6. Give a glossy thing something to reflect (`three.md`, "Studio light"): in an even room, enamel, glass and lacquer all
    turn to plastic.
-6. It stands on something: a thin dark line where it touches, then the soft shadow. The ground answers with a little of its
+7. It stands on something: a thin dark line where it touches, then the soft shadow. The ground answers with a little of its
    colour.
-7. Its shadow is the ground with less light on it, never black laid over: black over yellow turns olive, over pink turns
+8. Its shadow is the ground with less light on it, never black laid over: black over yellow turns olive, over pink turns
    grey. In the scene `theme.shade(material, 'paper')`, in CSS `oklch(from var(--paper) calc(l * 0.82) c h)`. A dark yellow leans
    towards ochre: the block turns it, in CSS take about 15 off its `h`.
-8. Crop the render at full size beside the photograph. Name what gives it away, fix that, and crop again.
+9. No two copies are one copy. A row, a street, a shelf: each has its own tone, grain, turn and wear, and one is out of line.
+10. Somebody was just here. A thing alone on a clean floor is a showroom; the cup, the wet ring, the glove, the open page beside it
+    say what it is for. One or two, where the eye goes second.
+11. Crop the render at full size beside the photograph (`model.mjs --close <part>`). Name what gives it away, fix that, and crop
+    again. The page may go no closer than the last crop that held.
 
 **Draw one set of things, and use it all the way down the page.** The hero's object comes back smaller, from above, by night,
 in a row, cut open, as the price list. It costs one model, keeps the page one world, and lets each be drawn properly. Change
@@ -176,7 +182,7 @@ wallpaper.
 ## 4. A different composition in each section
 
 Plan before building, in `.depthsmith/layout.md`. Write one line per section: its pattern, its ground,
-the product it shows, its one motion, and what the visitor knows after that motion. For each story chapter, add three keyframes
+its shot, the product it shows, its one motion, and what the visitor knows after that motion. For each story chapter, add three keyframes
 (start, middle and end): where the object, the camera and the words are. Mark the peak (`concept.md`) and the rests. Then check:
 
 - no pattern appears twice in a row;
@@ -184,7 +190,15 @@ the product it shows, its one motion, and what the visitor knows after that moti
   3D world (`palette.md`);
 - density alternates: a dense section is followed by an open one;
 - where two neighbours show the same object, its side, scale and angle all change;
-- every three sections have at least one full-bleed moment.
+- every three sections have at least one full-bleed moment;
+- the first screen's device comes back at the close, changed by what the visitor now knows. A page that spends its idea in the first
+  act ends on a button.
+
+**The shots,** as in a film: *wide* (the place), *whole* (the thing), *close* (a part fills the screen), *detail* (a part of a part,
+soft before and behind). A page that shows the whole thing nine times is a catalogue. At most a third of the screens are whole, at
+least two are close or nearer, and no two neighbours use the same one from the same side. A close shot is lit for that part and
+framed on it: a small thing at the edge of a wide one is not a close shot. Whatever the live scene cannot carry at that distance is
+filmed (`three.md`, "A film").
 
 Take each section's shape from the trade first (`trade.md`, section 3). Where the trade has none, or it reads badly on a
 phone, these are patterns for dense content:
@@ -231,6 +245,9 @@ pictures alone? Then walk it section by section with its bar shot beside it at t
 2. Name one thing the bar does here that this section does not, and do it.
 3. Check the product shown against the real product, and the story's data.
 4. Check that every caption says something true and specific.
+
+Then open every shot at full size, 1440 and 375, one after another, and hunt faults: what floats, is cut off, ends in the air or
+says another number than its neighbour. Read `layout.md` against the page: what was planned and is not there?
 
 Then remove anything that serves neither the claim nor the concept: a decoration, a second idea, a move
 that means nothing. The caps in `critique.md` say what a finished page may not show.

@@ -155,7 +155,7 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 | `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, on contact sheets, plus the whole page on one picture, the contrast of every line of words against what is really behind it, the audit report, the content inventory, element clips and computed styles for checking product screens against the real ones, and runs without words, motion or WebGL. It also shoots other people's sites |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet, to compare them in one look |
 | `scripts/perf.mjs` | A true first visit on a throttled phone and a desktop: load, scroll frames, draw calls, how fast controls answer, redraws at rest, memory leaks and what a visit leaves running in an app, each against a budget |
-| `scripts/model.mjs` | With Blender on the machine: builds an object or a whole place from a script, exports it for the live page, bakes the light of a place into one picture, and photographs an object, still or turning |
+| `scripts/model.mjs` | With Blender on the machine: builds an object or a whole place from a script in real matter (wood, metal, stone, cloth, brick, wear), exports it for the live page, bakes the light of a place into one picture, shows any part close up, and films the thing with a lens, frame by frame, for the scroll to play |
 | `scripts/tokens.mjs` | Your product's theme read from its source: colours by use, theme variables, type, radii, shadows, motion, icons and UI primitives |
 | `scripts/outline.mjs` | A map of a long page or module by line, so the agent reads only the part it changes |
 | `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |
@@ -164,7 +164,7 @@ and it takes its own recommendation at each. Then it ports the page into your pr
 | `scripts/palettes.mjs` | Turns your brand colour, and colours from your product's world, into complete palettes that pass every contrast rule |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, how far apart the action and object colours are, and whether the page's colours are your product's own or clearly different |
 | `scripts/check-skill.mjs` | For work on the skill itself: checks its frontmatter, the files it names and its syntax |
-| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`, `model.html`, `light.html`), and three whole pages with their concepts, for fictional businesses (`hark/`, `tare/`, `burr/`) |
+| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`, `model.html`, `matter.html`, `light.html`), and three whole pages with their concepts, for fictional businesses (`hark/`, `tare/`, `burr/`) |
 
 ## Requirements
 

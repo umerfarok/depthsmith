@@ -12,10 +12,10 @@ When working on the skill itself:
   which its head explains.
 - Read a changed guide as an agent that has read nothing after it: no step may need what a later one produces.
 - Take examples in the guides from unrelated products, never from a real run: an agent copies them.
-- Scripts stay zero-dependency Node. `model.py` is the one that runs inside Blender, for those who have it: nothing in the run may need it.
+- Scripts stay zero-dependency Node. `model.py` and `matter.py` are the ones that run inside Blender, for those who have it: nothing in the run may need it.
 - Run `node scripts/check-skill.mjs` before every commit. It fails on frontmatter an agent cannot read, a file that is
   named but missing, and a syntax error.
-- After changing a block, shoot its bench (`examples/blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`, `model.html`, `light.html`) and the samples, and look.
+- After changing a block, shoot its bench (`examples/blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`, `model.html`, `matter.html`, `light.html`) and the samples, and look.
 - A sample that changes changes its line in `examples/history.md`, which keeps new pages from repeating it.
 - After changing `engine.js` or `stage.js`, mount and unmount the page in an app too (`perf.mjs --away`): a bench never leaves.
 - Test a change on more than one fictional product (see `examples/`) before claiming it works.

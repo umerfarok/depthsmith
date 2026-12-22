@@ -41,6 +41,10 @@ Keep the example in a few files by job, each small enough to read whole. `exampl
 structure; the story's data lives in `data.js`, beside `kit.css`; move the style into `page.css` and the scene
 into `scene.js` once each passes about 300 lines. Each ports to its own place.
 
+**The object comes first.** The idea is what a study shows; the making is where pages lose to the bar. Before any section, bring the
+hero object to the point where it fills the screen and holds (`craft.md`, "A thing you want to touch"; `three.md`, "Matter"), and
+put its close crops beside the photographs. A page of this kind cannot be better than its object.
+
 Bring the study's first screen up to the bar, and build the first chapter in the same look. Shoot them at 1440 by 900, 1280 by 720
 and 375 by 812 with `--sheet`, and give them to a fresh reviewer for the blind test (`critique.md`). If the bar wins every pair,
 raise the first screen before going on. This is a checkpoint, never something to show as the deliverable.
@@ -64,7 +68,8 @@ Append the history line (`concept.md`) as soon as the page is built.
 2. Do the detail pass and the removal pass (`craft.md`, section 7), then run `perf.mjs` and `shoot.mjs --legible` again: a late
    detail is what breaks a frame rate or a line of words, and no still shows it.
 3. Put the middle of the page to the trade test alone (`trade.md`, section 5).
-4. Run the critic loop (`critique.md`) until the page scores 9 or more.
+4. Run the critic loop (`critique.md`) until the page scores 9 and no screen is under 8. Plan for it: the loop is half of the work,
+   and the half that shows.
 
 ## 7. Present it
 

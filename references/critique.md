@@ -12,12 +12,12 @@ Give the reviewer only:
 - the identity from `brand.md`: the reference route and what is taken from it, the palette's roles, the type and the mark;
 - the decisions the user made, from `state.md`, and the rests and the peak from `layout.md`;
 - the whole page on one picture (`shoot.mjs --walk`);
-- contact sheets, with the full shots on disk to open where a sheet is too small: every section at 1440, every chapter at 1280 by
-  720, and the hero, one chapter, one dense section and the close at 375;
+- the full shots of every section at 1440, every chapter at 1280 by 720, and every section at 375, with their contact sheets. It
+  opens the full shots one by one: a sheet hides exactly what separates a 7 from a 9;
 - the bar's sheets from `.depthsmith/bar/` at the same positions, labelled with their sites;
 - the content diff summary, what the page was taken for without its words, and the old page's first screen if there was one.
 
-Ask for the report in its shape below, in at most about 600 words: it comes back into your context. Do not give it your reasoning
+Ask for the report in its shape below, in at most about 900 words: it comes back into your context. Do not give it your reasoning
 or your own assessment.
 
 ## The blind test, first
@@ -61,8 +61,9 @@ Report:
 
 - the blind test results;
 - the overall score, with one sentence on why, and the caps that apply;
-- each screen's layers and their jobs;
-- at most three fixes, ranked and concrete;
+- every screen, in order, with a score of its own and the one thing that keeps it from a 10: what is on it, and what a great studio
+  would have done there instead, in words a builder can act on;
+- the changes to the whole page that would raise the score most, in order, with the score to expect after each;
 - a verdict: ship or not.
 
 **Caps.** The overall score cannot pass the lowest cap that applies, whatever the other rows say:
@@ -83,6 +84,11 @@ Report:
 | Every section enters the same way, or the type is one family's defaults | 7 |
 | The bar wins every pair of the blind test | 7 |
 | A product frame holds marketing copy, a screen or action the product does not have, or styling it does not have | 7 |
+| Filling the screen, the hero object gives itself away: one skin on everything, metal with nothing to mirror, no shadow where it stands, copies that are the same copy | 7 |
+| The same object stands whole and at a similar size on more than a third of the screens | 7 |
+| Two places show the same thing with different values: a dial and its label, a card and its list, a drawing and its number | 7 |
+| What carries the idea on a desktop is missing or too small to read at 375 | 7 |
+| Something `layout.md` planned for the peak or the close is not on the page | 8 |
 | There is no proof before the pricing, or the footer is only a list of links | 8 |
 
 ## Loop
@@ -93,14 +99,19 @@ This is the only loop; other files point here.
 
 1. Walk the caps table yourself against the new sheets, and fix whatever a cap names. A round that only finds a
    cap you could have seen costs a full review.
-2. Send a fresh review with new sheets, to a new reviewer: one that saw the old version is anchored. In the first round, start the
-   insider beside it (`trade.md`, section 5): the sheets, the buyer in one line, and the one question, answered in under 150
-   words.
-3. Write the round into `state.md`: the score, the caps that applied and the three fixes.
-4. Fix the three, in order, and verify again (`verify.md`).
+2. Send a fresh review with new shots, to a new reviewer: one that saw the old version is anchored. Beside it, two readers with one
+   question each, answered in a list:
+   - **the insider,** in the first round (`trade.md`, section 5): the shots and the buyer in one line;
+   - **the fault finder,** in every round: the full shots, `layout.md` and the story's data, and nothing about quality. What floats,
+     is cut off, starts or ends in the air, has a seam, repeats, lies over words, is out of line with its neighbour, says another
+     number than the thing beside it, or was planned and is not there? Every point is a bug, and is fixed.
+3. Write the round into `state.md`: the overall score, the score of every screen, and the caps.
+4. Work through the screens from the lowest score up, until none is under 8, then the changes to the whole page. A cap or a fault
+   comes before both. Verify again (`verify.md`).
 
-Stop at 9 or higher. After three rounds, stop and tell the user the score, what changed and what is
-left. Below 9, the page is not called done.
+Stop at 9 overall with no screen under 8. When a round has not raised the score, no more detail will: the cause is the object or its
+light (make it again, `three.md`, "Matter"), the camera (change the shots, `craft.md`, section 4), or the idea. After five rounds,
+stop and tell the user the score, the weakest screens and what would raise them. Below 9, the page is not called done.
 
 **On the port (step 6)** there is no new loop, only the parity check: put the port's sheets beside the
 example's at the same stops. Any difference that is not a constraint of the stack is a bug; fix it. Send a
@@ -111,7 +122,8 @@ fresh review only if the port changed something the user approved.
 1. Open only the sheets, never the code.
 2. Walk the caps table before you score, and write down for each cap the shot that clears it. A cap with no shot applies.
 3. Run the blind test as pairs, and write what the other page does better in each before you compare them.
-4. Take one point off your overall score. A builder's own 8 is a reviewer's 7.
+4. Take two points off your overall score. A builder's own 9 has been a jury's 7: the idea is what you see, and the making is what
+   they see.
 
 ## Rules the reviewer may not override
 

@@ -3,7 +3,7 @@
 Plain three.js covers everything here. The blocks in `templates/blocks/` implement these recipes, and the head of each explains
 its options; this file keeps what goes wrong. `craft.md` says what the scene must reach.
 
-For the studies, read The stage, Where the canvas lives, Where the object comes from, The scene never covers a word, and
+For the studies, read The stage, Where the canvas lives, Where the object comes from (with Matter), The scene never covers a word, and
 Budget. Read any other section when the concept uses what its heading names.
 
 ## The stage (`stage.js`)
@@ -180,11 +180,15 @@ to be what a photograph should show.
 
 Decide it for the hero object before the study, and for each other thing as it comes. One page often uses all three.
 
+**Watched or touched?** What the visitor turns, sets, opens or colours is live. Everything else may be filmed, and a film has what a
+live scene never will: light that goes round corners, metal that mirrors its room, a lens that leaves the rest soft. A page led by
+a made thing usually wants both: filmed where it comes close, live where it is handled, one model behind the two.
+
 | Way | For | Made with |
 | --- | --- | --- |
 | **Drawn in code** | Marks, paper, boards, boxes, rows of the same thing, anything the scroll bends, cuts or fills | `shapes.js`, `wire.js`, `points.js` |
 | **Modelled** | The hero object and anything seen close: seams, spouts, handles, castings, cloth, a real silhouette | The product's own GLB, or `scripts/model.mjs` with Blender, brought in with `blocks/model.js` |
-| **Photographed** | What the live scene cannot reach (polished metal, glass, food), the poster, the phone's stills, the social picture | The user's own photographs, or `scripts/model.mjs --still` or `--turn`, shown with an `<img>` or `blocks/sequence.js` |
+| **Filmed** | The close-ups, the peak, anything polished, soft or lit through: whatever the visitor only watches | `scripts/model.mjs --film`, played by the scroll with `blocks/sequence.js`; `--still` for the poster, the phone and the social picture; or the user's own photographs |
 
 `node <skill>/scripts/model.mjs --which` says whether this machine has Blender. Where it finds none but you have a connector to a
 running Blender, model and photograph there, and export a GLB. With neither, draw in code to the same detail (`craft.md`, "A thing
@@ -204,17 +208,60 @@ node <skill>/scripts/model.mjs .depthsmith/model/<object>.py --palette .depthsmi
 2. Build the silhouette from few parts, each with a name the page can use (`lid`, `door`, `arm`): turned profiles, a curve with
    a thickness, a box cut by another. Parts that move on the page are objects of their own.
 3. Run it with `--look` after every change and look at the four pictures. Fix the outline before any detail. `--without lid`
-   takes a part away, to see what it hides.
+   takes a part away, to see what it hides. Then `--close lid,valve`: each part alone, filling the picture. That is where a page is
+   judged, and where a model gives itself away.
 4. Give every edge a bevel through `finish()`, a millimetre or two on a thing you can hold, and then the details of `craft.md`.
-5. Three to five materials, named for what they are. Their colours are `role()`s of the palette where the page's colour belongs,
-   and the real matter's elsewhere.
-6. `--glb <file>` exports it and prints the triangles by part: keep the hero to its share (Budget, below). Load it with
-   `loadModel()` and put `touched()` materials on it by name. Something sticks out to one side (a key, a handle)? Name the body in
+5. Three to five materials from the matter library (below), named for what they are. Their colours are `role()`s of the palette
+   where the page's colour belongs, and the real matter's elsewhere.
+6. `--glb <file> --skin 1024` exports it with its surfaces, and prints the triangles by part: keep the hero to its share (Budget,
+   below). Load it with `loadModel()`: any light falls on it as on the original. 2048 where the live camera comes close. What opens
+   on the page is recorded open: a function `apart()` in the script moves the lid away, or its inside stays black. Something sticks out to one side (a key, a handle)? Name the body in
    `about`, or it swings round as it turns.
-7. Take the photographs from the same file, `--on` the role they lie on. Light, lens and shadow colour match the stage, so a
-   still can stand where the live scene was.
+7. Take the stills from the same file, `--on` the role they lie on. Light, lens and shadow colour match the stage, so a still can
+   stand where the live scene was.
 
-A photographed turn cannot follow the pointer, open a lid or change its colour: where the visitor acts on the object, it is live.
+### Matter
+
+One smooth colour is what makes a thing look computed, however well it is shaped. `scripts/matter.py` has what real things are made
+of, ready in any build script: `wood()`, `brushed()`, `cast()` (paint, enamel, a casting), `stone()`, `cloth()`, `bricks()`, and
+`worn()`, which rubs the edges of any of them and darkens the corners. Its head says what each takes.
+
+- Sizes are real: the width between two growth lines, of a thread, of a brick. Take them from a photograph with something in it
+  whose size you know. Grain at three times its size is what turns a box into a toy.
+- Grain runs the length of a board: one material for each direction (`along`), and the ends of a board show the rings.
+- Metal is the picture of its room. Give it lamps with edges, a dark side, and something of the page's colour to mirror; and pale
+  colours, since brass in the hand is lighter than the word.
+- Every object starts its pattern somewhere else, so a row of things is a row of different things. Vary the shape a little too.
+- Two matters beside each other differ in shine before they differ in colour.
+- What the library lacks (leather, bread, skin of a fruit, wet asphalt) is built in the same way: two or three noises of real sizes
+  for colour, shine and relief. Look at the head of each function, and at the photograph.
+
+### A film
+
+The script's own camera, moved by the scroll: a function `shot(p)`, called for every p from 0 to 1. `examples/matter/box.py` is one.
+
+```python
+def shot(p):                                                  # also shot(p, tall), to frame an upright phone its own way
+    lid.rotation_euler.x = math.radians(-70 * p)               # move whatever moves
+    camera((-0.1 + 0.2 * p, -0.3, 0.2), (0, 0, 0.13), lens=60, focus=(0, 0, 0.13), sharp=0.03)
+```
+
+```bash
+node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmith/palette.css --film 60 --at 0,0.5,1     # look first
+node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmith/palette.css --film 60 --widths 1600    # then all of it
+node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmith/palette.css --film 40 --height 1.9     # for phones
+```
+
+- **Frames** come to 15 to 40 KB at 1600px, so 60 of them are 1 to 2 MB: load them near their chapter, with frame 0 as the poster in
+  the HTML. 40 to 60 for a slow move, 90 for a turn. A few seconds each to make: run the whole film in the background.
+- **The ground is the page's own.** `sky(role('paper'), 0.5, seen=role('paper'))` shows the paper to the camera and any light you like
+  to the thing, so the film has no edge. Or `--clear`, and lay it over the page.
+- **One move, one thing learnt.** The camera starts on a detail and ends on what it belongs to, or the other way round. `sharp` is
+  how deep the sharp part is: a finger for a close-up, a hand for a thing, nothing for a place.
+- **Words** stand beside it in the page, never in the film. What the film shows is described in the section's text.
+- Reduced motion and no script show the frame that says most, as an image.
+
+A film cannot follow the pointer, open at a tap or change its colour: where the visitor acts on the object, it is live.
 
 ### A place with baked light
 
@@ -348,9 +395,7 @@ Keep whole letters on one side: half a letter in front looks like a rendering er
   glass, sheen for fabric, iridescence for coated lenses, anisotropy for brushed metal (its texture coordinates must run with the
   brushing, round a reel or along a bar, or the light breaks into facets). One close-up chapter
   shows the material the product is proudest of.
-- **Photoreal past the live scene.** Scrub frames rendered offline (`model.mjs --turn 72`, then `blocks/sequence.js`): 60 to 120
-  frames, sized for the slot (about 1600px wide on a desktop, 800px on a phone), WebP or AVIF at 30 to 80 KB each. Frame 0 is the
-  poster.
+- **Photoreal past the live scene.** A film (above), or `model.mjs --turn 72` for a full turn on the page's ground.
 - **Look closer.** Hotspots are labels (`labels.js`) holding real buttons on the points they explain (a hinge:
   rated for 20,000 openings). They move with the object; give `add()` the `normal` of the surface, and one on the far side hides.
 - **Configure.** Colour and material swatches are a real radio group. A choice changes the object, every view

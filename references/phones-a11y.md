@@ -4,6 +4,9 @@
 
 Most visitors arrive on a phone. They get the same story, readable and fast.
 
+**The idea survives.** Name the one thing that carries it (the scale at the edge, the line between two houses, the letters on the
+sign), and give it room at 375 first: large enough to read, with its numbers. The width it takes comes off the scenery, never off it.
+
 **The scene.** A phone gets the live scene, simplified (fewer props, a pixel ratio of 1.5, no
 transmission), when it holds p95 frames under 20 ms on the phone profile of `perf.mjs`. Otherwise it gets stills rendered from
 the same scenes (`three.md`, "Stills"). Either way, the scene sits where the stage was, sized for it, with no

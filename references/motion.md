@@ -111,7 +111,7 @@ template.
 | Ground shift | The mood or the hour changes | Two fixed grounds crossfading by opacity across a section boundary, in the space between the sections' words |
 | A drawn line | The product's own line: a chart, a route, a trace | `blocks/path-draw.js` through layout anchors, inside one section |
 | A line down the page | The story is a route, and the reader travels it | `path-draw.js` `follow()`, from station to station (below) |
-| A turn of the real thing | A physical product, photoreal, from every side | `blocks/sequence.js`, by progress (`three.md`, "A physical product") |
+| A film of it | The real thing, near enough to touch: a detail, an opening, a turn | `model.mjs --film`, then `blocks/sequence.js` by progress (`three.md`, "A film") |
 
 - Split only display text: a heading, a short statement. Body copy stays plain.
 - The read-along's muted colour passes 4.5:1 on its ground, so no word is unreadable halfway.

@@ -54,7 +54,7 @@ Agent-built 3D landing pages fail in seven ways. Every step below exists to stop
 - Read each reference once, when its step starts (the table below). A section whose heading is not about this product can wait
   until it is.
 - In `examples/`, read only a block's test bench (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`,
-  `surfaces.html`, `model.html`, `light.html`), when you are about to use that block, and `history.md`. The folders are samples for
+  `surfaces.html`, `model.html`, `matter.html`, `light.html`), when you are about to use that block, and `history.md`. The folders are samples for
   people; they show neither the level nor devices to reuse.
 - Keep `state.md` current: the step, the last review, the user's decisions, what comes next. Update it at the end of every
   step and review round. A new session reads it first and goes on from there.
@@ -107,6 +107,8 @@ Each rule has one home, which says how:
 - No style or device is banned. Each comes in when this product gives the reason and the page looks better
   with it, shot both ways (`concept.md`).
 - The third dimension means something: a flat picture could not say it (`concept.md`).
+- The making is where a page loses to the bar, not the idea: the hero object holds when it fills the screen, before any section is
+  built (`example.md`, `three.md`).
 - Every screen is held to the bar, and shows the product instead of describing it, in a world instead of on a flat ground
   (`craft.md`).
 - Every product frame is built from the product's own kit, read from its code, and matches its real screens
@@ -125,7 +127,7 @@ Each rule has one home, which says how:
 | `scripts/shoot.mjs` | Shots at any width, page position or chapter progress, on contact sheets; the audit, the content inventory, computed styles, rendered colour, the legibility of every line of words, the whole page on one picture, and runs without words, motion or WebGL |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet |
 | `scripts/perf.mjs` | What the page costs a visitor on a throttled phone and a desktop, and what a visit leaves running in an app |
-| `scripts/model.mjs` | With Blender: builds an object or a place from a script, exports it for the live scene, bakes a place's light into a picture, and photographs an object in the stage's own light (`scripts/model.py` is its half inside Blender) |
+| `scripts/model.mjs` | With Blender: builds an object or a place from a script, in real matter (`scripts/matter.py`: wood, metal, stone, cloth, brick, wear), exports it for the live scene with its surfaces or its light in pictures, shows any part close up, and films it for the scroll (`scripts/model.py` is its half inside Blender) |
 | `scripts/tokens.mjs` | The product's theme from its source |
 | `scripts/outline.mjs` | A map of a long page or module by line |
 | `scripts/content-diff.mjs` | What the old page, or a list of facts, says that the new page does not |
