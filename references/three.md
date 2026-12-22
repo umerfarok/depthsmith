@@ -17,7 +17,7 @@ Budget. Read any other section when the concept uses what its heading names.
 - Light still moves a colour. A mark that must match the page's colour exactly uses `MeshBasicMaterial` with `toneMapped: false`.
   Lit whites and creams render greyer than their hex, sometimes darker than the paper behind them: measure the rendered body
   (`palette.md`).
-- A light object on a light ground needs a shadow to stand on: `createStage(el, { shadows: true })`,
+- A light object on a light ground needs a shadow to stand on: `createStage(el, { shadows: 'soft' })`,
   `castShadow` on its meshes, and `stage.shadowGround({ y })` under it. On a coloured ground, give the shadow that
   ground's own colour: `theme.shade(stage.shadowGround({ y, opacity: 0.5 }).material, 'paper')`.
 - The stage sizes the canvas from its container and draws only while it is on screen. Reserve the container's size in CSS so
@@ -111,7 +111,7 @@ One kit, for when the concept's world is a set.
   at its edges.
 - **Light.** `lightRig()` gives a spot key with a soft edge, a rim from behind, and a fill. Lower `environmentIntensity` to about
   0.25 when the rig is on, or the room light flattens it. The key must be a spot: a directional light has no falloff, so no pool
-  of light. VSM shadows vanish on receivers that do not also cast; the stage sets the soft type.
+  of light. For a set, `shadows: true`: with `'soft'`, a shadow vanishes on whatever does not also cast.
 - **Surface.** `noiseTexture()` belongs in a `bumpMap`. As the `roughnessMap` of a matte surface, a floor reads as wet. A box's
   own UVs stretch it into streaks on anything longer than a cube: lay it out in world units with `worldUv(geometry, tile)`.
 - **Finish.** `createPost()` replaces `stage.render()`: grain around 0.03, a vignette around 0.25, and
@@ -197,7 +197,7 @@ you want to touch").
 ### Modelling with a script
 
 Only where there is a Blender. Write `.depthsmith/model/<object>.py`; the head of `model.mjs` says what it finds ready, and
-`examples/model/pot.py` is a whole one in forty lines.
+`examples/model/pot.py` is a whole one: a coffee pot in under sixty lines, with a lip, a hinge and a valve that hold up close.
 
 ```bash
 node <skill>/scripts/model.mjs .depthsmith/model/<object>.py --palette .depthsmith/palette.css --look
@@ -206,18 +206,21 @@ node <skill>/scripts/model.mjs .depthsmith/model/<object>.py --palette .depthsmi
 1. Take the real thing's measurements from a maker's page or a photograph, and work in metres. Wrong proportions are what the eye
    catches first, and no material hides them.
 2. `scripts/shape.py` has what made things are made with: `turned()` off a lathe, `cut()` out of sheet with its holes, `loft()`,
-   `bent()` for wire and pipe, and `wheel()`, `screw()`, `coil()`. Build the silhouette from few parts, each with a name the page can use (`lid`, `door`, `arm`): turned profiles, a curve with
-   a thickness, a box cut by another. Parts that move on the page are objects of their own.
+   `bent()` for wire and pipe, `flowing()` for the outline of a moulding, and `wheel()`, `screw()`, `coil()`. Build the silhouette
+   from few parts, each with a name the page can use (`lid`, `door`, `arm`). Parts that move on the page are objects of their own.
+   What opens or is looked into is hollow: `carved()` takes the inside out, and with it the mouth and the holes. Two parts that
+   meet go a little into each other: two faces in exactly one place come out black.
 3. Run it with `--look` after every change and look at the four pictures. Fix the outline before any detail. `--without lid`
-   takes a part away, to see what it hides. Then `--close lid,valve`: each part alone, filling the picture. That is where a page is
-   judged, and where a model gives itself away.
+   takes a part away, to see what it hides. Then `--close lid,valve`: each part in its place, filling the picture, from the side it is on.
+   That is where a page is judged, and where a model gives itself away.
 4. Give every edge a bevel through `finish()`, a millimetre or two on a thing you can hold, and then the details of `craft.md`.
 5. Three to five materials from the matter library (below), named for what they are. Their colours are `role()`s of the palette
    where the page's colour belongs, and the real matter's elsewhere.
 6. `--glb <file> --skin 1024` exports it with its surfaces, and prints the triangles by part: keep the hero to its share (Budget,
-   below). Load it with `loadModel()`: any light falls on it as on the original. 2048 where the live camera comes close, and `part['close'] = 3` for a small part it goes to. What opens
-   on the page is recorded open: a function `apart()` in the script moves the lid away, or its inside stays black. Something sticks out to one side (a key, a handle)? Name the body in
-   `about`, or it swings round as it turns.
+   below). Load it with `loadModel()`: any light falls on it as on the original. 2048 where the live camera comes close, and
+   `part['close'] = 3` for a small part it goes to. What opens on the page is recorded open: a function `apart()` in the script
+   moves the lid away, or its inside stays black. Something sticks out to one side (a key, a handle)? Name the body in `about`, or
+   it swings round as it turns.
 7. Take the stills from the same file, `--on` the role they lie on. Light, lens and shadow colour match the stage, so a still can
    stand where the live scene was.
 
@@ -257,12 +260,13 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
   the HTML. 40 to 60 for a slow move, 90 for a turn. A few seconds each to make: run the whole film in the background.
 - **Sharp where it rests.** A film is a little soft, which nobody sees while it moves and everybody sees when it stops. Once the
   frames are made, run the same line again with `--sharp 0,0.5,1`, the places where the words hold the scroll, and give the pictures
-  to `createSequence()` as `sharp`. They lie over the film at rest, half as large again.
+  to `createSequence()` as `sharp`. They take the film's place at rest, half as large again.
 - **Live beside filmed.** The two stand on one page and are compared: the live scene takes the same model with its `--skin`, the same
   matter, the same lamps' places and warmth in its studio, and keeps the distance at which it holds. Where it still looks poorer,
   film the section and let the hand choose the frame.
 - **The ground is the page's own.** `sky(role('paper'), 0.5, seen=role('paper'))` shows the paper to the camera and any light you like
-  to the thing, so the film has no edge. Or `--clear`, and lay it over the page.
+  to the thing, so the film has no edge. Or `--clear`, and lay it over the page: always on pure white or a bright pure colour, which
+  no lit picture reaches.
 - **One move, one thing learnt.** The camera starts on a detail and ends on what it belongs to, or the other way round. `sharp` is
   how deep the sharp part is: a finger for a close-up, a hand for a thing, nothing for a place.
 - **A loop** (an arm that swings, a wheel that turns) is a film played by time instead of by the scroll: `shot(p)` goes once round and
@@ -278,7 +282,7 @@ A film cannot follow the pointer, open at a tap or change its colour: where the 
 
 The most a page can get out of a room, a street, a landscape or a cutaway: Blender works out where the light goes, round corners
 and off the floor, and writes it into one picture. The page draws colour times that picture. The shadows are soft and true, there
-is not one lamp in the scene, and a phone shows the same thing. `examples/light.html` is one, 40 lines of script and 90 KB in all.
+is not one lamp in the scene, and a phone shows the same thing. `examples/light.html` is one: fifty lines of script, and 220 KB in all.
 
 ```bash
 node <skill>/scripts/model.mjs .depthsmith/model/<place>.py --palette .depthsmith/palette.css --look
@@ -294,7 +298,8 @@ node <skill>/scripts/model.mjs .depthsmith/model/<place>.py --palette .depthsmit
   leave its shadow out of the bake.
 - Model only what the camera sees, and give the triangles to what it goes close to. 1024 is enough for a room seen whole, 2048 for
   one the camera enters. Phones take the `-phone` picture.
-- Fine pattern (brick, tile, grain) is a texture or `touched()` on the colour, never the bake: the light is soft, and its picture small.
+- Fine pattern (brick, boards, plaster) comes from the matter library, with `--skin 2048` in the same line: the colour in one picture,
+  the soft light in another, half as large.
 
 ## Models and real assets
 

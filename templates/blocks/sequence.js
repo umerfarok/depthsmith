@@ -17,12 +17,13 @@
 //   sharp: { 0: 'film/sharp-0.00.webp', 1: 'film/sharp-1.00.webp' }, by the progress they stand at.
 //   fit: 'cover' (fills the container, cropping) or 'contain' (shows the whole frame).
 //   show(p): shows the frame for progress p (0..1). It draws only when the frame on screen changes.
-//   ready: resolves once frame 0, the poster, has arrived.
+//   ready: resolves once frame 0, the poster, has arrived, and rejects when it cannot be had.
 //   loaded: how many frames have arrived.
 export function createSequence(container, { count, src, sharp = {}, fit = 'cover', maxDpr = 2, parallel = 6 } = {}) {
   if (!container) throw new Error('createSequence: container not found');
   if (!(count > 1)) throw new Error('createSequence: count must be 2 or more');
   if (typeof src !== 'function') throw new Error('createSequence: src(i) must return the URL of frame i');
+  for (const p of Object.keys(sharp)) if (!(p >= 0 && p <= 1)) throw new Error(`createSequence: sharp takes places from 0 to 1, not "${p}"`);
 
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
@@ -54,92 +55,89 @@ export function createSequence(container, { count, src, sharp = {}, fit = 'cover
     return -1;
   };
 
-  // Draws a picture over a canvas the way CSS would fit it.
-  const put = (to, img) => {
-    const { width: cw, height: ch } = to.canvas;
+  // Draws a picture the way CSS would fit it.
+  const put = (img, alpha = 1) => {
+    const { width: cw, height: ch } = canvas;
     const scale = (fit === 'contain' ? Math.min : Math.max)(cw / img.naturalWidth, ch / img.naturalHeight);
     const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
-    to.clearRect(0, 0, cw, ch);
-    to.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
+    if (alpha === 1) ctx.clearRect(0, 0, cw, ch);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
+    ctx.globalAlpha = 1;
   };
 
-  // The sharp pictures, by the frame they stand on. One lies over the film while it rests there, and is gone at the first move.
+  let over = null; // the sharp picture that lies on the film now
+  const paint = (again = false) => {
+    const i = nearest();
+    if (i < 0 || (i === shown && !again)) return;
+    shown = i;
+    if (!over) put(frames[i]);
+  };
+
+  // The sharp pictures, by the frame they stand on. One fades in while the film rests there, and is gone at the first move. It is
+  // drawn on the same canvas: a second one on top would cover the page's own words and links.
   const rests = new Map(Object.entries(sharp).map(([p, url]) => [Math.round(p * (count - 1)), { url, img: null }]));
-  const over = canvas.cloneNode();
-  over.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:0';
-  if (rests.size) {
-    if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
-    container.appendChild(over);
-  }
   let resting = 0;
-  const rest = () => {
+  let fading = 0;
+  const settle = (again = false) => {
     clearTimeout(resting);
-    over.style.transition = 'none';
-    over.style.opacity = 0;
+    cancelAnimationFrame(fading);
+    again ||= Boolean(over);
+    over = null;
+    paint(again);
     const picture = rests.get(want)?.img;
     if (!picture) return;
     resting = setTimeout(() => {
-      put(over.getContext('2d'), picture);
-      over.style.transition = 'opacity 0.25s';
-      over.style.opacity = 1;
+      over = picture;
+      let from;
+      const fade = (now) => {
+        from ??= now;
+        const alpha = Math.min(1, (now - from) / 250);
+        if (alpha < 1 && shown >= 0) put(frames[shown]);
+        put(picture, alpha);
+        if (alpha < 1) fading = requestAnimationFrame(fade);
+      };
+      fading = requestAnimationFrame(fade);
     }, 120);
-  };
-
-  const paint = (force = false) => {
-    const i = nearest();
-    if (i < 0 || (i === shown && !force)) return;
-    shown = i;
-    const img = frames[i];
-    put(ctx, img);
   };
 
   const resize = () => {
     const dpr = Math.min(devicePixelRatio, maxDpr);
     canvas.width = Math.max(1, Math.round(container.clientWidth * dpr));
     canvas.height = Math.max(1, Math.round(container.clientHeight * dpr));
-    Object.assign(over, { width: canvas.width, height: canvas.height });
-    paint(true);
-    rest();
+    settle(true);
   };
   const ro = new ResizeObserver(resize);
   ro.observe(container);
   resize();
 
-  // A frame that fails to load is a broken path: it rejects loudly rather than leaving a gap in the turn.
   const fetchPicture = async (url) => {
     const img = new Image();
     img.decoding = 'async';
     img.src = url;
-    await img.decode();
+    await img.decode().catch((cause) => { throw new Error(`createSequence: ${url} did not load`, { cause }); });
     return img;
   };
-  const fetchFrame = (i) => fetchPicture(src(i));
-
-  let next = 0;
-  let first;
-  const ready = new Promise((resolve) => { first = resolve; });
-  const worker = async () => {
-    while (next < order.length && !disposed) {
-      const i = order[next++];
-      const img = await fetchFrame(i);
-      if (disposed) return;
-      frames[i] = img;
-      loaded++;
-      paint();
-    }
-  };
-  fetchFrame(order[next++]).then((img) => {
+  const fetchFrame = async (i) => {
+    const img = await fetchPicture(src(i));
     if (disposed) return;
-    frames[0] = img;
+    frames[i] = img;
     loaded++;
     paint();
-    first();
-  });
+  };
+
+  // A frame that fails is a broken path. It is said aloud, by its address, and the others still come: one lost frame shows as its
+  // neighbour, and must not stop the film.
+  let next = 1;
+  const worker = async () => {
+    while (next < order.length && !disposed) await fetchFrame(order[next++]).catch(reportError);
+  };
+  const ready = fetchFrame(0);
   const near = new IntersectionObserver(([e]) => {
     if (!e.isIntersecting) return;
     near.disconnect();
     for (let k = 0; k < parallel; k++) worker();
-    for (const [i, picture] of rests) fetchPicture(picture.url).then((img) => { picture.img = img; if (!disposed && i === want) rest(); });
+    for (const [i, picture] of rests) fetchPicture(picture.url).then((img) => { picture.img = img; if (!disposed && i === want) settle(); });
   }, { rootMargin: '200% 0px' });
   near.observe(container);
 
@@ -148,19 +146,19 @@ export function createSequence(container, { count, src, sharp = {}, fit = 'cover
     ready,
     get loaded() { return loaded; },
     show(p) {
+      if (disposed) return;
       const next = Math.round(Math.min(1, Math.max(0, p)) * (count - 1));
       if (next === want) return;
       want = next;
-      paint();
-      rest();
+      settle();
     },
     dispose() {
       disposed = true;
       ro.disconnect();
       near.disconnect();
       clearTimeout(resting);
+      cancelAnimationFrame(fading);
       canvas.remove();
-      over.remove();
     },
   };
 }

@@ -11,14 +11,15 @@
 //                material('enamel', role('object'), roughness=0.3, coat=1, metallic=0)
 //                finish(obj, enamel, bevel=0.002, smooth=2)   rounds the edges, smooths, and gives the material
 //                wood(), brushed(), lathed(), cast(), stone(), cloth(), bricks(), worn()   real matter: scripts/matter.py says what each takes
-//                turned(), cut(), loft(), bent(), wheel(), screw(), coil(), joined()       made things: scripts/shape.py
+//                turned(), cut(), loft(), bent(), wheel(), screw(), coil(), carved(), joined()       made things: scripts/shape.py
 //              A place (a room, a street) and a film bring their own light: a function light(hour) in the script, made with
 //                sky(role('paper'), 0.8)             what comes from everywhere, and how much
 //                lamp('sun', at, to, power=5, color=linear('#ffe6bd'), size=0.6)   or 'spot', 'area', 'point'; a sun's size is in degrees
 //              A film has a camera of its own: a function shot(p) in the script, p from 0 to 1, which moves what moves and calls
 //                camera(at, to, lens=60, focus=(0, 0, 0.1), sharp=0.04)            sharp: how deep the sharp part is, in metres
 //   --look     four quick pictures (front, turned, side, above), to look at after every change
-//   --close    lid,valve: each of these parts alone, filling the picture, from two sides. What gives a model away shows here
+//   --close    lid,valve: each of these parts (or groups of parts) filling the picture, from two sides, seen from where it is on the
+//              object. One that is hidden from every side is taken without the rest. What gives a model away shows here
 //   --glb      the model for the live scene (blocks/model.js), modifiers applied. --draco compresses it, which pays from about half a
 //              megabyte: the decoder is 60 KB of its own
 //   --skin     1024: the surfaces of the matter library, written into three pictures in the model, so that they are there live too.
@@ -31,7 +32,7 @@
 //              the poster. --widths 1600,800 (one folder each), --view 25,12 (degrees round and up), --samples 96, --height 1 (of
 //              the width), --lens 32 (the stage's own field of view), --on paper (the role it stands on, for the colour of its
 //              shadow: --ground without it)
-//   --film     60: that many frames of shot(p), as the scroll will play them (blocks/sequence.js). --at 0,0.5,1 makes only those, to look at.
+//   --film     60: that many frames of shot(p), as the scroll will play them (blocks/sequence.js). --at 0,0.5,1 with it makes only those, to look at.
 //              --height 0.5625 of the width; more than 1 is for a phone, and shot(p, tall) hears of it. --widths, --samples 128,
 //              --quality 82, --clear for no ground. Then, once the film is made, the same line with --sharp 0,0.5,1: a picture half as
 //              large again for each place where the scroll comes to rest, laid beside the frames
@@ -52,6 +53,9 @@ if (source !== null) check();
 function check() {
   if (!source || source.startsWith('--')) { console.error('Usage: node model.mjs <build.py | model.blend | model.glb> [--palette palette.css] [--look] [--glb out.glb] [--turn 72] [--out dir]'); process.exit(1); }
   if (!existsSync(source)) { console.error(`No file ${resolve(source)}`); process.exit(1); }
+  const known = ['palette', 'look', 'close', 'glb', 'draco', 'skin', 'bake', 'hours', 'samples', 'turn', 'widths', 'view', 'height', 'lens', 'on', 'film', 'at', 'sharp', 'quality', 'clear', 'still', 'without', 'out'];
+  const odd = args.filter((a) => a.startsWith('--') && !known.includes(a.slice(2)));
+  if (odd.length) { console.error(`No option ${odd.join(', ')}. There are: ${known.map((k) => `--${k}`).join(' ')}`); process.exit(1); }
 }
 
 const windows = 'C:/Program Files/Blender Foundation';
@@ -68,17 +72,19 @@ const run = spawn(blender, ['--background', '--factory-startup', '--python-exit-
 process.on('exit', () => { if (run.exitCode === null) run.kill(); });
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(130));
 // Blender talks a lot. What the script says starts with a mark; an error is shown whole.
-let said = '';
-for (const stream of [run.stdout, run.stderr]) stream.on('data', (chunk) => {
-  said += chunk;
-  const lines = said.split(/\r?\n/);
-  said = lines.pop();
-  for (const line of lines) { if (line.startsWith('| ')) console.log(line.slice(2)); else log.push(line); }
-});
 const log = [];
+for (const stream of [run.stdout, run.stderr]) {
+  let said = '';
+  const hear = (line) => { if (line.startsWith('| ')) console.log(line.slice(2)); else log.push(line); };
+  stream.setEncoding('utf8').on('data', (chunk) => {
+    const lines = (said + chunk).split(/\r?\n/);
+    said = lines.pop();
+    lines.forEach(hear);
+  }).on('end', () => hear(said));
+}
 run.on('close', (code, signal) => {
   // Without a code it was ended from outside, or crashed: on macOS and Linux that comes as a signal.
-  if (code !== 0) { console.error([...log.slice(-30), said, signal ? `Blender ended with ${signal}` : ''].filter(Boolean).join('\n')); process.exitCode = 1; return; }
+  if (code !== 0) { console.error([...log.slice(-30), signal ? `Blender ended with ${signal}` : ''].filter(Boolean).join('\n')); process.exitCode = 1; return; }
   if (!args.includes('--glb')) return;
   const glb = resolve(args[args.indexOf('--glb') + 1]), bytes = readFileSync(glb);
   console.log(`glb       ${Math.round(bytes.length / 1024)} KB, ${Math.round(brotliCompressSync(bytes).length / 1024)} KB from a server that compresses it: ${glb}`);

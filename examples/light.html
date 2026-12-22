@@ -7,7 +7,7 @@
 <title>depthsmith baked light bench</title>
 <meta name="description" content="A loft whose light was baked in Blender at noon and at night: the scroll goes from one to the other, with no lamp in the scene.">
 <!-- A test bench for baked light (scripts/model.mjs --bake, blocks/model.js), not a design. Serve the repo root: node scripts/serve.mjs .
-     node scripts/model.mjs examples/light/loft.py --palette examples/light/palette.css --glb examples/light/loft.glb --bake 1024 --hours noon,night -->
+     node scripts/model.mjs examples/light/loft.py --palette examples/light/palette.css --glb examples/light/loft.glb --bake 1024 --skin 2048 --hours noon,night -->
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
@@ -21,7 +21,7 @@
   .chapter { height: 300vh; }
   .pin { position: sticky; top: 0; height: 100vh; }
   #stage { width: 100%; height: 100%; }
-  p { position: absolute; left: 24px; top: 20px; font-weight: 700; }
+  p { position: absolute; right: 24px; top: 20px; font-weight: 700; }
 </style>
 </head>
 <body>

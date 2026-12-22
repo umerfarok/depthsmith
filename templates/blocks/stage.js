@@ -16,7 +16,8 @@ const texturesOf = (o) => {
 //   far: how far the camera sees. A room needs 100, a harbour or a valley 500 or more; the near plane follows, so depth stays
 //     fine enough that distant surfaces do not flicker into each other.
 //   shadows: turns shadow maps on, and lets the stage's key light cast one. A set with its own sun or lamps takes
-//     keyLight: 0 and casts from those.
+//     keyLight: 0 and casts from those. 'soft' blurs the edge, as under a wide lamp: for one thing on a plain ground. Whatever
+//     receives such a shadow must cast as well, which shadowGround() does.
 //   toneMapping: Neutral keeps a brand colour the colour it is. ACES and AgX give a filmic roll-off and pull saturated
 //     colours toward grey: choose them for a photographic scene, never for a brand mark.
 //   environment: true for a plain bright room, a function (renderer) => texture for a designed one (studio.js, or an
@@ -63,13 +64,16 @@ export function createStage(container, {
   renderer.toneMapping = toneMapping;
   renderer.toneMappingExposure = exposure;
   // Shadows ground a light object on a light ground, where its edge alone does not read (references/palette.md).
+  const soft = shadows === 'soft';
   if (shadows) {
     renderer.shadowMap.enabled = true;
-    // The soft kind: three.js 0.182 gave it the plain name.
-    renderer.shadowMap.type = parseInt(THREE.REVISION) < 182 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    // PCF with a smooth edge: three.js 0.182 gave it the plain name.
+    const smooth = parseInt(THREE.REVISION) < 182 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    renderer.shadowMap.type = soft ? THREE.VSMShadowMap : smooth;
   }
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
+  canvas.dataset.stage = 'warming'; // 'ready' once warm() has finished: shoot.mjs waits for it
   canvas.style.cssText = 'display:block;width:100%;height:100%';
   container.appendChild(canvas);
 
@@ -114,6 +118,7 @@ export function createStage(container, {
       key.shadow.mapSize.set(2048, 2048);
       Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 20 });
       key.shadow.bias = -0.0005;
+      if (soft) Object.assign(key.shadow, { radius: 7, blurSamples: 20 });
     }
     scene.add(key);
   }
@@ -225,7 +230,7 @@ export function createStage(container, {
     const lamps = new Set(), twins = new Map(), casters = new THREE.Group();
     own.traverse((o) => { if (o.isLight && o.castShadow) lamps.add(o.isPointLight ? THREE.MeshDistanceMaterial : THREE.MeshDepthMaterial); });
     const turned = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
-    const dress = ({ map = null, alphaMap = null, alphaTest, displacementMap = null, side, shadowSide }) => ({ map, alphaMap, alphaTest, displacementMap, side: shadowSide ?? turned[side] });
+    const dress = ({ map = null, alphaMap = null, alphaTest, displacementMap = null, side, shadowSide }) => ({ map, alphaMap, alphaTest, displacementMap, side: shadowSide ?? (soft ? side : turned[side]) });
     const twin = (m, Kind) => {
       const made = new Kind(dress(m));
       if (made.isMeshDepthMaterial && parseInt(THREE.REVISION) < 182) made.depthPacking = THREE.RGBADepthPacking;
@@ -293,6 +298,7 @@ export function createStage(container, {
     gl.flush();
     while (!gone && !gl.isContextLost() && gl.getSyncParameter(sent, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((r) => setTimeout(r, 10));
     gl.deleteSync(sent);
+    canvas.dataset.stage = 'ready';
     return warm = !gone;
   };
   const release = () => {
@@ -335,6 +341,7 @@ export function createStage(container, {
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = y;
       floor.receiveShadow = true;
+      floor.castShadow = soft;
       scene.add(floor);
       return floor;
     },

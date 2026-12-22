@@ -57,7 +57,7 @@
   .band em { display: block; font-style: normal; font-size: 13px; margin: 8px 0 14px; }
   .day em { color: var(--muted); }
   .night em { color: var(--muted-dark); }
-  .cta { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  .cta { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap;
          background: var(--action); color: var(--action-ink); border: 1.5px solid var(--action-border, transparent); }
   .night .cta { background: var(--action-dark, var(--action)); color: var(--action-ink-dark, var(--action-ink)); border-color: transparent; }
   .band img { width: 100%; height: 190px; object-fit: contain; }
@@ -72,8 +72,9 @@
   .mark-sample .lockup { display: flex; align-items: center; gap: 12px; }
   .mark-sample .lockup b { font: var(--t-display); font-size: 30px; letter-spacing: var(--t-tracking); line-height: 1; }
   .mark-sample svg { display: block; fill: #16161a; }
-  .reply { position: fixed; left: 0; right: 0; bottom: 0; background: #16161a; color: #fff; padding: 12px clamp(16px, 3vw, 48px); display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-  .reply output { font-size: 17px; font-weight: 600; margin-right: auto; }
+  .reply { position: fixed; left: 0; right: 0; bottom: 0; background: #16161a; color: #fff; padding: 12px clamp(16px, 3vw, 48px); display: flex; gap: 12px; align-items: center; }
+  .reply span { white-space: nowrap; }
+  .reply output { flex: 1; min-width: 0; font-size: 17px; line-height: 1.2; font-weight: 600; text-wrap: balance; }
   .reply button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #fff; color: #16161a; font: inherit; font-weight: 600; cursor: pointer; }
 </style>
 </head>
@@ -243,14 +244,10 @@ if (!IDENTITY.marks.length) throw new Error('IDENTITY.marks needs at least one m
   const booth = el('div');
   booth.style.cssText = 'position:fixed;left:-2000px;width:640px;height:480px';
   document.body.append(booth);
-  const stage = createStage(booth, { environment: false, fov: 26, shadows: true, keyLight: 1.7, maxDpr: 2, adaptive: false });
+  const stage = createStage(booth, { environment: false, fov: 26, shadows: 'soft', keyLight: 1.7, maxDpr: 2, adaptive: false });
   const theme = createTheme({ root: booth }); // the palettes take turns on the booth
   const floor = stage.shadowGround({ opacity: 0.5 });
   stage.key.position.set(-1.7, 5, 2.6);
-  stage.renderer.shadowMap.type = THREE.VSMShadowMap; // soft at the edge, on a floor that casts as well
-  stage.key.shadow.radius = 7;
-  stage.key.shadow.blurSamples = 20;
-  floor.castShadow = true;
   const faceOf = (color) => coated(new THREE.MeshPhysicalMaterial({ color, roughness: 0.36, clearcoat: 0.8, clearcoatRoughness: 0.12 }));
   const rimOf = (color) => coated(new THREE.MeshPhysicalMaterial({ color, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 }));
   const face = faceOf('white'), rim = rimOf('white'); // coloured by each palette

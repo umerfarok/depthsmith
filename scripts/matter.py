@@ -25,6 +25,7 @@ class Graph:
     """Nodes, written as sums. Every method gives a socket."""
     def __init__(self, m):
         self.tree, self.shader = nodes_of(m)
+        self.metres = None
     def add(self, kind, _out=0, _set=None, **inputs):
         n = self.tree.nodes.new(kind)
         for key, value in (_set or {}).items(): setattr(n, key, value)
@@ -38,6 +39,7 @@ class Graph:
     def math(self, op, a, b=0.0, c=0.0): return self.add('ShaderNodeMath', _set={'operation': op}, i0=a, i1=b, i2=c)
     def step(self, value, low, high, to_low=0.0, to_high=1.0):
         return self.add('ShaderNodeMapRange', _set={'interpolation_type': 'SMOOTHSTEP'}, Value=value, From_Min=low, From_Max=high, To_Min=to_low, To_Max=to_high)
+    def either(self, a, b, amount): return self.math('ADD', self.math('MULTIPLY', a, self.math('SUBTRACT', 1.0, amount)), self.math('MULTIPLY', b, amount))
     def mix(self, amount, a, b):
         n = self.tree.nodes.new('ShaderNodeMix')
         n.data_type = 'RGBA'
@@ -45,9 +47,15 @@ class Graph:
         return n.outputs[2]
     def noise(self, at, size, detail=3.0, rough=0.55, bend=0.0):
         return self.add('ShaderNodeTexNoise', Vector=at, Scale=1 / size, Detail=detail, Roughness=rough, Distortion=bend)
+    def own(self):
+        """The part's own space, in metres: a cube of 1 that is scaled to 0.1 has a grain as wide as one built at that size."""
+        if not self.metres:
+            sides = [self.add('ShaderNodeVectorMath', _out=1, _set={'operation': 'LENGTH'}, i0=self.add('ShaderNodeVectorTransform', _set={'vector_type': 'VECTOR', 'convert_from': 'OBJECT', 'convert_to': 'WORLD'}, Vector=axis)) for axis in ((1, 0, 0), (0, 1, 0), (0, 0, 1))]
+            self.metres = self.add('ShaderNodeVectorMath', _set={'operation': 'MULTIPLY'}, i0=self.add('ShaderNodeTexCoord', _out=3), i1=self.add('ShaderNodeCombineXYZ', X=sides[0], Y=sides[1], Z=sides[2]))
+        return self.metres
     def place(self, along=None, stretch=1.0):
-        """The part's own space in metres, moved for every object, and drawn out along one axis."""
-        own = self.add('ShaderNodeTexCoord', _out=3)
+        """The same, moved for every object, and drawn out along one axis."""
+        own = self.own()
         lot = self.add('ShaderNodeObjectInfo', _out=5)
         shift = self.add('ShaderNodeCombineXYZ', X=self.math('MULTIPLY', lot, 7.3), Y=self.math('MULTIPLY', lot, 13.1), Z=self.math('MULTIPLY', lot, 3.7))
         at = self.add('ShaderNodeVectorMath', _set={'operation': 'ADD'}, i0=own, i1=shift)
@@ -119,7 +127,7 @@ def brushed(name, color, along='z', mark=0.0001, roughness=0.25, spread=0.09):
 def lathed(name, color, axis='z', mark=0.00008, roughness=0.24, spread=0.09, sheen=0.55):
     m, g = make(name)
     dull = handled(g, color, 0.016)
-    own = g.tree.nodes.new('ShaderNodeSeparateXYZ'); g.put(g.add('ShaderNodeTexCoord', _out=3), own.inputs[0])
+    own = g.tree.nodes.new('ShaderNodeSeparateXYZ'); g.put(g.own(), own.inputs[0])
     i = 'xyz'.index(axis)
     u, v = (own.outputs[k] for k in range(3) if k != i)
     out = g.math('SQRT', g.math('ADD', g.math('MULTIPLY', u, u), g.math('MULTIPLY', v, v)))
@@ -165,12 +173,12 @@ def cloth(name, color, thread=0.0006, roughness=0.92):
         turn = 3.14159265 / thread
         over = g.math('SINE', g.math('ADD', g.math('MULTIPLY', on, turn), g.math('MULTIPLY', g.math('FLOOR', g.math('DIVIDE', across, thread)), 3.14159265)))
         return g.math('MULTIPLY', g.math('ABSOLUTE', g.math('SINE', g.math('MULTIPLY', across, turn))), g.math('MULTIPLY_ADD', over, 0.5, 0.5))
-    # Woven on the two axes that lie in the surface: x and y on a table, x and z on a curtain.
-    facing = g.add('ShaderNodeSeparateXYZ', _out=2, Vector=g.add('ShaderNodeTexCoord', _out=1))
-    lying = g.step(g.math('ABSOLUTE', facing), 0.6, 0.75)
-    flat = g.math('MAXIMUM', threads('X', 'Y'), threads('Y', 'X'))
-    hung = g.math('MAXIMUM', threads('X', 'Z'), threads('Z', 'X'))
-    weave = g.math('ADD', g.math('MULTIPLY', flat, lying), g.math('MULTIPLY', hung, g.math('SUBTRACT', 1.0, lying)))
+    # Woven on the two axes that lie in the surface: x and y on a table, x and z on a curtain, y and z on the arm of a chair.
+    facing = g.tree.nodes.new('ShaderNodeSeparateXYZ'); g.put(g.add('ShaderNodeTexCoord', _out=1), facing.inputs[0])
+    ahead, aside, up = (g.math('ABSOLUTE', facing.outputs[k]) for k in (1, 0, 2))
+    def woven(a, b): return g.math('MAXIMUM', threads(a, b), threads(b, a))
+    hung = g.either(woven('X', 'Z'), woven('Y', 'Z'), g.step(g.math('SUBTRACT', aside, ahead), -0.1, 0.1))
+    weave = g.either(hung, woven('X', 'Y'), g.step(up, 0.6, 0.75))
     slub = g.noise(g.place(), thread * 30, detail=3)
     g.set('Base Color', g.mix(weave, tint(color, 0.55), g.mix(g.step(slub, 0.3, 0.7), tint(color, 0.93), tint(color, 1.07))))
     g.set('Roughness', roughness); g.set('Sheen Weight', 0.25)
@@ -179,11 +187,11 @@ def cloth(name, color, thread=0.0006, roughness=0.92):
 
 def bricks(name, color, mortar, size=(0.215, 0.065), joint=0.01, roughness=0.88):
     m, g = make(name)
-    own = g.tree.nodes.new('ShaderNodeSeparateXYZ'); g.put(g.add('ShaderNodeTexCoord', _out=3), own.inputs[0])
-    facing = g.add('ShaderNodeSeparateXYZ', _out=0, Vector=g.add('ShaderNodeTexCoord', _out=1))
-    side = g.math('GREATER_THAN', g.math('ABSOLUTE', facing), 0.7)
-    run = g.math('ADD', g.math('MULTIPLY', own.outputs[1], side), g.math('MULTIPLY', own.outputs[0], g.math('SUBTRACT', 1.0, side)))
-    wall = g.add('ShaderNodeCombineXYZ', X=run, Y=own.outputs[2], Z=0.0)
+    own = g.tree.nodes.new('ShaderNodeSeparateXYZ'); g.put(g.own(), own.inputs[0])
+    # Laid along x on a wall that looks ahead and on a floor, along y on a wall that looks aside.
+    facing = g.tree.nodes.new('ShaderNodeSeparateXYZ'); g.put(g.add('ShaderNodeTexCoord', _out=1), facing.inputs[0])
+    aside, up = (g.math('GREATER_THAN', g.math('ABSOLUTE', facing.outputs[k]), 0.7) for k in (0, 2))
+    wall = g.add('ShaderNodeCombineXYZ', X=g.either(own.outputs[0], own.outputs[1], aside), Y=g.either(own.outputs[2], own.outputs[1], up), Z=0.0)
     n = g.tree.nodes.new('ShaderNodeTexBrick')
     g.put(wall, n.inputs['Vector'])
     for key, value in {'Color1': (0, 0, 0, 1), 'Color2': (1, 1, 1, 1), 'Mortar': (0.5, 0.5, 0.5, 1), 'Scale': 1.0, 'Mortar Size': joint / 2, 'Mortar Smooth': 0.25, 'Bias': 0.0, 'Brick Width': size[0] + joint, 'Row Height': size[1] + joint}.items(): n.inputs[key].default_value = value

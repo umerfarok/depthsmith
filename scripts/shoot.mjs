@@ -62,7 +62,8 @@
 // one) are printed at the end; any of them exits with 3. So does a run
 // of three stops or more that all show the same picture: the page was still on its loader, so raise --wait.
 // A local page that moves its own scroll while it is at rest is a problem: something above the reader changed its height.
-// Web fonts are waited for (up to 10 s); one that never loads is a problem too, since the shots show its fallback.
+// Web fonts are waited for (up to 10 s); one that never loads is a problem too, since the shots show its fallback. So is a stage of
+// blocks/stage.js on the screen: up to 20 s for its warm-up, and a problem when it never ends.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -413,6 +414,15 @@ const typeReady = `(async () => {
   for (let i = 0; i < 100 && late().length; i++) await new Promise((r) => setTimeout(r, 100));
   return [...new Set([...late(), ...[...document.fonts].filter((f) => f.status === 'error').map((f) => f.family + ' ' + f.weight)])];
 })()`;
+// The same for the 3D: a stage in the picture that is still compiling shows its poster, or nothing. Returns how many never came.
+const stageReady = `(async () => {
+  const late = () => [...document.querySelectorAll('canvas[data-stage="warming"]')].filter((c) => {
+    const b = c.getBoundingClientRect();
+    return b.width && b.height && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth;
+  }).length;
+  for (let i = 0; i < 200 && late(); i++) await new Promise((r) => setTimeout(r, 100));
+  return late();
+})()`;
 const popups = `(() => {
   const name = (e) => [e.id, e.className?.baseVal ?? e.className, e.getAttribute('aria-label'), e.getAttribute('title')].join(' ');
   const vendor = /onetrust|cookiebot|usercentrics|didomi|truste|cookieyes|cky-|termly|klaviyo|iubenda|osano|privy-/i;
@@ -504,6 +514,7 @@ try {
     if (walk) await walkDown(w, h);
     const seen = [];
     const lateType = new Set();
+    let stagesCome = true;
     // --legible: the words that were seen, and where the others should have been; those that were whole, and where the others were cut
     const legibleWords = new Set(), hidden = new Map(), wholeWords = new Set(), cutWords = new Map();
     for (const stop of stops) {
@@ -518,6 +529,10 @@ try {
       else if (stop.p !== null) landed = await evaluate(settleScroll(top));
       if (clean) await evaluate(popups);
       for (const name of await evaluate(typeReady)) lateType.add(name);
+      if (stagesCome && await evaluate(stageReady)) {
+        stagesCome = false; // said once, and not waited for at every stop
+        report('stage', `${stop.label}: the 3D on the screen has not started after 20 s: its model did not arrive, or warm() was never called or failed`);
+      }
       await sleep(settle);
       const moved = localPage && landed !== null ? await evaluate('scrollY') - landed : 0;
       if (Math.abs(moved) > 2) report('scroll', `${stop.label}: the page moved its own scroll by ${Math.round(moved)}px while nobody touched it`);

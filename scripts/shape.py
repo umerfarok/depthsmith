@@ -3,16 +3,19 @@
 #
 #   turned('knob', [(0.0, 0), (0.011, 0.002), (0.012, 0.01), (0.004, 0.016)], brass)   off a lathe: (radius, height) from end to end
 #   cut('plate', [rounded(corners, 0.003), ring(0.004)], 0.002, steel)                  out of sheet: the outline, then its holes
+#   cut('grip', [flowing(points)], 0.013, black, bevel=0.003)                           flowing: no corners at all, a smooth line through every point
 #   loft('case', [ring(0.05, 4, z=0), ring(0.03, 4, z=0.2)], ash)                       a skin over outlines, one above the other
 #   bent('handle', [(0, 0, 0), (0, 0.03, 0.02), (0, 0.03, 0.08)], 0.004, steel)         wire, pipe, cable: a round section along points
 #   wheel('second', 0.02, teeth=60, thick=0.0015, mat=brass)                            a gear: rounded teeth, a rim, spokes, a hub
 #   screw('a', (0.01, 0, 0.05), 'z', steel)                                             a slotted head, turned to an angle of its own
 #   coil('spring', 0.004, 0.02, turns=9, wide=0.006, thick=0.0004, mat=blued)           a flat spring, wound tight in the middle
+#   carved(cup, inside, hole)                                                           what the others fill is taken out of the first
 #   joined('unit', plate, wheel_a, wheel_b)                                             several parts become one
 #
 # axis: the way a turned or cut thing points, 'x', 'y' or 'z'. at: where it stands. Every one gives the object, and names it.
 import math
 import bpy, bmesh
+import numpy as np
 from mathutils import Matrix, Vector
 
 finish = None  # model.py lends its own
@@ -26,8 +29,23 @@ def rounded(corners, r, steps=6):
     out = []
     for i, p in enumerate(corners):
         p, before, after = Vector(p), Vector(corners[i - 1]), Vector(corners[(i + 1) % len(corners)])
-        a, b = p + (before - p).normalized() * r, p + (after - p).normalized() * r
+        # Two corners share the side between them: neither takes half of a short one, or the outline would run back over itself.
+        near = min(r, (before - p).length * 0.49, (after - p).length * 0.49)
+        a, b = p + (before - p).normalized() * near, p + (after - p).normalized() * near
         out += [tuple(a.lerp(p, t).lerp(p.lerp(b, t), t)) for t in (k / steps for k in range(steps + 1))]
+    return out
+
+def flowing(points, steps=8):
+    # Catmull-Rom, timed by the root of each distance: a short span between two long ones does not make it swing out or loop.
+    p, out = [Vector(q) for q in points], []
+    for i in range(len(p)):
+        a, b, c, d = p[i - 1], p[i], p[(i + 1) % len(p)], p[(i + 2) % len(p)]
+        ta, tb = -math.sqrt((b - a).length), 0.0
+        tc = math.sqrt((c - b).length)
+        td = tc + math.sqrt((d - c).length)
+        for t in (tc * k / steps for k in range(steps)):
+            ab, bc, cd = a.lerp(b, (t - ta) / (tb - ta)), b.lerp(c, t / tc), c.lerp(d, (t - tc) / (td - tc))
+            out.append(tuple(ab.lerp(bc, (t - ta) / (tc - ta)).lerp(bc.lerp(cd, t / td), t / tc)))
     return out
 
 def solid(name, verts, faces, mat, bevel=0.0, axis='z', at=(0, 0, 0), **how):
@@ -47,16 +65,48 @@ def solid(name, verts, faces, mat, bevel=0.0, axis='z', at=(0, 0, 0), **how):
 def loft(name, outlines, mat, bevel=0.0, **how):
     n = len(outlines[0])
     if any(len(o) != n for o in outlines): raise SystemExit(f'loft "{name}": every outline needs the same number of points')
-    faces = [tuple(range(n))[::-1], tuple(range((len(outlines) - 1) * n, len(outlines) * n))]
+    if any(len(p) != 3 for o in outlines for p in o): raise SystemExit(f'loft "{name}": every outline needs its height, as in ring(0.05, 4, z=0.2)')
+    # One that comes back to where it began is a ring, and has no ends to close.
+    faces = [] if outlines[0] == outlines[-1] else [tuple(range(n))[::-1], tuple(range((len(outlines) - 1) * n, len(outlines) * n))]
     faces += [(i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k) for i in range(len(outlines) - 1) for k in range(n)]
     return solid(name, [p for o in outlines for p in o], faces, mat, bevel, **how)
 
 def turned(name, profile, mat, axis='z', at=(0, 0, 0), sides=64, bevel=0.0, **how):
-    # A point on the axis is a very small circle: every ring has as many points as the next.
-    return loft(name, [ring(max(r, 1e-6), sides, z=h) for r, h in profile], mat, bevel, axis=axis, at=at, **how)
+    # A point on the axis is a circle of no width: every ring has as many points as the next, and solid() makes them one.
+    return loft(name, [ring(r, sides, z=h) for r, h in profile], mat, bevel, axis=axis, at=at, **how)
+
+def room(outlines, want):
+    """How round the edges of a sheet can be, up to what is wanted. Its flat face is the outline drawn in by that much: past the
+    radius of a corner a side turns round, past half the width of a neck two sides cross, and a spike shoots out of the part."""
+    def fits(by):
+        starts, ends = [], []
+        for k, points in enumerate(outlines):
+            p = np.array(points)
+            way = np.roll(p, -1, 0) - p
+            way /= np.linalg.norm(way, axis=1)[:, None]
+            area = (p[:, 0] * np.roll(p[:, 1], -1) - p[:, 1] * np.roll(p[:, 0], -1)).sum()
+            inward = np.stack([-way[:, 1], way[:, 0]], 1) * (1 if (area > 0) == (k == 0) else -1)  # a hole grows as the sheet shrinks
+            both = np.roll(inward, 1, 0) + inward
+            drawn = p + by * 2 * both / np.maximum((both ** 2).sum(1), 1e-12)[:, None]
+            if (((np.roll(drawn, -1, 0) - drawn) * way).sum(1) <= 0).any(): return False
+            starts.append(drawn); ends.append(np.roll(drawn, -1, 0))
+        a, b = np.concatenate(starts), np.concatenate(ends)
+        def side(of): return (b[:, None, 0] - a[:, None, 0]) * (of[None, :, 1] - a[:, None, 1]) - (b[:, None, 1] - a[:, None, 1]) * (of[None, :, 0] - a[:, None, 0])
+        parted = side(a) * side(b) < 0
+        return not (parted & parted.T).any()
+    if fits(want): return want
+    low, high = 0.0, want
+    for _ in range(12):
+        half = (low + high) / 2
+        low, high = (half, high) if fits(half) else (low, half)
+    return low * 0.8
 
 def cut(name, outlines, thick, mat, bevel=None, axis='z', at=(0, 0, 0)):
-    bevel = min(thick * 0.12, 0.0003) if bevel is None else bevel
+    outlines = [[p for k, p in enumerate(o) if math.dist(p, o[k - 1]) > 1e-7] for o in outlines]
+    if not room(outlines, 1e-9): raise SystemExit(f'cut "{name}": an outline crosses itself, or another one')
+    takes = min(room(outlines, min(thick * 0.12, 0.0003) if bevel is None else bevel), thick / 2)
+    if bevel and takes < bevel: raise SystemExit(f'cut "{name}": bevel={bevel} is too much for its outline or its thickness. It can take {takes:.2g}')
+    bevel = takes
     c = bpy.data.curves.new(name, 'CURVE')
     c.dimensions, c.fill_mode, c.extrude, c.bevel_depth, c.offset, c.bevel_resolution = '2D', 'BOTH', thick / 2 - bevel, bevel, -bevel, 1
     for points in outlines:
@@ -88,13 +138,30 @@ def bent(name, points, radius, mat, at=(0, 0, 0), smooth=True):
     o.location = at
     return finish(o, mat)
 
+# What the tools fill is taken out of the body: the inside of a cup, a mouth, a hole. The tools are used up, or kept for a second body.
+def carved(body, *tools, keep=False, angle=35):
+    for tool in tools:
+        before = len(body.data.vertices), sum(p.area for p in body.data.polygons)
+        m = body.modifiers.new('carve', 'BOOLEAN')
+        m.object, m.operation, m.solver = tool, 'DIFFERENCE', 'EXACT'
+        with bpy.context.temp_override(object=body, active_object=body, selected_editable_objects=[body]):
+            bpy.ops.object.modifier_move_to_index(modifier=m.name, index=0)   # before the edges are broken, so the new ones are as well
+            bpy.ops.object.modifier_apply(modifier=m.name)
+        if not body.data.polygons: raise SystemExit(f'carved "{body.name}": "{tool.name}" took all of it')
+        if (len(body.data.vertices), sum(p.area for p in body.data.polygons)) == before: raise SystemExit(f'carved "{body.name}": "{tool.name}" does not touch it')
+        if not keep: bpy.data.objects.remove(tool)
+    body.data.shade_smooth()
+    body.data.set_sharp_from_angle(angle=math.radians(angle))
+    return body
+
 def joined(name, *things):
     bpy.ops.object.select_all(action='DESELECT')
-    for o in things:
-        o.select_set(True)
-        bpy.context.view_layer.objects.active = o
-        for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+    for o in things: o.select_set(True)
     bpy.context.view_layer.objects.active = things[0]
+    # Only meshes join, and wire is a curve; a copy shares its mesh with the first; and a mirrored part would come in inside out.
+    bpy.ops.object.make_single_user(object=True, obdata=True)
+    bpy.ops.object.convert(target='MESH')
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     bpy.ops.object.join()
     bpy.context.object.name = name
     return bpy.context.object
@@ -108,6 +175,7 @@ def wheel(name, r, teeth, thick, mat, axis='z', at=(0, 0, 0), spokes=5, hub=None
         for f, h in ((-0.27, -1), (-0.25, 0.1), (-0.17, 0.72), (0, 1), (0.17, 0.72), (0.25, 0.1), (0.27, -1)):
             edge.append(((r + h * tall / 2) * math.cos(a + f * step), (r + h * tall / 2) * math.sin(a + f * step)))
     holes, out, inn = [ring(bore, 20)], r - tall / 2 - rim, hub * 1.25
+    if spokes and (out <= inn or spokes * r * 0.05 / inn >= math.pi): raise SystemExit(f'wheel "{name}": no room for {spokes} spokes between its hub and its rim. Fewer of them, a smaller hub, or spokes=0')
     def arc(rad, a, b, n): return [(rad * math.cos(a + (b - a) * i / n), rad * math.sin(a + (b - a) * i / n)) for i in range(n + 1)]
     for k in range(spokes):
         a, b, foot, tip = 2 * math.pi * k / spokes, 2 * math.pi * (k + 1) / spokes, r * 0.05 / inn, r * 0.032 / out
@@ -152,4 +220,4 @@ def coil(name, inner, outer, turns, wide, thick, mat, axis='z', at=(0, 0, 0), wo
     faces += [(3, 2, 1, 0), (n * 4, n * 4 + 1, n * 4 + 2, n * 4 + 3)]
     return solid(name, verts, faces, mat, axis=axis, at=at, angle=40)
 
-ALL = {f.__name__: f for f in (ring, rounded, solid, loft, turned, cut, bent, joined, wheel, screw, coil)}
+ALL = {f.__name__: f for f in (ring, rounded, flowing, solid, loft, turned, cut, bent, carved, joined, wheel, screw, coil)}

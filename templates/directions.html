@@ -55,8 +55,9 @@
   .found { display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr); gap: 4px 18px; background: #fff; border-radius: 12px; padding: 16px 18px; max-width: 110ch; }
   .found dt { color: #5a5a63; }
   .best { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; }
-  .reply { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; background: #16161a; color: #fff; padding: 12px clamp(16px, 3vw, 48px); display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-  .reply output { font-size: 17px; font-weight: 600; margin-right: auto; }
+  .reply { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; background: #16161a; color: #fff; padding: 12px clamp(16px, 3vw, 48px); display: flex; gap: 12px; align-items: center; }
+  .reply span { white-space: nowrap; }
+  .reply output { flex: 1; min-width: 0; font-size: 17px; line-height: 1.2; font-weight: 600; text-wrap: balance; }
   .reply button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #fff; color: #16161a; font: inherit; font-weight: 600; cursor: pointer; }
   @media (max-width: 700px) { .views { grid-template-columns: 1fr; } .frame.phone { max-width: 260px; } .title .pick { margin-left: 0; width: 100%; justify-content: center; } }
 </style>

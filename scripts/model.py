@@ -8,9 +8,14 @@ sys.dont_write_bytecode = True  # the skill's folder is read, never written to
 import matter, shape
 
 args = sys.argv[sys.argv.index('--') + 1:]
-def flag(name, default=None): return args[args.index('--' + name) + 1] if '--' + name in args else default
 def say(line): print('| ' + line, flush=True)
 def fail(line): raise SystemExit(line)
+def flag(name, default=None):
+    if '--' + name not in args: return default
+    value = args[args.index('--' + name) + 1:][:1]
+    if not value or value[0].startswith('--'): fail(f'--{name} needs a value: the head of model.mjs says which')
+    return value[0]
+if bpy.app.version < (4, 2, 0): fail(f'This is Blender {bpy.app.version_string}, and 4.2 or newer is needed. BLENDER_PATH names another one')
 source, out = os.path.abspath(args[0]), os.path.abspath(flag('out', '.depthsmith/model'))
 
 # Colours: Blender's shaders want linear light, a palette is written in sRGB.
@@ -64,6 +69,7 @@ def untoned(color):
     want = np.minimum(np.array(color[:3], dtype=float), 0.97)
     put = want.copy()
     for _ in range(200): put += want - neutral(put)
+    if np.abs(neutral(put) - want).max() > 0.01: fail('sky: a ground as bright and pure as that cannot come through the tone curve. Leave seen out, film with --clear, and lay the film over the page')
     return (*put, 1.0)
 
 # A place brings light of its own: light(hour) in the script sets it with these two.
@@ -118,9 +124,21 @@ else:
         light, shot, apart = build.get('light'), build.get('shot'), build.get('apart')
     else: fail('model.mjs takes a .py that builds the object, a .blend or a .glb')
 scene = bpy.context.scene
-bpy.context.view_layer.update()
+if bpy.context.mode != 'OBJECT': bpy.ops.object.mode_set(mode='OBJECT')  # a .blend saved in the middle of an edit
 KINDS = {'MESH', 'CURVE', 'SURFACE', 'FONT', 'META'}
-things = [o for o in scene.objects if o.type in KINDS and not o.hide_render]
+# What a render shows, and all of that: a collection that is switched off stays away, and what is only hidden from the screen is
+# taken along, though nothing can be done to a thing while it is hidden.
+def drawn(layer):
+    if layer.exclude or layer.collection.hide_render: return
+    layer.hide_viewport = layer.collection.hide_viewport = False
+    for o in layer.collection.objects:
+        if o.hide_render: continue
+        o.hide_viewport = o.hide_select = False
+        o.hide_set(False)
+        yield o
+    for inner in layer.children: yield from drawn(inner)
+things = [o for o in dict.fromkeys(drawn(bpy.context.view_layer.layer_collection)) if o.type in KINDS]
+bpy.context.view_layer.update()
 if not things: fail('Nothing was built: the scene has no meshes')
 
 # What was made: the size in millimetres and the triangles of every part, heaviest first.
@@ -140,14 +158,23 @@ say(f'size      {size.x * 1000:.0f} x {size.y * 1000:.0f} x {size.z * 1000:.0f} 
 say(f'triangles {total}: ' + ', '.join(f'{o.name} {n}' for n, o in sorted(counts, key=lambda c: -c[0])[:8]))
 bare = [o.name for _, o in counts if not any(s.material for s in o.material_slots)]
 if bare: say(f'no material on {", ".join(bare[:8])}')
+def named(option, name):
+    # A part, or a group (an empty) and the parts that hang in it.
+    found = scene.objects.get(name)
+    parts = [found] if found in things else [o for o in (found.children_recursive if found else ()) if o in things]
+    if not parts: fail(f'--{option}: no part "{name}". One of {", ".join(sorted(o.name for o in things))}')
+    return parts
 
 baked, skin, film = flag('bake'), flag('skin'), flag('film')
 pictures = bool({'--look', '--turn', '--still', '--close', '--film'} & set(args))
 if film and not shot: fail('--film: the script has no shot(p) to call')
+if film and int(film) < 2: fail('--film: how many frames? It takes two or more')
+if (flag('at') or flag('sharp')) and not film: fail('--at and --sharp say which frames of a film: name it, with its number of frames, as in --film 60')
 if skin and not flag('glb'): fail('--skin writes the surfaces into the model: name it with --glb')
 hours = flag('hours', '').split(',') if flag('hours') else ['']
 if flag('hours') and not light: fail('--hours: the script has no light(hour) to call')
 if baked and not flag('glb'): fail('--bake writes the light beside the model: name it with --glb')
+if flag('glb'): os.makedirs(os.path.dirname(os.path.abspath(flag('glb'))), exist_ok=True)
 
 if baked or skin or pictures:
     scene.render.engine = 'CYCLES'
@@ -172,8 +199,12 @@ stand = bpy.data.objects.new('camera', bpy.data.cameras.new('camera'))
 scene.collection.objects.link(stand)
 scene.camera = stand
 stand.data.clip_start = reach / 500
+hour_now = ''
 def relight(hour):
+    global hour_now
+    hour_now = hour
     for o in [o for o in scene.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o)
+    scene.world = None  # the sky of one hour does not light the next
     if light: light(hour); return
     sky(role('ground') if 'ground' in roles else (1, 1, 1, 1), 0.35)
     rim = role('object') if 'object' in roles else (1, 1, 1, 1)
@@ -185,11 +216,34 @@ def relight(hour):
     # The stage's key light, from the same side and as strong.
     lamp('sun', (3, -5, 4), power=1.4, size=12)
 
+# A busy graphics card can give back an empty picture and call it done: once more, and then it is said.
+def black(what):
+    if light and not scene.world and not any(o.type == 'LIGHT' for o in scene.objects): fail(f'{what} is black: light("{hour_now}") sets no sky and no lamp. --hours names an hour it knows')
+    fail(f'{what} came out black twice. Is the camera inside something, or is anything else using the graphics card?')
+def lit(path, channels=slice(0, 3)):
+    picture = bpy.data.images.load(path)
+    px = np.empty(picture.size[0] * picture.size[1] * 4, dtype=np.float32)
+    picture.pixels.foreach_get(px)
+    bpy.data.images.remove(picture)
+    return px.reshape(-1, 4)[:, channels].max() > 0.02
+def draw(path, what, channels=slice(0, 3)):
+    scene.render.filepath = path
+    for _ in range(2):
+        bpy.ops.render.render(write_still=True)
+        if lit(path, channels): return
+    black(f'{what} ({path})')
+def write(image, what, **how):
+    for _ in range(2):
+        bpy.ops.object.bake(use_clear=True, **how)
+        if grid(image)[..., :3].max() > 0: return
+    black(what)
+
 # Baked light: what reaches every surface, written into one picture on a second set of texture coordinates. The page multiplies its
 # colours by it (blocks/model.js, light), so shadows are soft and true and cost nothing to draw.
 BRIGHTEST = 2.0  # this much light is white in the picture; model.js has the same number
 def principled(m): return next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
 def used(): return list(dict.fromkeys(s.material for o in things for s in o.material_slots if s.material))
+def has(shader, key): return bool(shader.inputs[key].links or shader.inputs[key].default_value)
 def unwrap():
     # Every part gets a mesh of its own, as it is seen: rounded edges are real, and two copies of a chair stand in different light.
     bpy.ops.object.select_all(action='DESELECT')
@@ -197,7 +251,18 @@ def unwrap():
     bpy.context.view_layer.objects.active = things[0]
     bpy.ops.object.make_single_user(object=True, obdata=True)
     bpy.ops.object.convert(target='MESH')
-    for o in things: o.data.uv_layers.active = o.data.uv_layers.new(name='light')
+    things[:] = [o for o in bpy.context.selected_objects if o.type == 'MESH']  # a metaball comes back as another object
+    # At their real size, so that each gets its share of the picture; and what was mirrored is turned the right way out.
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    for o in things:
+        # Joined, the parts have one set of coordinates for the pictures they brought: the one each showed them by, under one name.
+        layers = o.data.uv_layers
+        shown = next((l.name for l in layers if l.active_render), None)
+        if shown: layers.active = layers[shown]; o['shown'] = shown
+        layers.new(name='shown')
+        layers['shown'].active_render = True
+        layers.new(name='light')
+        layers.active = layers['light']
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(72), island_margin=0.002)
@@ -212,30 +277,51 @@ def unwrap():
     bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(rotate=True, margin_method='SCALED', margin=0.003)
     bpy.ops.object.mode_set(mode='OBJECT')
-# Baked as one: Blender starts again for every object, and a room has a hundred. Each part remembers its own space and its own lot,
-# which the patterns of matter.py ask an object for, so no two boards become the same board on the way.
+# Baked as one: Blender starts again for every object, and a room has a hundred. Each part remembers what a pattern asks an object
+# for: its own space, the way it faces there, the box it fills and its own lot. So no two boards become the same board on the way.
 def remember():
     for o in things:
-        lot, own = o.data.attributes.new('lot', 'FLOAT', 'POINT'), o.data.attributes.new('own', 'FLOAT_VECTOR', 'POINT')
-        lot.data.foreach_set('value', [zlib.crc32(o.name.encode()) / 2 ** 32] * len(o.data.vertices))
-        own.data.foreach_set('vector', [c for v in o.data.vertices for c in v.co])
+        mesh = o.data
+        co, facing = np.empty(len(mesh.vertices) * 3, dtype=np.float32), np.empty(len(mesh.loops) * 3, dtype=np.float32)
+        mesh.vertices.foreach_get('co', co)
+        mesh.corner_normals.foreach_get('vector', facing)
+        corners = co.reshape(-1, 3)
+        low = corners.min(axis=0)
+        box = (corners - low) / np.maximum(corners.max(axis=0) - low, 1e-9)
+        for name, kind, where, values in (('own', 'FLOAT_VECTOR', 'POINT', co), ('box', 'FLOAT_VECTOR', 'POINT', box.ravel()), ('facing', 'FLOAT_VECTOR', 'CORNER', facing)):
+            mesh.attributes.new(name, kind, where).data.foreach_set('vector', values)
+        mesh.attributes.new('lot', 'FLOAT', 'POINT').data.foreach_set('value', [zlib.crc32(o.name.encode()) / 2 ** 32] * len(mesh.vertices))
     for m in used():
         tree = m.node_tree
+        def kept(name, out=1):
+            n = tree.nodes.new('ShaderNodeAttribute')
+            n.attribute_name = name
+            return n.outputs[out]
         for n in list(tree.nodes):
-            kind = {'TEX_COORD': (3, 'own', 1), 'OBJECT_INFO': (5, 'lot', 2)}.get(n.type)
-            if not kind or not n.outputs[kind[0]].links: continue
-            kept = tree.nodes.new('ShaderNodeAttribute')
-            kept.attribute_name = kind[1]
-            for link in list(n.outputs[kind[0]].links): tree.links.new(kept.outputs[kind[2]], link.to_socket)
+            asked = {'TEX_COORD': ((0, 'box', 1), (1, 'facing', 1), (3, 'own', 1)), 'OBJECT_INFO': ((5, 'lot', 2),)}.get(n.type, ())
+            for of, name, out in asked:
+                for link in list(n.outputs[of].links): tree.links.new(kept(name, out), link.to_socket)
+            # A pattern that names no coordinates takes the box.
+            if n.type in ('TEX_NOISE', 'TEX_VORONOI', 'TEX_WAVE', 'TEX_MAGIC', 'TEX_BRICK', 'TEX_CHECKER', 'TEX_GRADIENT', 'TEX_GABOR') and not n.inputs['Vector'].links:
+                tree.links.new(kept('box'), n.inputs['Vector'])
 def joined():
     for o in things: o.hide_render = False
     bpy.ops.object.select_all(action='DESELECT')
     for o in things: o.select_set(True)
     bpy.context.view_layer.objects.active = things[0]
     bpy.ops.object.duplicate()
+    # It stands in no group and at no scale of its own, so the metres of each part are written into it.
+    for o in bpy.context.selected_objects:
+        own = o.data.attributes['own'].data
+        co = np.empty(len(own) * 3, dtype=np.float32)
+        own.foreach_get('vector', co)
+        own.foreach_set('vector', (co.reshape(-1, 3) * np.abs(o.matrix_world.to_scale())).ravel())
     bpy.ops.object.join()
+    whole = bpy.context.view_layer.objects.active
+    whole.data.transform(whole.matrix_world)
+    whole.parent, whole.matrix_world = None, Matrix()
     for o in things: o.hide_render = True
-    return bpy.context.view_layer.objects.active
+    return whole
 def canvas(name, px, colour=False, deep=True):
     image = bpy.data.images.new(name, px, px, float_buffer=deep)
     image.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'
@@ -247,18 +333,24 @@ def onto(image):
         node.image, m.node_tree.nodes.active = image, node
         made.append((m, node))
     return lambda: [m.node_tree.nodes.remove(node) for m, node in made]
-def grid(image, px):
-    got = np.empty(px * px * 4, dtype=np.float32)
+def grid(image):
+    wide, high = image.size
+    got = np.empty(wide * high * 4, dtype=np.float32)
     image.pixels.foreach_get(got)
-    return got.reshape(px, px, 4)
+    return got.reshape(high, wide, 4)
 
 # Skins: the patterns of matter.py live in Blender only. Here they are written into three textures that all parts share: the colour,
 # then crevices, roughness and metal in one, then the relief. The model carries them, and any light falls on them as on the original.
-def dress(px):
+# plain: its light is baked too and nothing in it shines, so a page shows the colour alone, and the rest would be carried for nothing.
+def dress(px, plain):
     margin, names = max(4, px // 256), used()
-    def baked_as(kind, image, **how):
+    for m in names:
+        lost = [k for k in ('Alpha', 'Transmission Weight', 'Emission Color', 'Emission Strength') if principled(m).inputs[k].links]
+        if lost: fail(f'--skin: the {" and ".join(lost)} of "{m.name}" is a pattern, and a skin holds colour, relief, roughness and metal only. Give it one value')
+    def baked_as(kind, image):
         clear = onto(image)
-        bpy.ops.object.bake(type=kind, margin=margin, use_clear=True, **how)
+        if image in (rough, metal): bpy.ops.object.bake(type=kind, margin=margin, use_clear=True)  # a mirror, or no metal at all, is black
+        else: write(image, f'--skin: the {image.name}', type=kind, margin=margin)
         clear()
     def value_of(socket, image):
         # Shown as light, a socket can be photographed. The pattern is the same whatever the lamps do.
@@ -278,10 +370,12 @@ def dress(px):
         for tree, end, was, glow in put_back: tree.links.new(was, end); tree.nodes.remove(glow)
     cycles.samples = 16
     colour, rough, metal, relief, hollow = (canvas(n, px) for n in ('colour', 'rough', 'metal', 'relief', 'hollow'))
-    value_of('Base Color', colour); value_of('Roughness', rough); value_of('Metallic', metal)
-    baked_as('NORMAL', relief)
-    cycles.samples = 64
-    baked_as('AO', hollow)
+    value_of('Base Color', colour)
+    if not plain:
+        value_of('Roughness', rough); value_of('Metallic', metal)
+        baked_as('NORMAL', relief)
+        cycles.samples = 64
+        baked_as('AO', hollow)
     # Measured in light, kept in eight bits: the colour as a screen has it, the rest as it is.
     def kept(name, data, seen=False):
         image = canvas(name, px, colour=seen, deep=False)
@@ -291,8 +385,20 @@ def dress(px):
         image.pixels.foreach_set(whole.ravel())
         image.pack()
         return image
-    colour, relief, pack = kept('skin', grid(colour, px)[..., :3], seen=True), kept('relief', grid(relief, px)[..., :3]), \
-        kept('pack', np.stack([grid(i, px)[..., 0] for i in (hollow, rough, metal)], axis=2))
+    colour = kept('skin', grid(colour)[..., :3], seen=True)
+    if not plain:
+        shine = grid(metal)[..., 0]
+        relief, pack = kept('relief', grid(relief)[..., :3]), kept('pack', np.stack([grid(hollow)[..., 0], grid(rough)[..., 0], shine], axis=2))
+        # What is metal nowhere has to say so in a number: a viewer that finds a picture alone takes the thing for metal. Where the
+        # material has only a number that is known, and where it has a pattern the picture tells.
+        metals = {m for m in names if not principled(m).inputs['Metallic'].links and principled(m).inputs['Metallic'].default_value > 0}
+        for o in things:
+            uv, own = o.data.uv_layers['light'].data, [s.material for s in o.material_slots]
+            for face in o.data.polygons if own else ():
+                m = own[face.material_index]
+                if not m or m in metals or not principled(m).inputs['Metallic'].links: continue
+                x, y = sum((uv[i].uv for i in face.loop_indices), Vector((0, 0))) / face.loop_total * px
+                if shine[min(px - 1, int(y)), min(px - 1, int(x))] > 0.02: metals.add(m)
     # The parts keep one set of coordinates, the one these pictures are laid out on.
     for o in things:
         for layer in [l for l in o.data.uv_layers if l.name != 'light']: o.data.uv_layers.remove(o.data.uv_layers[layer.name])
@@ -307,40 +413,42 @@ def dress(px):
         def picture(image):
             n = tree.nodes.new('ShaderNodeTexImage'); n.image = image
             return n.outputs[0]
-        parts = tree.nodes.new('ShaderNodeSeparateColor')
-        tree.links.new(picture(pack), parts.inputs[0])
         tree.links.new(picture(colour), shader.inputs['Base Color'])
+        if plain: continue
+        parts, much = tree.nodes.new('ShaderNodeSeparateColor'), tree.nodes.new('ShaderNodeMath')
+        much.operation, much.inputs[1].default_value = 'MULTIPLY', 1.0 if m in metals else 0.0
+        tree.links.new(picture(pack), parts.inputs[0])
         tree.links.new(parts.outputs[1], shader.inputs['Roughness'])
-        tree.links.new(parts.outputs[2], shader.inputs['Metallic'])
+        tree.links.new(parts.outputs[2], much.inputs[0])
+        tree.links.new(much.outputs[0], shader.inputs['Metallic'])
         bent = tree.nodes.new('ShaderNodeNormalMap')
         tree.links.new(picture(relief), bent.inputs['Color'])
         tree.links.new(bent.outputs[0], shader.inputs['Normal'])
         group = tree.nodes.new('ShaderNodeGroup'); group.node_tree = gltf
         tree.links.new(parts.outputs[0], group.inputs['Occlusion'])
-    say(f'skin      three pictures, {px}px, on {len(names)} materials')
+    say(f'skin      {"the colour alone, since the light is baked and nothing shines" if plain else "three pictures"}, {px}px, on {len(names)} materials')
 
 def bake(px):
-    shiny = False
     raw = canvas('raw', px)
-    kept = []
+    kept, nodes = [], []
     for m in used():
         node = m.node_tree.nodes.new('ShaderNodeTexImage')
         node.image, m.node_tree.nodes.active = raw, node
         shader = principled(m)
         # Metal and glass have no colour of their own to light, and would bake black. Only the light is wanted here.
         for key in ('Metallic', 'Transmission Weight'):
-            if shader and shader.inputs[key].default_value:
-                shiny = True
-                kept.append((shader.inputs[key], shader.inputs[key].default_value))
-                shader.inputs[key].default_value = 0
-        kept.append((m.node_tree.nodes, node))
+            if shader and has(shader, key):
+                socket = shader.inputs[key]
+                kept.append((m.node_tree, socket, socket.default_value, [l.from_socket for l in socket.links]))
+                for link in list(socket.links): m.node_tree.links.remove(link)
+                socket.default_value = 0
+        nodes.append((m.node_tree, node))
     cycles.samples = int(flag('samples', 256))
     stem = os.path.splitext(os.path.abspath(flag('glb')))[0]
     for hour in hours:
         relight(hour)
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=max(4, px // 256), use_clear=True)
-        got = np.empty(px * px * 4, dtype=np.float32)
-        raw.pixels.foreach_get(got)
+        write(raw, f'--bake: the light{" of " + hour if hour else ""}', type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=max(4, px // 256))
+        got = grid(raw).ravel()
         v = got.reshape(px, px, 4)[..., :3]
         lit = v.max(axis=2)
         over = float((lit > BRIGHTEST).sum()) / max(1, int((lit > 0).sum()))
@@ -360,44 +468,59 @@ def bake(px):
             sizes.append(f'{os.path.getsize(path) / 1024:.0f} KB at {wide}px')
         say(f'light     {hour or "one"}: {", ".join(sizes)}: {stem}-light{"-" + hour if hour else ""}.webp')
         if over > 0.02: say(f'          {over:.0%} of it is brighter than the picture can hold: turn the lamps down')
-    for place, value in kept:
-        if hasattr(place, 'remove'): place.remove(value)
-        else: place.default_value = value
-    return shiny
+    for tree, node in nodes: tree.nodes.remove(node)
+    for tree, socket, value, links in kept:
+        socket.default_value = value
+        for link in links: tree.links.new(link, socket)
+
+def stood(): return [(o, o.matrix_basis.copy()) for o in scene.objects]
+def put_back(places):
+    for o, at in places: o.matrix_basis = at
 
 shiny = True
 if baked or skin:
+    for m in used():
+        if not m.node_tree: m.use_nodes = True
+    odd = [m.name for m in used() if not principled(m)]
+    if skin and odd: fail(f'--skin reads a Principled shader, and {", ".join(odd)} has none')
     unwrap()
     remember()
     if baked:
+        shiny = any(has(principled(m), k) for m in used() if m.name not in odd for k in ('Metallic', 'Transmission Weight'))
         whole = joined()
-        shiny = bake(int(baked))
+        bake(int(baked))
         bpy.data.objects.remove(whole)
     if skin:
         # A lid that is shut has a dark side, and would keep it when it opens: apart() moves such things out of each other's way.
-        stood = [(o, o.matrix_basis.copy()) for o in scene.objects]
+        places = stood()
         if apart: apart(); bpy.context.view_layer.update()
         whole = joined()
-        for o, place in stood: o.matrix_basis = place
-        dress(int(skin))
+        put_back(places)
+        dress(int(skin), plain=bool(baked) and not shiny)
         bpy.data.objects.remove(whole)
     for o in things:
+        # What it remembers it keeps: its patterns read it from now on, in the pictures too. A model file leaves it behind.
         o.hide_render = False
-        for name in ('lot', 'own'): o.data.attributes.remove(o.data.attributes[name])
+        layers = o.data.uv_layers
+        if 'shown' in layers: layers.remove(layers['shown'])
+        layers[o.get('shown', 'light') if not skin else 'light'].active_render = True
 if flag('glb'):
     target = os.path.abspath(flag('glb'))
-    os.makedirs(os.path.dirname(target), exist_ok=True)
     bpy.ops.object.select_all(action='DESELECT')
     for o in things:
         while o: o.select_set(True); o = o.parent  # with the groups it hangs in: a lid made of three pieces moves as one part
+    # A model file knows a colour for sheen and no strength: a quarter of it would arrive as all of it.
+    for shader in [principled(m) for m in used() if m.node_tree and principled(m)]:
+        much, tint = shader.inputs['Sheen Weight'], shader.inputs['Sheen Tint']
+        if much.default_value and not much.links and not tint.links:
+            tint.default_value, much.default_value = (*(c * much.default_value for c in tint.default_value[:3]), 1), 1
     # Which way a face looks matters only to live light: a place whose light is baked goes without.
     bpy.ops.export_scene.gltf(filepath=target, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_normals=shiny, export_tangents=False, export_image_format='WEBP' if skin else 'AUTO', export_image_quality=84, export_draco_mesh_compression_enable='--draco' in args)
 
 if not pictures: raise SystemExit(0)
 for name in filter(None, flag('without', '').split(',')):
-    part = next((o for o in things if o.name == name), None)
-    if not part: fail(f'--without: no part "{name}". One of {", ".join(sorted(o.name for o in things))}')
-    for o in (part, *part.children_recursive): o.hide_render = True
+    for part in named('without', name):
+        for o in (part, *part.children_recursive): o.hide_render = o.hide_viewport = True
 
 cycles.use_denoising = True
 scene.render.use_persistent_data = True
@@ -405,16 +528,10 @@ scene.view_settings.view_transform = 'Khronos PBR Neutral'
 scene.render.image_settings.file_format = 'WEBP'
 scene.render.image_settings.quality = int(flag('quality', 82))
 
-def lit(path):
-    picture = bpy.data.images.load(path)
-    px = np.empty(picture.size[0] * picture.size[1] * 4, dtype=np.float32)
-    picture.pixels.foreach_get(px)
-    bpy.data.images.remove(picture)
-    return px.reshape(-1, 4)[:, :3].max() > 0.02
-
 # A film: the script's own camera, moved by the scroll. shot(p) sets it for every p from 0 to 1, and moves what moves.
 if film:
     relight(hours[0])
+    places = stood()
     shape = float(flag('height', 0.5625))
     tall = shape > 1
     count, asked, sharp = int(film), flag('at') or flag('sharp'), '--sharp' in args
@@ -422,23 +539,22 @@ if film:
     scene.render.film_transparent = '--clear' in args
     cycles.samples = int(flag('samples', 384 if sharp else 128))
     if sharp: scene.render.image_settings.quality = int(flag('quality', 90))
-    for width in map(int, flag('widths', '780' if tall else '1600').split(',')):
-        named = width
-        if sharp: width = round(width * 1.5)
+    for wide in map(int, flag('widths', '780' if tall else '1600').split(',')):
+        width = round(wide * 1.5) if sharp else wide
         scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = width, round(width * shape), 100
-        folder, shown = os.path.join(out, ('try' if asked and not sharp else f'film{"-tall" if tall else ""}-w{named}')), []
+        folder, shown = os.path.join(out, f'{"try" if asked and not sharp else "film"}{"-tall" if tall else ""}-w{wide}'), []
         if not sharp: shutil.rmtree(folder, ignore_errors=True)  # frames of an earlier film would play on in this one
-        for i, p in enumerate(map(float, asked.split(','))) if asked else ((i, i / max(1, count - 1)) for i in range(count)):
+        for i, p in enumerate(map(float, asked.split(','))) if asked else ((i, i / (count - 1)) for i in range(count)):
+            path = os.path.join(folder, (f'sharp-{p:.2f}' if sharp else f'{p:.2f}' if asked else f'{i:03}') + '.webp')
+            # A sharp picture lies over the frame the page shows at p, so it is taken where that frame was.
+            if sharp: p = math.floor(p * (count - 1) + 0.5) / (count - 1)
             shot(p, tall) if shot.__code__.co_argcount > 1 else shot(p)
-            path = os.path.join(folder, (f'sharp-{p:.2f}' if sharp else f'{"tall-" if tall else ""}{p:.2f}' if asked else f'{i:03}') + '.webp')
-            scene.render.filepath = path
-            bpy.ops.render.render(write_still=True)
-            # A busy graphics card can give back an empty frame and call it done.
-            if not lit(path):
-                bpy.ops.render.render(write_still=True)
-                if not lit(path): fail(f'film: frame {i} came out black twice. Is anything else using the graphics card? {path}')
-            shown.append(os.path.getsize(path))
-        say(f'film      {len(shown)} frames at {width}px, {sum(shown) / 1024 / len(shown):.0f} KB each, {sum(shown) / 1048576:.1f} MB: {folder}')
+            draw(path, f'film: the picture at {p:.2f}')
+            shown.append(path)
+        sizes = [os.path.getsize(path) for path in shown]
+        say(f'film      {len(shown)} frames at {width}px, {sum(sizes) / 1024 / len(shown):.0f} KB each, {sum(sizes) / 1048576:.1f} MB: {folder}')
+        if asked: say(f'          {", ".join(map(os.path.basename, shown))}')
+    put_back(places)
     if not {'--look', '--turn', '--still', '--close'} & set(args): raise SystemExit(0)
 
 turn = bpy.data.objects.new('turn', None)
@@ -449,8 +565,8 @@ bpy.context.view_layer.update()
 for o in scene.objects:
     if o.parent is None and o is not turn and o.type not in ('CAMERA', 'LIGHT'): o.parent, o.matrix_parent_inverse = turn, turn.matrix_world.inverted()
 relight(hours[0])
-# A floor that shows only what the object keeps from the light.
-bpy.ops.mesh.primitive_plane_add(size=reach * 40, location=(middle.x, middle.y, low.z))
+# A floor that shows only what the object keeps from the light. A hair lower, or a ground the object brings would flicker with it.
+bpy.ops.mesh.primitive_plane_add(size=reach * 40, location=(middle.x, middle.y, low.z - reach / 2000))
 floor = bpy.context.object
 floor.is_shadow_catcher = True
 
@@ -458,6 +574,7 @@ scene.render.film_transparent = True
 scene.render.image_settings.color_mode = 'RGBA'
 
 camera = stand
+camera.data.dof.use_dof, cycles.denoising_input_passes = False, 'RGB_ALBEDO_NORMAL'  # what a film before it may have left
 aspect = float(flag('height', 1))  # of the width
 camera.data.sensor_fit = 'VERTICAL'
 camera.data.angle = math.radians(float(flag('lens', 32)))
@@ -495,15 +612,14 @@ def pixels(path):
     return picture, px.reshape(picture.size[1], picture.size[0], 4)
 def shoot(path, width, samples):
     scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = width, round(width * aspect), 100
-    def render(to, count, bounces):
-        cycles.samples, cycles.max_bounces, scene.render.filepath = count, bounces, to
-        bpy.ops.render.render(write_still=True)
     # Once more without the floor, cheaply: how much of each pixel is the object. Its edge and the shadow behind it share pixels.
-    alone = path + '.alone.webp'
+    alone = os.path.join(bpy.app.tempdir, 'alone.webp')
     floor.hide_render = True
-    render(alone, 16, 0)
+    cycles.samples, cycles.max_bounces = 16, 0
+    draw(alone, 'the outline of the object', channels=3)
     floor.hide_render = False
-    render(path, samples, 12)
+    cycles.samples, cycles.max_bounces = samples, 12
+    draw(path, 'the picture')
     mask, only = pixels(alone)
     picture, px = pixels(path)
     thing, both = only[..., 3], px[..., 3]
@@ -529,20 +645,51 @@ if '--look' in args:
         shoot(os.path.join(out, 'look', name + '.webp'), 640, 24)
     say(f'pictures  {os.path.join(out, "look")}')
 
-# One part alone fills the picture, as near as the page will ever go: what gives it away shows here and nowhere else.
+# One part fills the picture, as near as the page will ever go: what gives it away shows here and nowhere else.
+def points_of(parts):
+    graph, points = bpy.context.evaluated_depsgraph_get(), []
+    for o in parts:
+        made = o.evaluated_get(graph)
+        mesh = made.to_mesh()
+        points += [made.matrix_world @ mesh.vertices[i].co for i in range(0, len(mesh.vertices), max(1, len(mesh.vertices) // 150))]
+        made.to_mesh_clear()
+    return points
+def covered(points, eye, names):
+    # How much of it lies behind something else, or inside it.
+    graph, hits = bpy.context.evaluated_depsgraph_get(), 0
+    for p in points:
+        hit, *_, thing, _ = scene.ray_cast(graph, eye, (p - eye).normalized(), distance=(p - eye).length * 0.999)
+        hits += hit and thing.name not in names
+    return round(hits / len(points), 1)
 if flag('close'):
     for name in flag('close').split(','):
-        part = next((o for o in things if o.name == name), None)
-        if not part: fail(f'--close: no part "{name}". One of {", ".join(sorted(o.name for o in things))}')
-        turn.rotation_euler.z = 0
-        bpy.context.view_layer.update()
-        box = [part.matrix_world @ Vector(c) for c in part.bound_box]
-        heart, wide = sum(box, Vector()) / 8, max((a - b).length for a in box for b in box) / 2
-        for side, across, up in (('a', 28, 14), ('b', -50, 34)):
+        parts = named('close', name)
+        names, plain_name = {o.name for o in parts}, re.sub(r'[^\w.-]+', '_', name)  # "a/b: c" is no file
+        def seen_from(side, across, up):
+            turn.rotation_euler.z = -side
+            bpy.context.view_layer.update()
+            box = [o.matrix_world @ Vector(c) for o in parts for c in o.bound_box]
+            heart = Vector((max(c) + min(c)) / 2 for c in zip(*box))
             e, w = math.radians(up), math.radians(across)
             back = Vector((-math.sin(w) * math.cos(e), -math.cos(w) * math.cos(e), math.sin(e)))
-            camera.location, camera.rotation_euler = heart + back * wide / math.tan(camera.data.angle / 2) * 0.95, back.to_track_quat('Z', 'Y').to_euler()
-            shoot(os.path.join(out, 'close', f'{name}-{side}.webp'), 1100, 64)
+            far = max((c - heart).length for c in box) / math.tan(camera.data.angle / 2) * max(1, aspect) * 0.95
+            camera.location, camera.rotation_euler = heart + back * far, back.to_track_quat('Z', 'Y').to_euler()
+            return heart
+        # The side of the object it is on comes to the front, and turns further where something stands before it there.
+        outward = seen_from(0, 0, 0) - middle
+        front = math.atan2(outward.x, -outward.y) if outward.xy.length > reach / 10 else 0
+        for which, across, up in (('a', 28, 14), ('b', -50, 34)):
+            def hidden(more):
+                seen_from(front + math.radians(more), across, up)
+                return covered(points_of(parts), camera.location, names)
+            tried = {more: hidden(more) for more in (0, 40, -40, 80, -80, 130, -130, 180)}
+            best = min(tried, key=tried.get)
+            seen_from(front + math.radians(best), across, up)
+            away = [o for o in things if o not in parts and not o.hide_render] if tried[best] > 0.9 else []
+            if away and which == 'a': say(f'close     {name} is out of sight from every side: here it is without the rest')
+            for o in away: o.hide_render = True
+            shoot(os.path.join(out, 'close', f'{plain_name}-{which}.webp'), 1100, 64)
+            for o in away: o.hide_render = False
     say(f'close     {os.path.join(out, "close")}')
 
 if '--turn' in args or '--still' in args:

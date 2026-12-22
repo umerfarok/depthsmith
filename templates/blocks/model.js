@@ -44,8 +44,12 @@ export async function loadModel(url, { height, width, materials = {}, light = nu
     const { name } = o.material;
     if (materials[name] && o.material !== materials[name]) { o.material.dispose(); o.material = materials[name]; }
     if (lit) o.material = found[name] ?? (materials[name] ? lit.under(o.material) : lit.matt(o.material));
-    // Without a pattern of its own, the only coordinates a part has are the light's.
-    if (lit && !o.geometry.attributes.uv1) o.geometry.setAttribute('uv1', o.geometry.attributes.uv);
+    if (lit) {
+      // The light's coordinates are the last of those a part has, after the ones its own pictures lie on.
+      const { uv, uv1, uv2, uv3 } = o.geometry.attributes;
+      if (!uv) throw new Error(`loadModel: "${o.name}" in ${url} has no coordinates for the light. Bake it with model.mjs --bake`);
+      o.geometry.setAttribute('uv3', uv3 ?? uv2 ?? uv1 ?? uv);
+    }
     found[name] = o.material;
   });
   for (const name of Object.keys(materials)) if (!found[name]) throw new Error(`loadModel: ${url} has no material "${name}". It has ${Object.keys(found).join(', ')}`);
@@ -65,8 +69,9 @@ export async function loadModel(url, { height, width, materials = {}, light = nu
 const FULL = 2 * Math.PI;
 async function bakedLight(urls) {
   if (urls.length > 2) throw new Error('loadModel: light takes one picture or two');
-  const [first, second] = await Promise.all(urls.map((url) => new THREE.TextureLoader().loadAsync(url)));
-  for (const picture of [first, second]) if (picture) Object.assign(picture, { flipY: false, channel: 1, colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
+  const [first, second] = await Promise.all(urls.map((url) => new THREE.TextureLoader().loadAsync(url)
+    .catch((cause) => { throw new Error(`loadModel: the light ${url} did not load`, { cause }); })));
+  for (const picture of [first, second]) if (picture) Object.assign(picture, { flipY: false, channel: 3, colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
   const hour = { value: 0 };
   // The light, under a material's colour. With two pictures it is a mix of them, by the hour.
   const under = (material) => {
@@ -84,13 +89,17 @@ async function bakedLight(urls) {
     material.customProgramCacheKey = () => `two hours ${own}`;
     return material;
   };
-  // What the file brought, without the live light: the picture is all that falls on it. Metal and glass stay as they are.
+  // What the file brought, without the live light: the picture is all that falls on it. Metal and glass stay as they are, and so does
+  // what the file calls unlit. One material may be metal here and paint there, or glow in places, by a picture: it keeps its kind.
   const matt = (material) => {
-    const { name, color, map, emissive, emissiveIntensity, metalness, transmission = 0, side, transparent, opacity } = material;
+    if (material.isMeshBasicMaterial) return material;
+    const { name, color, map, emissive, emissiveIntensity, emissiveMap, metalness, metalnessMap, transmission = 0, side, transparent, opacity, alphaTest, vertexColors } = material;
+    if (emissiveMap || (metalness > 0.5 && metalnessMap)) return under(material);
     if (metalness > 0.5 || transmission > 0) return material;
     material.dispose();
     const glows = emissive.getHex() > 0;
-    const made = new THREE.MeshBasicMaterial({ name, map, side, transparent, opacity, color: glows ? emissive.clone().multiplyScalar(emissiveIntensity) : color });
+    const made = new THREE.MeshBasicMaterial({ name, side, transparent, opacity, alphaTest, vertexColors,
+      ...(glows ? { color: emissive.clone().multiplyScalar(emissiveIntensity) } : { color, map }) });
     return glows ? made : under(made);
   };
   return { hour, under, matt };
