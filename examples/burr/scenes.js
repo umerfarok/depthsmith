@@ -143,7 +143,7 @@ export async function createBench({ theme, breathe }) {
 }
 
 // ---------- the test: a sheet on a line, and one knife ----------
-export async function createTest({ theme, breathe }) {
+export async function createTest({ theme, breathe, words }) {
   const { scene, camera } = base(30);
   const H = 3.1, W = 2.35;
   const turn = new THREE.Group(); scene.add(turn);
@@ -194,7 +194,8 @@ export async function createTest({ theme, breathe }) {
     // last week's tests, still on the line, each with its cut
     scraps = [[4.1, 0.6]].map(([x, tip]) => { const s = make(); s.group.position.x = x; s.cut({ tip, spread: 0.55, curl: 1.1 }); return s; });
   }, { text: true });
-  const view = { phone: false };
+  const view = { phone: false, y: -0.31, far: 9.8 };
+  const above = 0.12, knifeHigh = above + 0.45;                       // where the edge starts over the paper, and the back of the knife with it
   // Blunt: the sheet gives instead of parting. s is the distance down from the top edge, y across it.
   function buckle(a) {
     for (const { sign, rest, mesh } of sheet.halves) {
@@ -209,11 +210,18 @@ export async function createTest({ theme, breathe }) {
   }
   return {
     scene, camera, light,
-    layout(w, h) { view.phone = w < 768; view.aspect = w / h; camera.aspect = w / h; camera.fov = 30; camera.updateProjectionMatrix(); },
+    layout(w, h) {
+      view.phone = w < 768; view.aspect = w / h; camera.aspect = w / h; camera.fov = 30; camera.updateProjectionMatrix();
+      if (!view.phone || !words) return;
+      // On a phone the knife and the paper fill what the menu and the words leave free, however tall the phone is.
+      const menu = 64, unit = (words.offsetTop + 12 - menu) / (H + knifeHigh);   // pixels to one unit of the scene
+      view.far = h / unit / (2 * Math.tan(THREE.MathUtils.degToRad(15)));
+      view.y = -0.1 + (h / 2 - menu) / unit - H / 2 - knifeHigh;
+    },
     // v: how far the knife has been drawn, 0 to 1. sharp: 15 degrees a side, or 25.
     pose(v, sharp) {
-      const topY = H / 2, start = topY + 0.34;
-      const reach = sharp ? H + 0.62 : 0.34 + 0.62;
+      const topY = H / 2, start = topY + above;
+      const reach = above + (sharp ? H + 0.28 : 0.62);
       const y = start - v * reach;
       const slide = lerp(0.35, 1.5, v);                             // heel to tip as it goes, which is what "no push" means
       knife.position.set(0, y, slide);
@@ -228,8 +236,8 @@ export async function createTest({ theme, breathe }) {
       } else { sheet.forget(); sheet.cut({}); buckle(Math.max(0, went) * 0.9); sheet.forget(); }
       turn.rotation.y = -0.62;
       const phone = view.phone;
-      turn.position.set(phone ? 0 : 1.75, phone ? 1.72 : -0.06, 0);
-      camera.position.set(phone ? 0.3 : 0.5, phone ? 0.35 : 0.3, phone ? 16 : 8.6); camera.lookAt(phone ? 0 : 0.25, phone ? -0.1 : 0, 0);
+      turn.position.set(phone ? 0 : 1.75, view.y, 0);
+      camera.position.set(phone ? 0.3 : 0.5, phone ? 0.35 : 0.3, view.far); camera.lookAt(phone ? 0 : 0.25, phone ? -0.1 : 0, 0);
     },
   };
 }

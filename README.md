@@ -80,7 +80,7 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    real product shown working in every section, built from a kit of its own components and checked side by
    side against its real screens, rather than described in cards. Its first screen is held to the bar in a
    blind test before the rest is built. It verifies the page on a desktop and two phones, checks that nothing
-   was lost, and has an independent reviewer score it beside the bar until it reaches 9. You see it on a
+   was lost, and has an independent reviewer score every screen beside the bar, aiming at 9: the weakest are made again, five rounds at most. You see it on a
    review sheet, live at desktop and phone width, beside your current page, with the other two directions a
    click away.
 5. **Port.** It moves the example into your stack (React, Next.js, Vue, Svelte, Astro or plain HTML)

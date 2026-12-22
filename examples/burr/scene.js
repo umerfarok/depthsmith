@@ -15,7 +15,7 @@ export async function createScene({ container, theme, words, lane, sections }) {
   const hero = await createHero({ theme, words, lane, breathe });
   const step = await createStep({ theme, breathe });
   const bench = await createBench({ theme, breathe });
-  const test = await createTest({ theme, breathe });
+  const test = await createTest({ theme, breathe, words: sections.find((s) => s.id === 'test')?.querySelector('.words') });
   const places = [hero, step, bench, test];
 
   // the veil: the lamp goes off at the door and on at the bench, through the page's own dark

@@ -27,6 +27,8 @@ node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .dep
   the words slide off the edge, and 1920 by 1080 is where the set ends too soon.
 - `#chapter:0.5` is halfway through the pinned section with id `chapter`. Shoot the joins too: plain fractions between two
   chapters (`--at 0.22,0.24,0.26`). That is where a camera flies through a wall and words cross the wrong ground.
+- Where something enters or crosses the picture, take ten stops close together with `--legible`, at 1440 by 900 and 375 by 667.
+  The menu is words too, and what comes in from above passes behind it.
 - Pick each section's stop with its heading in view. A heading cut by the top edge of a shot reads as a
   layout fault to a reviewer.
 - `shoot.mjs` lists console errors and warnings, exceptions and failed requests, and exits with 3 if there are any. A shader's

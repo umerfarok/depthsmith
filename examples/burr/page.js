@@ -24,7 +24,8 @@ function masthead(heroP) {
   const el = on[2];
   const ground = el.id === 'top' && !flat && heroP > 0.72 ? 'ground' : el.dataset.ground;
   if (header.dataset.over !== ground) header.dataset.over = ground;
-  header.classList.toggle('solid', flat ? scrollY > 40 : !el.classList.contains('zone'));
+  const leaving = el.id === 'test' && scrollY > on[1] - innerHeight;   // its words go up behind the menu
+  header.classList.toggle('solid', flat ? scrollY > 40 : leaving || !el.classList.contains('zone'));
 }
 
 // ---------- the night: each beat holds while its scene does ----------
