@@ -1,17 +1,19 @@
 # State: <product>
 
 The run's memory. A new session reads this first and starts from it, instead of reading the run again. Keep it
-under about 60 lines, and update it at the end of every step and every review round.
+under about 60 lines, and update it at the end of every step.
 
 ## Where the run is
 
-- **Step:** <1 research, 2 identity, 3 directions, 4 example, 5 port or 6 verify>, <the part of it in progress>
-- **Last review:** round <n>, <score>, <the caps that held it down>
+- **Step:** <1 research, 2 identity, 3 opening, 4 page, 5 review or 6 port>, <the part of it in progress>
+- **First look:** <what a stranger called fake, and what was done>
+- **Review:** <score, and who gave it>; list in `fixes.md`
 - **Open fixes, in order:**
   1.
   2.
   3.
 - **Next:** <the one thing to do now>
+- **Clock:** started <time>; <step>, done <time>; ...
 
 ## The user's decisions and rules
 
@@ -19,7 +21,7 @@ One line each, newest last. The reviewer gets this list (`critique.md`); nothing
 user.
 
 - **Identity:** route <x>, palette <n>, type <n>, mark <fixed or proposed>; details in `brand.md`
-- **Direction:** <the concept chosen, and its bet>; the others' studies are `study-<x>.html`
+- **Opening:** <the concept, and its bet>; <the user's answer to it>
 -
 
 ## Waiting on the user

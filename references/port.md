@@ -1,7 +1,10 @@
-# Porting the example into the project
+# The page in the project's own stack
 
-The approved example is the page. Porting moves it into the project's own stack without changing what it
-says or how it looks. Anything you would like to change goes back to the user first.
+Where the project runs on this machine, the page is built here from the opening on, and nothing is ported: read sections 2 and 3, and use
+the project's build for every check. Work on a branch or in a copy, and leave uncommitted work alone.
+
+A page built as `.depthsmith/example.html` is moved in once, after the review's fixes. It moves without changing what it says or how it
+looks; anything you would like to change goes back to the user first. All four sections are for that.
 
 ## 1. Keep everything
 
@@ -87,7 +90,7 @@ export async function createScene(container, { signal }) {
 
 **The identity**
 - `palette.css` becomes the page's theme in the project's own form (CSS variables, a Tailwind theme), once. The scene
-  keeps reading it through `blocks/theme.js`, without `accept: true`: a visitor's page has one palette.
+  keeps reading it through `blocks/theme.js`.
 - The favicon, the touch icon and the social image come from the mark in the chosen palette (`seo.md`).
 - The rest of the product keeps its own theme. Restyling it is another job, offered and never done along the way.
 
@@ -102,4 +105,4 @@ export async function createScene(container, { signal }) {
 ## 4. Check the port
 
 Run `verify.md` on the ported page in the project's dev server and its production build, with `perf.mjs --away` in an app, then
-the parity check (`critique.md`, Loop). Show the user every section at desktop and phone before calling it done.
+the parity check (`critique.md`, The review). Show the user every section at desktop and phone before calling it done.

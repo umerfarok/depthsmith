@@ -9,12 +9,12 @@ beside it. Most redesigns also lose things: the old page's plans, numbers, quest
 behind a beautiful hero. depthsmith starts from your product instead. It researches what your product really
 does and who buys it, records everything your current page says, and settles the brand with you: it keeps the
 colours, logo and type you have, and offers finished palettes, reference sites and type voices for what you do not.
-Then it invents three concepts that differ in kind, shows you the opening of each, scroll and all, builds the one you choose as a
-complete, polished example page that keeps every claim, number and link, and ports it into your own stack as a fast,
-search-friendly page.
+Then it invents a concept from your trade, builds its first screen, and shows you that before anything else. From there it grows into a
+complete page in your own stack: fast, search-friendly, with every claim, number and link you had.
 
-It has no house style. A knife sharpener, two audiologists with a van and a maker of weighbridge software get three pages
-that could not be swapped, because each is made of its own trade's things.
+It uses each tool for what it does well: photographs for animals, people and food, 3D for made things. It has no house style. A
+knife sharpener, two audiologists with a van and a maker of weighbridge software get three pages that could not be swapped, because
+each is made of its own trade's things.
 
 ## Three products, three pages
 
@@ -72,29 +72,19 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    jobs, and two or three taken from your product's world), two or three type voices, and a drawn mark if you have none. Every palette is shown on your real
    headline with your logo in 3D, and already passes its contrast checks. In the same message it asks the few facts
    only you know. You answer with one line, such as "route A, palette 4, type 1", or just "go".
-3. **Three directions you can see.** It reads your niche first: who buys, what they doubt, what convinces
-   them, what they already find beautiful, their market and their phones. Each concept bets on a different reason that buyer
-   would choose you, and is led by one of the trade's own things at work. The third dimension has to mean something: near and
-   far, large and small say what a flat picture could not, also for a product nobody can hold. All three wear the identity you
-   chose; a variety guard keeps them different in kind, and at least one invents a form no catalogue lists. Each
-   gets two or three signature interactions invented from your product's own verbs. A competitor test throws
-   out ideas any rival could use, and a history of earlier pages keeps one project's devices out of the next
-   unless your product gives them a reason. It builds the first screen of all three for real, shows them side
-   by side, live at desktop and phone width, beside the bar, and in any of your palettes at a click. Then it recommends
-   one and asks which to build.
-4. **One complete example.** It grows the chosen direction into a finished page: every section, the hero in
-   a lit world, the chapters, plans, questions and footer, with every word your current page had, and your
-   real product shown working in every section, built from a kit of its own components and checked side by
-   side against its real screens, rather than described in cards. Its first screen is held to the bar in a
-   blind test before the rest is built. It verifies the page on a desktop and two phones, checks that nothing
-   was lost, and has an independent reviewer score every screen beside the bar, aiming at 9: the weakest are
-   made again, five rounds at most. You see it on a review sheet, live at desktop and phone width, beside your current page, with the other two directions a
-   click away.
-5. **Port.** It moves the example into your stack (React, Next.js, Vue, Svelte, Astro or plain HTML)
-   without changing what it says or how it looks, and checks that nothing keeps running once a visitor has moved on to another page.
-6. **Verify and critique.** It checks the page in a real browser: nothing lost, frame rate, phones at 375px,
-   reduced motion, contrast, 44px touch targets, WCAG 2.2 AA, load and scroll cost on a throttled phone, the page without WebGL and SEO,
-   then checks that the port matches the example.
+3. **One opening, shown early.** It reads your niche first: who buys, what they doubt, what convinces them, their market and their
+   phones. It writes three concepts, each led by one of the trade's own things at work, and builds the first screen of the strongest,
+   with its one big scroll move. A concept whose main picture cannot be made to look real is out. A reader who knows nothing about
+   you then says what looks fake or cheap, and that is repaired or replaced. You see it within about the first hour, and say go, or
+   what to change.
+4. **The whole page.** It grows from that opening, in your own stack (React, Next.js, Vue, Svelte, Astro or plain HTML), on a branch of
+   its own. One thing on every screen, with room around it, and the detail a tap away. Your real product is shown working, built
+   from a kit of its own components and checked against its real screens.
+5. **Checked, reviewed, fixed.** It checks the page in a real browser: nothing lost, frame rate, phones at 375px, reduced motion,
+   contrast, 44px touch targets, WCAG 2.2 AA, load and scroll cost on a throttled phone, the page without WebGL, and SEO. Then two
+   readers who have never seen it look at the pictures alone: one beside the best sites, one with your trade's eyes. All they find
+   goes on one list, and each line is cut, replaced, repaired, or asked of you. You get the page with its score, and another
+   round only if you want one.
 
 ## Install
 
@@ -140,27 +130,30 @@ Ask in plain words, from inside your product's project:
 - "Redesign our homepage with scroll animation and depth."
 - "Build a three.js hero and a scroll story for our pricing launch."
 
-It stops at most three times: the brand board, the three directions and the finished example. Say "go straight through"
-and it takes its own recommendation at each. Then it ports the page into your project and verifies it there.
+It stops twice, at the opening and at the finished page, and once before them when your brand has no settled look. Say "go straight
+through" and it takes its own recommendation at each.
+
+**What helps most:** your own photographs of what you sell, and of the people, animals or places in it. Nothing it makes comes close.
 
 ## What is inside
 
 | Path | What it holds |
 | --- | --- |
 | `SKILL.md` | The run, what to read at each step, and the rules that hold on every page |
-| `references/` | Guides: research, brand identity, concepts, craft (the bar a page is held to), copy and marketing, the example, porting, motion, three.js, palette, phones and accessibility, SEO, verification, critique |
+| `references/` | Guides: research, brand identity, concepts, craft (the bar a page is held to), copy and marketing, the page, building it in your stack, motion, three.js, palette, phones and accessibility, SEO, verification, critique |
 | `templates/example.html` | An unstyled example scaffold: a scroll engine, a three.js stage, one chapter and empty content sections, with no look |
 | `templates/content.md` | The inventory of your current page, and where each item goes on the new one |
 | `templates/state.md` | The run's memory: the step, the last review, the open fixes and your decisions, so a new session starts where the last one stopped |
+| `templates/reader.md` | The letter to an outside reader: what to look at, what to answer, and nothing about what you hoped for |
 | `templates/identity.html` | The brand board: reference routes, palettes with your logo in 3D, type voices, a mark where you have none, and the one-line answer |
 | `templates/brand.md` | The identity you chose, and what each part of it is for |
-| `templates/directions.html` | The three designs to choose from: each live and large at desktop and phone width, with its idea and its reason, in any of your palettes, beside the best pages of its kind, and your reply ready to copy |
 | `templates/type.html` | The type bench: your real headline in every face on the shortlist, on your ground, before one is chosen |
-| `templates/sheet.html` | The review sheet: the finished page live at desktop and phone width, before and after, beside the best, what was kept, the colours, and the other two designs |
+| `templates/sheet.html` | The review sheet: the finished page live at desktop and phone width, before and after, beside the best, what was kept, the colours, and the other two ideas |
 | `templates/blocks/` | Small ES modules: scroll engine, stage (several scenes on one canvas, ready before the first frame), the page's palette for the scene, studio light, materials that look handled (wood grain, brushed steel, poured enamel, no picture files), real models by name and size, your SVG logo as a bevelled solid, outlines drawn by scroll, giant words with objects between their letters, a horizontal track and stacked cards, drawn paths, particle morphs, labels pinned to 3D points, stills for phones, sets indoors and out, the finish (grain, vignette, bloom), text that arrives by line or word, and pre-rendered frame sequences for a photoreal product |
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
 | `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, on contact sheets, plus the whole page on one picture, the contrast of every line of words against what is really behind it, the audit report, the content inventory, element clips and computed styles for checking product screens against the real ones, and runs without words, motion or WebGL. It also shoots other people's sites |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet, to compare them in one look |
+| `scripts/look.mjs` | The review in one command: the page in numbered pictures, pairs beside the best pages, and the letter to a reader who has never seen it |
 | `scripts/perf.mjs` | A true first visit on a throttled phone and a desktop: load, scroll frames, draw calls, how fast controls answer, redraws at rest, memory leaks and what a visit leaves running in an app, each against a budget |
 | `scripts/model.mjs` | With Blender on the machine: builds an object or a whole place from a script in real matter (wood, metal, stone, cloth, brick, glass and what is in it, print, wear), exports it for the live page, bakes the light of a place into one picture, hollows, bends and gears its parts to measure, shows any part close up, and films the thing with a lens, frame by frame, for the scroll to play |
 | `scripts/tokens.mjs` | Your product's theme read from its source: colours by use, theme variables, type, radii, shadows, motion, icons and UI primitives |
@@ -190,8 +183,9 @@ and it takes its own recommendation at each. Then it ports the page into your pr
   of the next unless your product calls for them.
 - **Your brand is yours.** What you have is kept to the digit; what you do not have is offered as rendered options, and
   you choose before anything expensive is built.
-- **You choose from pixels, not descriptions.** Three directions are built far enough to see, then one is
-  finished.
+- **You see it before it is built.** The first screen comes first, real and moving, and nothing is built on a picture you do not like.
+- **Nothing fake.** Living things are photographs; 3D is for made things. What looks wrong after one repair is replaced, not polished.
+- **One thing on every screen.** The rest is a tap away.
 - **The page passes without its words.** Hide the text and the picture alone must still say what trade this is.
 - **Nothing is lost.** Everything your current page says is on the new one; dropping anything is your call.
 - **The product looks like the product.** Its screens on the page are built from its own colours, type and

@@ -3,24 +3,22 @@
 `concept.md` decides what the page is; this file decides how finished it looks. The level is the bar: the best-in-class pages in
 `.depthsmith/bar/`. Sections 1 to 6 are what they have at every position, down to the footer, and a simple page lacks.
 
-## 1. Layers on every screen
+## 1. One thing on every screen
 
-A finished screen works at several levels at once. On every screen, name each layer and the job it does:
+A finished screen is clear first and rich second. Before building one, write in `layout.md` the one thing it says. Whatever does not
+say it goes to a screen of its own, behind a disclosure, or out. A photograph, a line and a button can be a complete screen.
 
-1. **Ground:** not a flat fill. A texture, light falloff, a photograph, the 3D world, or a colour field
-   that shifts.
-2. **Structure:** what makes the layout feel intended: a grid you can sense, frames, a running element.
-3. **Words in two levels or more:** a statement and a quieter continuation. Display, body and small type
-   each have a job.
-4. **The product:** section 2.
-5. **Detail:** small things that are true: a caption, a count, a timestamp, an icon in the page's one icon
-   style.
-6. **Motion:** one move on this screen that means something.
+Three measures, on the shot:
 
-These are jobs, not a look: the concept's language decides how each is drawn. A layer counts only when it does a job this screen
-needs; a hairline added to reach four does not. A screen with fewer than four working layers is a simple screen. Some are simple
-on purpose, as the rest between two dense ones: one or two on most pages, more where the position sells quiet. `layout.md` says
-which, and the one thing on them is exact.
+- At 200px wide, one thing is seen, then the words that belong to it.
+- Outside the product's own frames, about forty words are on the screen, and never two paragraphs side by side that both ask to be read.
+- The largest empty area is as large as the largest thing.
+
+Then finish what is there. These are places to look, not a list to fill: the **ground** (a photograph, a texture, light that falls off, a
+colour field), the **structure** (a grid you can sense), the **words** (a statement and a quieter continuation), the **product**
+(section 2), one true **detail** (a caption, a count, a timestamp), and one **move** that means something.
+
+A long old page does not make a crowded new one: about ten sections, the first reading short, and the rest a tap away, in the HTML.
 
 **Compose each screen as a picture,** not as a stack of parts:
 
@@ -47,6 +45,7 @@ sold:
   true scale, with material close-ups.
 - **A service or a place:** what the customer receives or sees (the schedule, the report, the dish, the result),
   and the people and rooms, in their own photographs. Never a stock or generated person shown as staff or a customer.
+- **Anything with animals, people, plants or food in it:** photographs (`three.md`, "Where the object comes from").
 
 **Product imagery.** The things inside a vignette (the prints in a photo lab's order list, the plants in a nursery's stock
 screen) are photographs: the user's own, or a licensed set shot in the same light, crop and ground. Renders from the page's 3D
@@ -192,7 +191,7 @@ its shot, the product it shows, its one motion, and what the visitor knows after
 - where two neighbours show the same object, its side, scale and angle all change;
 - the words do not always stand at the left with the picture at the right: a third of the sections at most;
 - a thing stands somewhere. Cut out on flat colour it is a shop listing, in the price list too: give it a shelf, a bench, a wall;
-- every three sections have at least one full-bleed moment;
+- every three sections have at least one full-bleed moment, and one that is nearly empty;
 - the first screen's device comes back at the close, changed by what the visitor now knows. A page that spends its idea in the first
   act ends on a button.
 
@@ -239,12 +238,12 @@ stat row), and the missing proof goes to the user as a question.
 
 ## 7. The detail pass, then the removal pass
 
-After the example passes `verify.md`, look at the whole page on one picture (`shoot.mjs --walk`): do the grounds, the scale
+Once the page is complete, look at the whole page on one picture (`shoot.mjs --walk`): do the grounds, the scale
 and the density change, does each frame differ from its neighbours, and could you tell where you are in the story from the
 pictures alone? Then walk it section by section with its bar shot beside it at the same position:
 
-1. Name its layers and their jobs. Add what is missing, in the concept's language.
-2. Name one thing the bar does here that this section does not, and do it.
+1. Say its one thing. Cut what does not serve it, and finish what does (section 1).
+2. Name one thing the bar does better here, and do it.
 3. Check the product shown against the real product, and the story's data.
 4. Check that every caption says something true and specific.
 
@@ -252,7 +251,7 @@ Then open every shot at full size, 1440 and 375, one after another, and hunt fau
 says another number than its neighbour. Read `layout.md` against the page: what was planned and is not there?
 
 Then remove anything that serves neither the claim nor the concept: a decoration, a second idea, a move
-that means nothing. The caps in `critique.md` say what a finished page may not show.
+that means nothing. `critique.md`, "What holds a page back", says what a finished page may not show.
 
 ## 8. When the user names references
 

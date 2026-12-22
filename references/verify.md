@@ -1,7 +1,7 @@
 # Verification
 
-Run this on the example (step 4) and on the ported page (step 6). On a port, check the production build
-when the stack has one (for example `next build && next start`): dev mode hides real performance and some
+Run this on the finished page (step 5), and again on a ported one (step 6). In the project's stack, check the production build
+when there is one (for example `next build && next start`): dev mode hides real performance and some
 hydration bugs.
 
 Report results as measured numbers, never estimates. If something was not checked, say so.
@@ -12,13 +12,13 @@ With `.depthsmith` served on port 4477 (the project's root instead, when the exa
 `chapter` with the id of each pinned section:
 
 ```bash
-node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --at 0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1 --audit --content --sheet --out .depthsmith/after
+node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --at 0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.75,0.8,0.85,0.9,0.95,1 --legible --audit --content --sheet --out .depthsmith/after
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1280 --height 720 --at '#chapter:0.05,#chapter:0.3,#chapter:0.5,#chapter:0.7,#chapter:0.95' --sheet --legible --out .depthsmith/shots/laptop
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 375 --height 667 --at '0,#chapter:0.5' --sheet --legible --out .depthsmith/shots/short-phone
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 820 --height 1180 --at 0,0.2,0.4,0.6,0.8,1 --sheet --legible --out .depthsmith/shots/tablet
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1180 --height 820 --at 0,0.2,0.4,0.6,0.8,1 --sheet --legible --out .depthsmith/shots/squarer
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1920 --height 1080 --at 0,0.2,0.4,0.6,0.8,1 --sheet --legible --out .depthsmith/shots/wide
-node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --reduced-motion --at 0,0.5,1 --sheet --out .depthsmith/shots/rm
+node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --reduced-motion --at 0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1 --sheet --legible --out .depthsmith/shots/rm
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --walk --out .depthsmith/shots/walk
 node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .depthsmith/after/content-w1440.json
 ```
@@ -52,7 +52,7 @@ In your browser tool, or on the shots:
    `--at`, shoots where the page puts itself). The state must match.
 3. **Phone, 375 by 812, then 375 by 667.** Walk every section: the phone story in place of each scene (`phones-a11y.md`), no empty
    gaps, nothing sideways, no object over the words at rest, and words still readable as they scroll past the object. The short
-   phone is where a fixed-fraction layout puts the object over the headline.
+   phone is where a fixed-fraction layout puts the object over the headline. A control and what it changes fit on one screen.
 4. **Reduced motion.** Nothing is pinned, the hero looks like the first frame of the motion version, every chapter shows its
    resting state, and every beat its own still.
 5. **Without WebGL,** on a port (`shoot.mjs <url> --no-3d --sheet`): every word shows, the stills hold the

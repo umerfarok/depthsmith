@@ -132,6 +132,9 @@ export async function launch({ software = false, no3d = false } = {}) {
     const late = new Promise((done) => { timer = setTimeout(done, limit, false); });
     const inTime = await Promise.race([loaded.then(() => true), late]);
     clearTimeout(timer);
+    // An error page has a picture too, and would pass for the site.
+    const status = await evaluate("performance.getEntriesByType('navigation')[0]?.responseStatus ?? 0");
+    if (status >= 400) throw aboutThePage(`${url} answered ${status}: there is no such page to look at`);
     return inTime;
   };
   // Chrome holds its profile until every child process has gone. Browser.close shuts them all down before the browser

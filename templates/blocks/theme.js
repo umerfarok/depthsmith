@@ -1,6 +1,5 @@
 // depthsmith theme: the page's colour roles, read from its CSS, for everything that is not CSS. The palette lives once, in
 // :root (palette.css); the 3D takes its colours from here, so a new palette recolours the whole page, scene included.
-// The board (templates/directions.html) uses that to show every direction in every palette, live.
 //
 //   const theme = createTheme();
 //   theme.bind(material, 'object');                         // material.color follows --object
@@ -14,8 +13,7 @@
 // A role with no variable is an error, never a silent black. onChange(fn) runs fn now, then on every change.
 // onChange(fn, { text: true }) marks one that draws words into a texture: retype() runs those alone. Call it when the web
 // font arrives, and they are drawn again in the right face while the lights and the colours stay as they are.
-// A same-origin parent can send { depthsmith: 'palette', roles } with postMessage. Roles are named as in
-// references/palette.md. Drop accept: true from the shipped page: a visitor's page has one palette.
+// Roles are named as in references/palette.md.
 // A shadow is its ground with less light on it, not black laid over it: black over yellow turns olive, over pink turns grey.
 // Shade keeps the ground's hue, and its strength for the light that is left (OKLCH). A dark yellow is itself olive, so
 // yellows lean to ochre as they darken.
@@ -36,7 +34,7 @@ function under(ground, opacity, shade) {
   ground.setRGB(r, g, b, 'srgb');
 }
 
-export function createTheme({ root = document.documentElement, accept = false } = {}) {
+export function createTheme({ root = document.documentElement } = {}) {
   const bound = [];
   const listeners = [];
   const texts = new Set();
@@ -69,11 +67,6 @@ export function createTheme({ root = document.documentElement, accept = false } 
     last = roles;
     refresh();
   };
-  if (accept) {
-    addEventListener('message', (e) => {
-      if (e.origin === location.origin && e.data?.depthsmith === 'palette') set(e.data.roles);
-    });
-  }
   return {
     get,
     set,

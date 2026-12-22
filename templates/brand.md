@@ -1,6 +1,6 @@
 # Brand: <product>
 
-The identity every page, study and frame is built in (references/identity.md). Written once the user has answered the
+The identity every page and frame is built in (references/identity.md). Written once the user has answered the
 board, or once the brand turns out to be fixed. Change it only with the user.
 
 - **Verdict:** <fixed, partial or none>, from <guidelines, logo files, theme, live site>

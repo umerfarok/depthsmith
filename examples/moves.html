@@ -63,7 +63,7 @@ const PALETTES = [
   { paper: '#f1f1f4', ground: '#1a1c22', ink: '#15161a', light: '#f3f3f6', action: '#c8452f', 'action-ink': '#ffffff', object: '#8fb0d8' },
   { paper: '#f3efe2', ground: '#12241c', ink: '#0e1a14', light: '#f5f2e6', action: '#7a52d1', 'action-ink': '#ffffff', object: '#e2b04a' },
 ];
-const theme = createTheme({ accept: true });
+const theme = createTheme();
 document.querySelectorAll('[data-palette]').forEach((b) => b.addEventListener('click', () => theme.set(PALETTES[b.dataset.palette])));
 
 const engine = createEngine();

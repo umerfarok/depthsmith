@@ -25,6 +25,9 @@ The concept comes from what is true about this product, and you cannot invent fr
    - **a physical product:** its photographs, models, materials, measurements and packaging;
    - **a service or a place:** what the customer receives or sees, and its photographs. Open every photograph: write down what
      is on it, its light, its angle, its size in pixels, and whether it can fill a screen.
+   **Every picture there is.** Gather the photographs of the live page, the product's own screens, its shop and its posts on one sheet
+   (`sheet.mjs`), and look at them before you think of making anything. A good photograph of the real thing is worth more than any
+   scene, and leaving out one the old page shows is a cut like any other.
 3. **The live site**, if there is one. Read its text, not only its look. Note what it explains badly.
 4. **What the user said** in this conversation, including what they rejected before.
 
@@ -39,8 +42,7 @@ customer, a result or a statistic.
 one fact on a line, every figure (in numerals), limit, promise and proper noun from the README, the documents and the user's
 words. `content-diff.mjs` holds the new page to it (`verify.md`).
 
-**What only the user can give.** Collect it here and ask for it once, with the identity board (`identity.md`, section 6), not
-when a critic round finds it missing:
+**What only the user can give.** Collect it here and ask for it once, at the first stop, not when a review finds it missing:
 
 - photographs of what is sold, and for a physical product several angles under neutral light, its CAD or GLB model, and any
   renders the team has;
@@ -75,7 +77,7 @@ drops one.
 
 If something on the current page is wrong or out of date (a count that no longer matches the product, a
 retired feature), correct it from the source and note the correction in `content.md`. Anything you think should go is the
-user's decision: ask with the identity, with the list.
+user's decision: ask at the first stop, with the list.
 
 ## 3. Scan the category, then open the trade
 
@@ -145,6 +147,6 @@ Then start `.depthsmith/state.md` from `templates/state.md`, with every decision
 - Do you have the real product for every feature the page will show, and the proof you may use?
 - Is `bar.md` written from shots you looked at?
 - Does `.depthsmith/trade.md` hold things you looked at from every drawer, and five insider facts?
-- Is the list of what only the user can give ready to go with the identity?
+- Is the list of what only the user can give ready for the first stop?
 
 If any answer is no, research more.

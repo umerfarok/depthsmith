@@ -1,7 +1,8 @@
 # Brand identity
 
 A page is remembered as a brand: a colour, a voice in type, a mark. Settle those before inventing anything: they are cheap to
-change now, expensive once a scene is built in them, and the user's to choose. This step ends with one board and one answer.
+change now, expensive once a scene is built in them, and the user's to choose. What the brand has settled needs no question; for the
+rest, this step ends with one board and one answer.
 
 First read `.depthsmith/history.md` and `~/.depthsmith/history.md` if they exist: what earlier runs built, the second one across
 every project; and `<skill>/examples/history.md`, what this skill's own samples are. A palette or typeface of your own invention
@@ -15,7 +16,7 @@ site's computed styles (`research.md`, section 1), social images, packaging, sig
 
 | Verdict | How to tell | What the user is asked |
 | --- | --- | --- |
-| **Fixed** | Guidelines, or one logo, palette and typeface used the same way everywhere | Nothing about colour or type: the board shows them as settled. Ask for the route only |
+| **Fixed** | Guidelines, or one logo, palette and typeface used the same way everywhere | Nothing. No board: choose the route yourself, write it all down (section 7), and go on to the opening |
 | **Partial** | A logo or a main colour, and the rest undecided, inconsistent, or a framework's defaults | Palettes that keep what exists, and type voices |
 | **None** | A name and nothing else, or a starter template's look | The whole board, with a proposed mark |
 
@@ -102,6 +103,8 @@ Say in your message that a proposed mark has not been checked against registered
 
 ## 6. The board, and the one question
 
+Only where something is open. With a fixed brand, questions 1 and 3 below go with the opening instead.
+
 Copy `templates/identity.html` to `.depthsmith/identity.html` and `templates/blocks/` to `.depthsmith/blocks/`, and fill in
 `IDENTITY`: what you understood, the real headline, sentence and action (`copy.md`), the marks, the routes, `palettes.json`,
 the types. It renders the mark in 3D in every palette, sets every palette in the chosen type, and writes the reply for the user.
@@ -123,7 +126,6 @@ A reply that mixes options, or a colour of the user's own, is a new seed: run th
 
 ## 7. Write it down
 
-- `node <skill>/scripts/palettes.mjs --pick <n> --out .depthsmith` writes `palette.css`. Every study, the example and
-  the ported page link it, and the scene reads it through `blocks/theme.js`.
+- `node <skill>/scripts/palettes.mjs --pick <n> --out .depthsmith` writes `palette.css`. The page links it, and the scene reads it through `blocks/theme.js`.
 - Fill `templates/brand.md` as `.depthsmith/brand.md`, with the user's reply word for word.
 - Update `state.md`. From here the identity is fixed; `palette.md` says how it may still change.

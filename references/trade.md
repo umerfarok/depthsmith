@@ -104,9 +104,9 @@ Slow motion is not a small scene: for a careful buyer the thing explained may fi
 
 ## 5. The trade test
 
-The first test on every study, all three on the finished example:
+The first test on the opening, all three on the finished page:
 
-1. **Without the words.** `shoot.mjs <url> --widths 1440 --walk --no-words` hides every word and the header (for a study, leave
+1. **Without the words.** `shoot.mjs <url> --widths 1440 --walk --no-words` hides every word and the header (for the opening, leave
    `--walk` out). Give the picture alone to an independent reviewer (SKILL.md, Conventions) and ask: what trade is this, what is
    sold, to whom, and is it cheap or dear? A wrong trade means the look is still the web's.
 2. **The insider.** Ask a second fresh reader to answer as someone who has done this work for ten years: what is wrong or

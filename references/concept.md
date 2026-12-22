@@ -6,9 +6,10 @@ gives it a reason and the page looks better with it, shot both ways at the same 
 pages that look alike, the skill has failed.
 
 Every concept wears the identity the user chose, in the quality of its reference route. What differs is the idea. Where a concept brings colours of its own (a form that
-is printed on three papers), add them as one more palette (`identity.md`, section 3) and show that study in both: the user decides.
+is printed on three papers), add them as one more palette (`identity.md`, section 3) and say so when you show the opening.
 
-Write the niche and three concepts in `.depthsmith/concepts.md`, and show the opening of each, built for real (Directions, below). Three get you past your first, most habitual idea.
+Write the niche and three concepts in `.depthsmith/concepts.md`, choose one, and build its opening (below). Three get you past your
+first, most habitual idea, and cost a few lines each; three built ones cost an hour, and two are thrown away.
 
 ## The history
 
@@ -62,6 +63,8 @@ Then let the niche decide:
 
 ## The concept
 
+For all three, write the bet, the idea, the hero object, the peak and the main picture. Fill the whole form for the one you choose:
+
 ```
 ## A. <name>
 Bet:           <the insight from the niche this concept stakes the page on>
@@ -70,6 +73,7 @@ Trade form:    <which of the trade's things leads this concept, and what it give
 Job of the 3D: <what it does here that a flat picture could not (trade.md, section 4)>
 Depth:         <what near and far, high and low, the camera's distance and the light each stand for>
 Hero object:   <what it is, what it is made of, how it moves at rest, where its model comes from (three.md)>
+Main picture:  <what fills the first screen, and what it is made with: a photograph in hand, a made thing to model, type, a drawing>
 Story:         <chapter by chapter: the product's process step, what the object shows, and what the visitor knows after it>
 Peak:          <the one moment a visitor would describe to somebody else, where it comes, and what it proves>
 World:         <the place, props near / mid / far, the light and how it changes, atmosphere, surface, camera moves>
@@ -221,46 +225,35 @@ chapter, a photographed or textured surface.
    - a condensed grotesk, hairlines with mono labels and numbered indices;
    - a tilted dashboard screenshot as the hero, or the headline left and the object right.
 
-## Directions
+## The opening
 
-1. For each concept, copy `templates/example.html` to `.depthsmith/study-a.html` (then `b`, `c`), beside the `blocks/` folder the
-   identity step put there, and build its opening, for real: the first screen, with the hero's words written for its bet (`copy.md`), the
-   object in its world under its light, and the composition, in the chosen palette and type; then the one scroll move that makes
-   its case, in two or three stops. The user is choosing how the page moves as much as how it looks.
-   - **A direction, not a page:** about 300 lines, made from the blocks. Leave out the other sections, the signatures and the
-     vignettes. Where the first screen is itself a screen of the product, build that one from its source (`craft.md`, "The product
-     kit"). Two of the three will never be seen again, so stop when the picture makes its case at 1440 and nothing is covered or
-     cut at 1280 by 720 and at 375.
+1. Put the three concepts through the variety guard and score them (below). Take the highest.
+2. Build its opening for real, where the page will live (SKILL.md, Conventions): the first screen, with the hero's words written for its
+   bet (`copy.md`), the main picture under its light, and the composition, in the chosen palette and type; then the one scroll move
+   that makes its case. Nothing else yet: no other section, no signature, no vignette. Where the first screen is itself a screen of
+   the product, build that one from its source (`craft.md`, "The product kit").
    - **Decide first where its canvas lives** (`three.md`): it is the one thing that is expensive to change later.
-   - **Colour.** Every colour in the scene is bound to its role with `theme.js`, never typed as a hex, so the board can show the
-     study in any palette. Matter that is no role (timber, sand, steel, stone) is a mix of two of them (`theme.mix()`). A thing with
-     one true colour (a lemon, a brick, a warning light) takes it from the palette's `extra`. A photograph keeps its own.
-   - The three do not depend on each other. A subagent for one gets this section, `craft.md` (sections 1 and 3), `three.md` (its
-     head says which parts), the run's `brief.md`, `brand.md` and `.depthsmith/trade.md`, and its own concept.
-2. Shoot each one at its stops (`shoot.mjs <study> --widths 1440,375 --at 0,0.5,1 --sheet`, and once with `--widths 1280 --height
-   720`), and fix what reads wrong. Then put the three first screens
-   on one picture (`sheet.mjs`): that is the thumbnail test, in pixels.
-3. Give each study's picture without its words (`shoot.mjs --no-words`) the trade test (`trade.md`, section 5). One that could
-   belong to any trade is not a direction yet. Then score the three (below).
-4. Copy `templates/directions.html` to `.depthsmith/directions.html`, fill in its data, and shoot it at 1440 with
-   `--at 0,0.5,1 --sheet`, so the bar and the recommendation below the studies are seen too. The page is for the owner, so its words are theirs: no file
-   names, and none of this guide's terms. Present it, recommend one in two sentences, and ask one question: which design to build
-   (the line at its foot is the reply). If the user settles on another palette there, write it again
-   (`palettes.mjs --pick`).
-
-The chosen study becomes the start of `example.html` (`example.md`). The other studies stay as they are, and the user can ask
-for one at any time. A later change of concept goes back to the user the same way, rendered.
+   - **Colour.** Every colour in the scene is bound to its role with `theme.js`, never typed as a hex. Matter that is no role (timber,
+     sand, steel, stone) is a mix of two of them (`theme.mix()`). A thing with one true colour (a lemon, a brick, a warning light)
+     takes it from the palette's `extra`. A photograph keeps its own.
+3. Shoot it (`--widths 1440,375 --at 0,0.25,0.5,0.75,1 --sheet --legible`, and once with `--widths 1280 --height 720`), open every shot
+   at full size, and fix what reads wrong. Hold it beside the bar's first screens. Then the first look (`critique.md`), and the
+   trade test without its words (`trade.md`, section 5).
+4. Show the user the address, the first screen on a desktop and a phone, the idea in one line and why it is the strongest, and the
+   other two in one line each. No file names, and none of this guide's terms. Ask one question: go on with this, or change
+   something. "Another one" builds the next concept's opening, to the same finish.
 
 **Scoring.** Score each concept:
 
+- **Makeable:** can its main picture be made so that a stranger believes it, with what is here: the photographs in hand, made things for
+  the model? One that needs a living thing nobody has photographed is out, whatever else it scores.
 - **Truth:** does it carry the one thing from the brief, or a secondary feature?
 - **Fit:** does its bet persuade this buyer, in their market and on their device? Would someone of the trade
   recognise it without its words, and find nothing wrong in it?
 - **Depth:** does the third dimension say something a flat picture could not?
 - **Reach:** how much of `content.md` can its story carry as chapters, and how much is left to plain sections?
 - **Ownership:** could nobody else in the category use it?
-- **Ambition:** does its study hold its own beside the bar's first screens?
+- **Ambition:** would its first screen hold its own beside the bar's?
 
-Risk is not a score. It is what the example settles, and a bold concept with a risk the example can test
-beats a safe one. Recommend the highest and say why. If the user named a direction, that direction is the
-recommendation.
+Any other risk is not a score. It is what the opening settles, and a bold concept with a risk the opening can test beats a safe one. If
+the user named a direction, build that one.

@@ -16,9 +16,9 @@
   any page can do it with any words, so it says nothing about this product. Replace it with the concept's composition, and
   choose the move for each chapter from references/motion.md ("Scroll moves"), or no pin at all.
 
-  Each direction starts here: copy to .depthsmith/study-a.html (b, c) and build its first screen only
-  (references/concept.md, "Directions"). The chosen study becomes .depthsmith/example.html, where every part
-  marked CONCEPT is replaced. The example is the whole page: every section of .depthsmith/content.md has a home
+  For a page that cannot be built in the project's own stack: copy to .depthsmith/example.html and build the opening
+  only (references/concept.md, "The opening"). Once the user has seen it, it grows into the whole page, and every part
+  marked CONCEPT is replaced: every section of .depthsmith/content.md has a home
   in it (references/example.md).
   Keep the engine rules: motion is a pure function of scroll (references/motion.md).
   Keep the page in a few files by job: the story's data in data.js and the product's kit in kit.css from the
@@ -201,9 +201,7 @@ import { canRender3D, createEngine, range } from './blocks/engine.js';
 import { createTheme } from './blocks/theme.js';
 
 const engine = createEngine();
-// The page's colour roles, for the scene. accept: true lets directions.html recolour a study, with or without its scene; drop it
-// when porting.
-const theme = createTheme({ accept: true });
+const theme = createTheme(); // the page's colour roles, for the scene
 const UPRIGHT = matchMedia('(max-width: 767px), (max-aspect-ratio: 1/1)'); // the layout for phones, as in the CSS above
 const opening = engine.chapter(document.getElementById('opening'), { start: 0, end: 0, reducedAt: 0 });
 const chapter = engine.chapter(document.getElementById('chapter'));

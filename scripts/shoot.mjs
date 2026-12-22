@@ -249,7 +249,8 @@ const wordsOn = `(() => {
       while (y < end && covered(e, x + w / 2, y + 1)) y += 2;
       while (end > y && covered(e, x + w / 2, end - 1)) end -= 2;
       const h = end - y;
-      if (w > 4 && h > 4) lines.push({ of: owners.indexOf(e), block: texts.indexOf(block), hidden: !!e.closest('[aria-hidden="true"]'), whole: whole && h > box.height - 1, off: box.left < -2 || box.right > innerWidth + 2, still: !bars(e), product: !!e.closest('[class^="ui-"], [class*=" ui-"]'), text: n.data.trim().replace(/\\s+/g, ' ').slice(0, 40), x, y, w, h, ink: [r, gr, b], alpha: a / 255 * opacity(e), needs: size >= 24 || (size >= 18.66 && s.fontWeight >= 700) ? 3 : 4.5 });
+      // A line the edge or the menu has cut to less than its better half is on its way in or out: nobody reads it there.
+      if (w > 4 && h > box.height * 0.6) lines.push({ of: owners.indexOf(e), block: texts.indexOf(block), hidden: !!e.closest('[aria-hidden="true"]'), whole: whole && h > box.height - 1, off: box.left < -2 || box.right > innerWidth + 2, still: !bars(e), product: !!e.closest('[class^="ui-"], [class*=" ui-"]'), text: n.data.trim().replace(/\\s+/g, ' ').slice(0, 40), x, y, w, h, ink: [r, gr, b], alpha: a / 255 * opacity(e), needs: size >= 24 || (size >= 18.66 && s.fontWeight >= 700) ? 3 : 4.5 });
     }
   }
   return lines;

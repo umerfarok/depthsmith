@@ -3,7 +3,7 @@
 Plain three.js covers everything here. The blocks in `templates/blocks/` implement these recipes, and the head of each explains
 its options; this file keeps what goes wrong. `craft.md` says what the scene must reach.
 
-For the studies, read The stage, Where the canvas lives, Where the object comes from (with Matter), The scene never covers a
+For the opening, read The stage, Where the canvas lives, Where the object comes from (with Matter), The scene never covers a
 word, and Budget. Read any other section when the concept uses what its heading names.
 
 ## The stage (`stage.js`)
@@ -26,13 +26,13 @@ word, and Budget. Read any other section when the concept uses what its heading 
 - Give a light of your own to `createStage()` as a function (`environment`): the stage makes it again after a change of palette
   (`stage.relight()`) and after a lost graphics context.
 - **The version.** three.js 0.170, through the import map. A project that already has a newer one keeps it: put that version in
-  the import map before the first study, since shadows, glass and light changed. 0.175 to 0.180 fill the holes of a mark. From
+  the import map before the opening, since shadows, glass and light changed. 0.175 to 0.180 fill the holes of a mark. From
   0.181 the first light a page makes holds it still for about 100 ms on a desktop and 500 on a phone: that is the library's own
   cost, so report it and do not chase it.
 
 ## Where the canvas lives
 
-Decide it with the first study: moving it later means building the page again.
+Decide it with the opening: moving it later means building the page again.
 
 - **Pinned in its section** (`position: sticky`), when the scene belongs to one stretch of the page and the rest is paper.
 - **Fixed behind the whole page,** when the scene comes back further down, or has several places. Each section then either
@@ -172,13 +172,28 @@ to be what a photograph should show.
   cut cleanly, whole pictures stand at different depths, as large as what each has to say.
 - **What is built stands in its light.** Match the picture's lens (`fov`), the height of its horizon, the side its light comes
   from, how hard its shadows are, and its warmth. A `shadowGround()` on the photographed table is what puts an object there.
+- **A photograph can hand over to a model.** The picture shows the living thing, and the made thing it wears, holds or uses comes out of
+  it: a helmet from a rider's hand, a bell from a collar. Model that one thing in the picture's own colours and proportions. Put the
+  model where the thing is in the picture, at its size and angle, and paint the thing out beneath it, so there is only ever one. Then
+  it grows toward the visitor while the picture darkens behind it. Such a film has a clear ground (`--clear`). Show the user every
+  change made to their photograph.
 - **Its size is its limit.** Never wider than its own pixels: a full screen needs 1600 or more, and a small picture is shown
   small and close. A phone gets a crop of its own.
 - Never invent the part of a real place, dish or person that the picture does not show.
 
 ## Where the object comes from
 
-Decide it for the hero object before the study, and for each other thing as it comes. One page often uses all three.
+Decide it for the hero object before the opening, and for each other thing as it comes. One page often uses all three.
+
+**Living things are photographed, never modelled.** An animal, a person, a hand, hair, fur, a leaf seen close, a dish of food: everybody
+knows these by heart, so one made by a script is an alien or a toy, and polishing it only takes longer. Use, in this order:
+
+1. the user's own pictures, those on the old page and inside the product included (`research.md`, section 1);
+2. a licensed photograph, once the user has agreed to the download;
+3. the made thing that stands for it, which a model does well: the collar, the saddle, the glove, the laid table;
+4. a flat drawing in the brand's own style, which nobody takes for real.
+
+With none of the four, choose another concept. A crowd so far off that each one is a few pixels high may be shapes.
 
 **Watched or touched?** What the visitor turns, sets, opens or colours is live. Everything else may be filmed, and a film has
 what a live scene never will: light that goes round corners, metal that mirrors its room, a lens that leaves the rest soft. A
@@ -271,6 +286,10 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
 - **Frames** come to 15 to 40 KB at 1600px, twice that where the picture is full of detail, so 60 of them are 1 to 4 MB: load
   them near their chapter, with frame 0 as the poster in the HTML. 40 to 60 for a slow move, 90 for a turn. A few seconds each
   to make: run the whole film in the background, alone on the graphics card, and go on with `--resume` if it stops halfway.
+- **Drafts until the last review.** Every change to the scene makes its whole film again, and that is where a run waits. While the page
+  is still changing, play the film small and coarse (`--widths 800 --samples 24`), and make only the places where the scroll rests at
+  full size: `--widths 1600 --sharp 0,0.5,1`. Those are what a reviewer sees. After the last review's fixes, run the full line once,
+  with `--resume`, which keeps the sharp pictures already there. Change the scene after that, and they are all made again.
 - **It stands on the page.** `--stands` lays the thing's shadow on the ground. Without it, a film floats: right for a thing in
   the air.
 - **Sharp where it rests.** A film is a little soft, which nobody sees while it moves and everybody sees when it stops. Once the

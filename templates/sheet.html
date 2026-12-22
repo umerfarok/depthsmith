@@ -78,7 +78,7 @@
 <section class="facts">
   <div class="card"><h2>Nothing lost</h2><p class="note">What your old page said, and how much of it is on the new one.</p><pre id="coverage"></pre></div>
   <div class="card"><h2>Colours</h2><p class="note">Every text passes its contrast check on the ground it stands on.</p><div class="swatches" id="swatches"></div><pre id="contrast"></pre></div>
-  <div class="card"><h2>The other two designs</h2><p class="note">Ask for one, and it is built to the same finish.</p><ul class="others" id="alternatives"></ul></div>
+  <div class="card"><h2>The other two ideas</h2><p class="note">Ask for one, and its first screen is built.</p><ul class="others" id="alternatives"></ul></div>
 </section>
 
 <script>
@@ -98,7 +98,7 @@ const EXAMPLE = {
           theirs: [{ name: 'Best-in-class site', image: 'bar/site/w1440-p025.png' }] }],
   contrast: 'Paste the table from contrast.mjs here.',
   coverage: 'Paste the summary from content-diff.mjs here.',
-  alternatives: [{ text: 'B. Name: one sentence.', study: 'study-b.html' }, { text: 'C. Name: one sentence.', study: 'study-c.html' }],
+  alternatives: ['Name: one sentence.', 'Name: one sentence.'],
 };
 
 const $ = (id) => document.getElementById(id);
@@ -138,15 +138,7 @@ fetch(EXAMPLE.palette).then((r) => { if (!r.ok) throw new Error(`${EXAMPLE.palet
 });
 $('contrast').textContent = EXAMPLE.contrast;
 $('coverage').textContent = EXAMPLE.coverage;
-for (const a of EXAMPLE.alternatives) {
-  const li = document.createElement('li');
-  li.textContent = `${a.text} `;
-  const link = document.createElement('a');
-  link.href = a.study;
-  link.textContent = 'See how it opens';
-  li.appendChild(link);
-  $('alternatives').appendChild(li);
-}
+for (const text of EXAMPLE.alternatives) $('alternatives').appendChild(Object.assign(document.createElement('li'), { textContent: text }));
 
 // Every frame holds a page of its real width, scaled to the space there is.
 Object.assign($('desktop').dataset, { width: 1440 });

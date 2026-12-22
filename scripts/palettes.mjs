@@ -196,6 +196,10 @@ function solve(seed) {
   if (night < LABEL_NEED) failing.push(`button label on the ground ${night.toFixed(2)}:1, needs ${LABEL_NEED}:1`);
   const distance = apart(roles.action, roles.object);
   if (!distance.pass) failing.push(`action and object merge (${distance.test === 'hue' ? `${distance.hueDegrees} degrees apart` : `deltaE ${distance.deltaE}`})${fixed.has('action') && fixed.has('object') ? '. A brand with one strong colour gives it to one of the two; the other takes a neutral' : ''}`);
+  if (roles['action-dark']) {
+    const night = apart(roles['action-dark'], roles['object-dark'] ?? roles.object);
+    if (!night.pass) failing.push(`action and object merge on the ground (${night.test === 'hue' ? `${night.hueDegrees} degrees apart` : `deltaE ${night.deltaE}`})`);
+  }
   if (!['paper', 'ground', undefined].includes(seed.lead)) fail(`Palette "${seed.name}": lead is "paper" or "ground".`);
   const extra = Object.fromEntries(Object.entries({ ...seeds.extra, ...seed.extra }).map(([name, hex]) => {
     if (ORDER.includes(name)) fail(`Palette "${seed.name}": "${name}" is a role, not an extra colour.`);
