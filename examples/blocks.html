@@ -9,14 +9,15 @@
 <!-- A test bench for the blocks, not a design. Serve the repo root: node scripts/serve.mjs . -->
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
 <style>
   * { box-sizing: border-box; margin: 0; }
   body { background: #101118; color: #eceaf2; font: 16px/1.5 system-ui, sans-serif; }
-  .stage { position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; }
+  .stage + * { margin-top: -100vh; } /* over the stage. A negative margin on the stage itself would keep it stuck a screen too long */
+  .stage { position: sticky; top: 0; height: 100vh; }
   section { height: 100vh; display: grid; place-items: end start; padding: 6vw; position: relative; z-index: 1; }
   h1, h2 { font-size: clamp(28px, 4vw, 56px); letter-spacing: -0.03em; line-height: 1; }
   p { color: #a9a6b8; max-width: 40ch; margin-top: 12px; }
@@ -85,6 +86,8 @@ const promise = engine.chapter(promiseEl, { start: 0.95, end: 0.55 });
 
 const MARK = 'M50 5 C75 5 95 25 95 50 C95 75 75 95 50 95 C35 95 22 88 14 76 L34 64 C38 70 44 74 50 74 C63 74 74 63 74 50 C74 37 63 26 50 26 C44 26 38 30 34 36 L14 24 C22 12 35 5 50 5 Z';
 const geometry = extrudeSvg(MARK, { depth: 24, bevel: 4, size: 2.6 });
+// Glass shows what is behind it, and a transparent canvas has nothing there: three.js fills in white. Give it the ground.
+stage.scene.background = new THREE.Color('#101118');
 const mesh = new THREE.Mesh(geometry, glass({ color: '#ffffff', tint: '#cfd6e2', thickness: 0.6 }));
 stage.scene.add(mesh);
 

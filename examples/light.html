@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>depthsmith baked light bench</title>
+<meta name="description" content="A loft whose light was baked in Blender at noon and at night: the scroll goes from one to the other, with no lamp in the scene.">
+<!-- A test bench for baked light (scripts/model.mjs --bake, blocks/model.js), not a design. Serve the repo root: node scripts/serve.mjs .
+     node scripts/model.mjs examples/light/loft.py --palette examples/light/palette.css --glb examples/light/loft.glb --bake 1024 --skin 2048 --hours noon,night -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<link rel="stylesheet" href="light/palette.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ground); color: var(--ink); font: 16px/1.4 system-ui, sans-serif; }
+  .chapter { height: 300vh; }
+  .pin { position: sticky; top: 0; height: 100vh; }
+  #stage { width: 100%; height: 100%; }
+  p { position: absolute; right: 24px; top: 20px; font-weight: 700; }
+</style>
+</head>
+<body>
+<section class="chapter"><div class="pin"><div id="stage"></div><p>One place, two hours, no lamps</p></div></section>
+<script type="module">
+import { createEngine, ease, range } from '../templates/blocks/engine.js';
+import { createStage } from '../templates/blocks/stage.js';
+import { loadModel } from '../templates/blocks/model.js';
+
+const engine = createEngine();
+const stage = createStage(document.getElementById('stage'), { environment: false, keyLight: 0 });
+const small = innerWidth < 768 ? '-phone' : '';
+const loft = await loadModel('light/loft.glb', { width: 4.1, light: ['noon', 'night'].map((hour) => `light/loft-light-${hour}${small}.webp`) });
+stage.scene.add(loft.object);
+const day = engine.chapter(document.querySelector('.chapter'), { smooth: 0.1, reducedAt: 0 });
+await stage.warm();
+engine.onFrame(() => {
+  loft.hour.value = ease.inOutSine(range(day(), 0.2, 0.8));
+  const back = Math.max(1, 1.25 / (stage.size.width / stage.size.height)); // the whole width of the room, on any screen
+  stage.camera.position.set(1.2 - 1.6 * day(), 1.7, 6.6 * back);
+  stage.camera.lookAt(0, 1.05, 0);
+  stage.render();
+});
+engine.wake();
+</script>
+</body>
+</html>

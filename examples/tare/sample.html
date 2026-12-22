@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tare: weighbridge software for quarries, recycling and grain</title>
+<meta name="description" content="Weighbridge software that reads the indicator you have, works out the net and hands over a signed ticket. 38 seconds on the deck. €189 a month.">
+<meta name="theme-color" content="#f7e06a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tare: you sell the stone, not the lorry">
+<meta property="og:description" content="Weighbridge software that reads the indicator you have and hands over a signed ticket.">
+<meta property="og:image" content="og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Tare","applicationCategory":"BusinessApplication","operatingSystem":"Web browser","description":"Weighbridge software for quarries, recycling yards and grain stores.","offers":[{"@type":"Offer","name":"First bridge, a month","price":"189","priceCurrency":"EUR"},{"@type":"Offer","name":"Each further bridge at the same site, a month","price":"95","priceCurrency":"EUR"},{"@type":"Offer","name":"Unattended kiosk mode, a month","price":"60","priceCurrency":"EUR"},{"@type":"Offer","name":"Indicator hook-up and a day on site, once","price":"650","priceCurrency":"EUR"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Will it read the indicator we have?","acceptedAnswer":{"@type":"Answer","text":"Yes, if it is an Avery Weigh-Tronix, a Rinstrum or a Mettler Toledo, over serial or IP. The demo runs on your own one, so you see it before you pay for anything."}},{"@type":"Question","name":"What if the line goes down?","acceptedAnswer":{"@type":"Answer","text":"Weighing never stops. Tickets keep their numbers and sync when the line is back."}},{"@type":"Question","name":"Does a regular have to weigh empty every time?","acceptedAnswer":{"@type":"Answer","text":"No. The tare is stored and used for 90 days, then it expires and the lorry weighs empty again."}},{"@type":"Question","name":"What is the €650?","acceptedAnswer":{"@type":"Answer","text":"Hooking up your indicator and a day on site with your people. Once, not every year."}},{"@type":"Question","name":"Are we tied in?","acceptedAnswer":{"@type":"Answer","text":"No. It is month to month. Your tickets export as CSV at any time, also after you leave."}},{"@type":"Question","name":"What do we have to buy?","acceptedAnswer":{"@type":"Answer","text":"Nothing new for the office: it runs in the browser on the PC you have. At the window, a rugged tablet."}},{"@type":"Question","name":"Does it do the waste paperwork?","acceptedAnswer":{"@type":"Answer","text":"EWC codes, waste carrier licence dates, digital waste transfer notes, and the quarterly return as a file."}},{"@type":"Question","name":"Can it price the load?","acceptedAnswer":{"@type":"Answer","text":"By product, by customer and by haul zone. Sage, Xero or QuickBooks has it the same night."}}]}]</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f7e06a'/%3E%3Cpath fill='%23121826' fill-rule='evenodd' d='M8 24H64V76H8ZM18 34V66H54V34ZM70 24H92V76H70Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="page.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Special+Gothic+Expanded+One&family=Special+Gothic:wdth,wght@75..100,400..700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Gothic+Expanded+One&family=Special+Gothic:wdth,wght@75..100,400..700&display=swap"></noscript>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="lorry.js"><link rel="modulepreload" href="plan.js"><link rel="modulepreload" href="data.js"><link rel="modulepreload" href="scene.js"><link rel="modulepreload" href="../../templates/blocks/stage.js"><link rel="modulepreload" href="../../templates/blocks/engine.js"><link rel="modulepreload" href="../../templates/blocks/theme.js">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+
+<!-- The mark, and the lorry as a printed outline: what a form shows where the lorry will stand -->
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+  <symbol id="mark" viewBox="0 18 100 64"><path d="M0 18H70V82H0ZM11 29V71H59V29ZM76 18H100V82H76Z" fill-rule="evenodd"/></symbol>
+  <symbol id="outline" viewBox="-7.7 -1.8 15.4 3.6"><g fill="none" stroke="currentColor" stroke-width=".05">
+    <path d="M-7.1-1.23H3.8V1.23H-7.1ZM-6.95-1.08H3.65V1.08H-6.95ZM5.35-1.25H4.95V1.25H6.85A.36.36 0 0 0 7.2.9V-.9A.36.36 0 0 0 6.85-1.25H5.35M6.72-1.12V1.12M3.8-.62H4.95M3.8.62H4.95M6.9-1.25V-1.62M6.9 1.25V1.62"/>
+    <path stroke-dasharray=".16 .12" d="M5.75-1.8V1.8M3.05-1.8V1.8M1.7-1.8V1.8M-2.9-1.8V1.8M-4.2-1.8V1.8M-5.5-1.8V1.8"/></g></symbol>
+</svg>
+
+<header class="site" id="site">
+  <a class="brand" href="#main"><svg aria-hidden="true"><use href="#mark"/></svg>Tare</a>
+  <nav aria-label="Main"><a href="#weigh">How it weighs</a><a href="#queue">The queue</a><a href="#night">At night</a><a href="#prices">Prices</a><a href="#questions">Questions</a></nav>
+  <a class="site-cta" href="#demo">Book a demo</a>
+</header>
+<div id="stage" class="stage" aria-hidden="true"></div>
+
+<main id="main">
+
+  <!-- 1. The opening, then the sum: one pinned view that pulls back from the lorry to the whole ticket -->
+  <section class="world" id="weigh" data-ground="canary">
+    <div class="opening" id="opening">
+      <svg class="flat hero-flat" id="hero-flat" aria-hidden="true"><use href="#outline"/></svg>
+      <div class="words" id="hero-words">
+        <h1><span data-f="headline">You sell the stone,</span> <span>not the lorry.</span></h1>
+        <div class="under"><p>Tare reads the weighbridge you already have, takes the lorry off the weight and hands over a signed ticket. 38&nbsp;seconds on the deck, not 2&nbsp;minutes&nbsp;10.</p><a class="cta" href="#demo">Book a 20 minute demo</a></div>
+      </div>
+      <div class="ui-tare panel reading" id="hero-reading"><div class="row"><span>Bridge 1</span><span class="badge ok">Stable</span></div><div class="readout"><span class="n">43,620</span><small>kg</small></div><div class="quietly"><span data-f="grossAt">Second weight, 07:04</span></div></div>
+      <fieldset class="boards" id="boards"><legend>For quarries, recycling yards and grain stores.<i> On the deck:</i></legend>
+        <label><input type="radio" name="load" value="stone" checked><span>20 mm stone</span></label><label><input type="radio" name="load" value="concrete"><span>17 01 01 concrete</span></label><label><input type="radio" name="load" value="barley"><span>Feed barley</span></label></fieldset>
+    </div>
+    <div class="pin" id="world-pin">
+      <div class="sheets" id="sheets">
+        <div class="sheet white" id="copy-white"><p><b>White</b> The customer’s. Emailed.</p></div>
+        <div class="sheet pink" id="copy-pink"><p><b>Pink</b> The office’s. Filed.</p></div>
+        <div class="sheet canary" id="ticket">
+          <div class="print" id="print">
+            <div class="t-head"><svg aria-hidden="true"><use href="#mark"/></svg><b>Tare</b></div>
+            <h2 class="t-title">Less the lorry.</h2>
+            <p class="t-no"><span>Ticket</span> <b data-f="ticket">T-048213</b></p>
+            <div class="t-row gross"><div class="bay" id="bay-gross"><svg aria-hidden="true"><use href="#outline"/></svg></div>
+              <div class="cell"><p class="tag"><b>Gross</b> <span data-f="grossAt">Second weight, 07:04</span></p><p class="fig"><span data-f="gross">43,620</span><small>kg</small></p><p class="say"><span data-f="what">Lorry and stone</span>, all axles on, still for 3 seconds.</p></div></div>
+            <div class="t-row tare" id="row-tare"><div class="bay" id="bay-tare"><svg aria-hidden="true"><use href="#outline"/></svg></div>
+              <div class="cell"><p class="tag"><b>Less tare</b> <span data-f="tareAt">First weight, 06:52</span></p><p class="fig"><i aria-hidden="true">−</i><span data-f="tare">14,980</span><small>kg</small></p><p class="say"><span data-f="emptied">Empty, before it loaded.</span> A regular’s tare keeps for 90 days.</p></div></div>
+            <div class="t-row net" id="row-net"><div class="bay" id="bay-net"><svg aria-hidden="true"><use href="#outline"/></svg></div>
+              <div class="cell"><p class="tag"><b>Net</b> <span data-f="reg">191-D-40217</span></p><p class="fig" id="net-fig"><span data-f="net">28,640</span><small>kg</small></p><p class="say"><span data-f="left">The stone</span>. The one line that gets invoiced.</p></div></div>
+            <dl class="t-fields">
+              <div><dt>Lorry</dt><dd data-f="reg">191-D-40217</dd></div><div><dt>Customer</dt><dd data-f="customer">Killaveen Aggregates</dd></div>
+              <div><dt>Product</dt><dd data-f="product">20 mm clean stone</dd></div><div><dt>Haul zone</dt><dd data-f="zone">C, 18 to 25 km</dd></div>
+              <div class="sign"><dt>Signed on the tablet</dt><dd><svg viewBox="0 0 220 60" aria-hidden="true"><path id="signature" pathLength="1" d="M8 42C18 12 34 6 36 20 38 38 14 52 22 46 34 38 44 26 52 28 60 30 46 46 56 44 66 42 70 24 78 28 84 32 72 46 82 44 98 40 96 10 106 8 114 8 98 40 104 46 112 50 120 30 130 28 140 28 128 46 138 45 150 43 152 26 162 28 170 31 158 44 170 44 184 43 196 34 212 30"/></svg></dd></div>
+            </dl>
+          </div>
+        </div>
+      </div>
+      <div class="copies" id="copies"><h3>Three copies. No&nbsp;carbon.</h3><p>Signed on the tablet, printed for the driver on A5 or 80&nbsp;mm, emailed to the customer, filed in the office.</p></div>
+    </div>
+  </section>
+
+  <!-- 2. The queue: two lanes, one clock, driven by the scroll -->
+  <section class="queue" id="queue" data-ground="dark" aria-labelledby="queue-title">
+    <div class="pin" id="queue-pin">
+      <div class="q-head"><h2 id="queue-title">Eleven lorries at seven.</h2><p class="q-clock"><span class="fig" id="q-clock">07:00:00</span></p></div>
+      <div class="lanes" id="lanes"><div class="lane" id="lane-before"><p class="q-label"><b class="fig" id="q-before">11</b><span>still to weigh, at <strong>2 minutes 10</strong> on the deck</span></p><div class="road" id="road-before"></div></div>
+      <div class="lane" id="lane-after"><p class="q-label"><b class="fig" id="q-after">11</b><span>still to weigh, at <strong>38 seconds</strong> on the deck</span></p><div class="road" id="road-after"></div></div></div>
+      <blockquote id="quote"><p>“We used to have eleven lorries out the gate<br> at seven. Now it is two.”</p><footer>Declan Foy, Killaveen Aggregates</footer></blockquote>
+      <div class="q-foot"><label for="q-range">Run the clock</label><input type="range" id="q-range" min="0" max="418" value="0" step="1"><p>The averages before and after Tare, measured at 9 sites. The rest is arithmetic: with Tare the eleventh lorry is off the deck at 07:06:58, without it at 07:23:50.</p></div>
+    </div>
+  </section>
+  <!-- 3. The driver's side: the visitor works the bridge -->
+  <section class="driver" id="driver" data-ground="canary" aria-labelledby="driver-title">
+    <div class="d-bay" id="d-bay"><svg class="flat" aria-hidden="true"><use href="#outline"/></svg></div>
+    <ul class="axles" id="axles" aria-label="Weight on each group of axles">
+      <li style="--at:.10"><b class="fig" id="ax-1">6,840</b><span>kg on the steering axle</span></li><li style="--at:.335"><b class="fig" id="ax-2">16,140</b><span id="ax-2-name">kg on two drive axles</span></li><li style="--at:.795"><b class="fig" id="ax-3">22,260</b><span>kg on three trailer axles</span></li>
+    </ul>
+    <div class="d-words"><h2 id="driver-title">The driver gets a number and a&nbsp;lamp.</h2><p>A weight only counts once the deck has been still for 3&nbsp;seconds. Go on: scroll, and it rolls. Stop, and it holds.</p></div>
+    <div class="display" id="display" role="img" aria-label="Driver’s display"><div class="lamps"><i class="lamp red"></i><i class="lamp green"></i></div><div class="digits" id="digits"></div><p class="unit">kg</p></div>
+    <p class="verdict" id="verdict" aria-live="polite"><b>Hold still.</b> <span>Three seconds without a move, then the weight is taken.</span></p>
+    <div class="d-controls">
+      <div class="load"><label for="d-range">Load the lorry</label><input type="range" id="d-range" min="14980" max="48000" step="20" value="45240"><button type="button" class="cta" id="tip">Tip off <span id="tip-kg">1,240</span> kg</button></div>
+      <fieldset class="limits"><legend>Limit</legend><label><input type="radio" name="axles" value="6" checked><span>6 axles, 44 t</span></label><label><input type="radio" name="axles" value="5"><span>5 axles, 40 t</span></label></fieldset>
+      <p class="fine">Over the limit, the lorry stays on the deck and the driver is told how much to tip off. Runs in the browser, on the office PC and on a rugged tablet in the cab-side window.</p>
+    </div>
+  </section>
+
+  <!-- 4. At night -->
+  <section class="night" id="night" data-ground="dark" aria-labelledby="night-title">
+    <div class="pin" id="night-pin">
+      <div class="beam" id="beam" aria-hidden="true"></div>
+      <h2 id="night-title"><span>Nobody in</span> <span>the office.</span> <span>Nobody</span> <span>needed.</span></h2>
+      <ol class="n-steps" id="n-steps"><li><b>22:41</b> Scans the QR at the kiosk</li><li><b>22:41</b> Picks the job</li><li><b>22:42</b> Weighs, and gets a green lamp</li><li><b>22:42</b> Has the ticket by text</li></ol>
+      <div class="n-track" id="n-track"></div>
+      <div class="kiosk ui-tare panel" data-theme="night" id="kiosk" aria-hidden="true"><div class="row"><span>Bridge 1</span><span class="badge ok">Stable</span></div><div class="readout"><span class="n">0</span><small>kg</small></div><div class="quietly">6 axles, limit 44,000 kg</div><dl><dt>Customer</dt><dd>Killaveen Aggregates</dd><dt>Product</dt><dd>20 mm clean stone</dd></dl><span class="btn">Take second weight</span></div>
+      <div class="sms" id="sms" aria-hidden="true"><p>Tare, 22:42</p><p>Ticket T-048298. 191-D-40217, 20&nbsp;mm clean stone, net 28,220&nbsp;kg. Safe home.</p></div>
+    </div>
+  </section>
+
+  <!-- 5. The office: the day sheet over the ticket screen -->
+  <section class="office" id="office" data-ground="pink" aria-labelledby="office-title">
+    <div class="o-head"><h2 id="office-title">2.1 million tickets last year. No&nbsp;gaps.</h2><p>Tickets are numbered in order. A wrong one is voided, and keeps its number and its reason. Below is one example day, a stroke for each ticket, as high as its load is heavy.</p></div>
+    <div class="day" id="day"><div class="strokes" id="strokes" aria-hidden="true"></div>
+      <div class="band" style="--a:.352;--b:.398"><p><b>11:20</b> The line goes down. Weighing never stops. Tickets sync when it is back.</p></div>
+      <div class="band late" style="--a:.785;--b:1"><p><b>18:30</b> Office shut. The kiosk carries on.</p></div>
+      <input type="range" id="day-range" min="0" max="1000" value="80" aria-label="Go through the day, ticket by ticket"></div>
+    <div class="o-row">
+      <div class="ui-tare screen" id="tickets"><h3 class="h1">Tickets</h3><div class="panel"><table><thead><tr><th>Ticket</th><th>Time</th><th class="wide">Lorry</th><th class="wide">Customer</th><th class="wide">Product</th><th class="num">Net kg</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+      <div class="picked"><p class="fig" id="p-no">T-048213</p><p id="p-what">07:04. Signed.</p><button type="button" class="cta" id="void">Void this ticket</button></div>
+    </div>
+    <div class="leaves"><h3>What leaves the office on its own</h3>
+      <dl><div><dt>Each waste load</dt><dd><b>Digital waste transfer note</b> with its EWC code, and the carrier’s licence date checked</dd><svg aria-hidden="true" data-tickets="load"></svg></div>
+        <div><dt>Every night</dt><dd><b>Sage, Xero or QuickBooks</b> gets the day, priced by product, customer and haul zone</dd><svg aria-hidden="true" data-tickets="night"></svg></div>
+        <div><dt>Every quarter</dt><dd><b>The waste return</b>, as a file</dd><svg aria-hidden="true" data-tickets="quarter"></svg></div>
+        <div><dt>Any time</dt><dd><b>All your tickets as CSV</b>, also after you leave</dd><svg aria-hidden="true" data-tickets="all"></svg></div></dl></div>
+  </section>
+
+  <!-- 6. Prices: a ticket for your yard -->
+  <section class="prices" id="prices" data-ground="white" aria-labelledby="prices-title">
+    <h2 id="prices-title">Priced by the&nbsp;bridge.</h2>
+    <div class="yard" id="yard" aria-hidden="true"><svg class="flat" aria-hidden="true"><use href="#outline"/></svg><svg class="flat" aria-hidden="true"><use href="#outline"/></svg></div>
+    <div class="bill">
+      <div class="line"><p><b>First bridge</b><span>Tickets, limits, waste and accounts, all in it</span></p><p class="fig">€189</p></div>
+      <div class="line"><p><b>Further bridges</b><span>€95 each, at the same site</span></p><div class="count"><button type="button" id="less" aria-label="One bridge fewer">−</button><output id="more-n" aria-label="Further bridges">1</output><button type="button" id="more" aria-label="One bridge more">+</button></div><p class="fig" id="more-eur">€95</p></div>
+      <div class="line"><p><b>Unattended kiosk</b><span>€60, for the nights</span></p><label class="switch"><input type="checkbox" id="kiosk-on" role="switch"><span>Off</span></label><p class="fig" id="kiosk-eur">€0</p></div>
+      <div class="line total" aria-live="polite"><p><b>A month</b><span>Month to month</span></p><p class="fig" id="total">€284</p></div>
+      <div class="line once"><p><b>Once</b><span>Indicator hook-up and a day on site</span></p><p class="fig">€650</p></div>
+    </div>
+  </section>
+
+  <!-- 7. The back of the ticket -->
+  <section class="back" id="questions" data-ground="back" aria-labelledby="back-title">
+    <div class="ghost" aria-hidden="true"><p><svg aria-hidden="true"><use href="#outline"/></svg>43,620</p><p><svg aria-hidden="true"><use href="#outline"/></svg>14,980</p><p><svg aria-hidden="true"><use href="#outline"/></svg>28,640</p></div>
+    <h2 id="back-title">On the back of the&nbsp;ticket.</h2>
+    <div class="terms">
+      <details open><summary>Will it read the indicator we have?</summary><p>Yes, if it is an Avery Weigh-Tronix, a Rinstrum or a Mettler Toledo, over serial or IP. The demo runs on your own one, so you see it before you pay for anything.</p></details>
+      <details><summary>What if the line goes down?</summary><p>Weighing never stops. Tickets keep their numbers and sync when the line is back.</p></details>
+      <details><summary>Does a regular have to weigh empty every time?</summary><p>No. The tare is stored and used for 90 days, then it expires and the lorry weighs empty again.</p></details>
+      <details><summary>What is the €650?</summary><p>Hooking up your indicator and a day on site with your people. Once, not every year.</p></details>
+      <details><summary>Are we tied in?</summary><p>No. It is month to month. Your tickets export as CSV at any time, also after you leave.</p></details>
+      <details><summary>What do we have to buy?</summary><p>Nothing new for the office: it runs in the browser on the PC you have. At the window, a rugged tablet.</p></details>
+      <details><summary>Does it do the waste paperwork?</summary><p>EWC codes, waste carrier licence dates, digital waste transfer notes, and the quarterly return as a file.</p></details>
+      <details><summary>Can it price the load?</summary><p>By product, by customer and by haul zone. Sage, Xero or QuickBooks has it the same night.</p></details>
+    </div>
+  </section>
+
+  <!-- 8. The close: fill in the counterfoil, tear it off -->
+  <section class="demo" id="demo" data-ground="canary" aria-labelledby="demo-title">
+    <div class="d-left"><h2 id="demo-title">Twenty minutes, on your own indicator.</h2><p>We hook up to the bridge you have and weigh whatever is on it. Have a lorry ready.</p></div>
+    <form class="stub" id="stub" novalidate>
+      <p class="stub-no"><span>Demo ticket</span><b class="fig">T-000001</b></p>
+      <p class="field"><label for="f-yard">Yard</label><input id="f-yard" name="yard" autocomplete="organization" required></p>
+      <p class="field"><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" required></p>
+      <p class="field"><label for="f-tel">Phone</label><input id="f-tel" name="tel" type="tel" autocomplete="tel" required></p>
+      <fieldset class="field pick"><legend>Indicator</legend><label><input type="radio" name="indicator" value="Avery Weigh-Tronix" checked><span>Avery Weigh-Tronix</span></label><label><input type="radio" name="indicator" value="Rinstrum"><span>Rinstrum</span></label><label><input type="radio" name="indicator" value="Mettler Toledo"><span>Mettler Toledo</span></label><label><input type="radio" name="indicator" value="Not sure"><span>Not sure</span></label></fieldset>
+      <button class="cta" type="submit">Book my 20 minutes</button>
+      <p class="stub-say" id="stub-say" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<!-- 9. The empty deck -->
+<footer class="deck" id="deck" data-ground="dark">
+  <div class="plate" id="plate"></div>
+  <p class="stamped" aria-hidden="true">Tare</p>
+  <div class="foot">
+    <p class="zero"><span class="fig" id="zero">14,980</span><small>kg</small></p>
+    <p class="about">Weighbridge software for quarries, recycling yards and grain stores. Used at 74 sites in Ireland and the UK.</p>
+    <nav aria-label="Footer"><a href="#weigh">How it weighs</a><a href="#queue">The queue</a><a href="#driver">Limits</a><a href="#night">At night</a><a href="#office">Tickets and waste</a><a href="#prices">Prices</a><a href="#questions">Questions</a><a href="#demo">Book a demo</a></nav>
+    <p class="note">Tare is not a real product: it is a sample page made with <a href="https://github.com/umerfarok/depthsmith">depthsmith</a>. Its lorries, customers, weights and quotes are examples.</p>
+  </div>
+</footer>
+
+<script type="module" src="page.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+/* The product's own parts, scoped. Values resolved from app/theme.css, nothing from the page's palette. */
+.ui-tare {
+  --bg: #f3f5f7; --surface: #ffffff; --surface-2: #e9edf1; --line: #cfd6dd;
+  --text: #18202a; --text-2: #5a6775; --primary: #1d6ff2; --primary-press: #1557c4;
+  --ok: #14804a; --ok-bg: #dff3e7; --warn: #a15c00; --warn-bg: #fdeccf; --stop: #c0261c; --stop-bg: #fbe1de;
+  --radius: 6px; --radius-lg: 10px; --font: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+  color: var(--text); font: 15px/1.45 var(--font); font-stretch: normal; letter-spacing: 0; text-align: left;
+}
+.ui-tare[data-theme="night"] {
+  --bg: #0f1419; --surface: #182028; --surface-2: #222c36; --line: #34414e; --text: #eef2f5; --text-2: #9fb0bf; --primary: #5a9bff;
+}
+/* .btn: app/theme.css */
+.ui-tare .btn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius); font: 600 15px var(--font); background: var(--primary); color: #fff; white-space: nowrap; }
+.ui-tare .btn.quiet { background: var(--surface-2); color: var(--text); }
+.ui-tare .btn.stop { background: var(--stop); }
+/* .badge */
+.ui-tare .badge { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 4px; font: 600 12px var(--font); white-space: nowrap; }
+.ui-tare .badge.ok { color: var(--ok); background: var(--ok-bg); }
+.ui-tare .badge.warn { color: var(--warn); background: var(--warn-bg); }
+.ui-tare .badge.stop { color: var(--stop); background: var(--stop-bg); }
+/* .panel, .readout */
+.ui-tare .panel, .ui-tare.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; }
+.ui-tare .readout { font: 700 84px/1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
+.ui-tare .readout small { font-size: 28px; color: var(--text-2); margin-left: 8px; }
+.ui-tare .row { display: flex; justify-content: space-between; }
+.ui-tare .quietly { color: var(--text-2); }
+/* table: Tickets.html */
+.ui-tare table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: normal; }  /* as the app renders it: its screens have no doctype, and a quirks table does not inherit */
+.ui-tare th { text-align: left; font: 600 12px var(--font); color: var(--text-2); padding: 8px 12px; }
+.ui-tare td { padding: 11px 12px; border-top: 1px solid var(--line); white-space: nowrap; }
+.ui-tare td.num, .ui-tare th.num { text-align: right; font-family: var(--mono); }
+/* .nav: WeighIn.html */
+.ui-tare .nav { width: 208px; background: var(--surface); border-right: 1px solid var(--line); padding: 16px 10px; }
+.ui-tare .nav b { padding: 0 12px 14px; display: block; font-size: 18px; }
+.ui-tare .nav span { display: block; padding: 10px 12px; border-radius: var(--radius); color: var(--text-2); }
+.ui-tare .nav span.on { background: var(--surface-2); color: var(--text); font-weight: 600; }
+.ui-tare dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 16px 0; }
+.ui-tare dd { margin: 0; }

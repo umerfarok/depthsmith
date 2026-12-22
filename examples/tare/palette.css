@@ -1,0 +1,27 @@
+/* Palette 2, Driver's copy: the canary sheet of a three-part ticket, carbon ink, the green lamp on the driver's display, limestone. Written by palettes.mjs --pick. */
+:root {
+  --paper: #f7e06a;
+  --ground: #141c33;
+  --ink: #121826;
+  --light: #f5f4eb;
+  --muted: #5b6274;
+  --muted-dark: #afab9a;
+  --action: #00573a;
+  --action-ink: #f5f4eb;
+  --action-dark: #74e39b;
+  --action-ink-dark: #121826;
+  --object: #8d9db0;
+}
+/* The other two sheets of the ticket set, and the words on them. Added by hand: palettes.mjs knows one paper. */
+:root {
+  --paper-white: #f3f4ee;
+  --paper-pink: #f4bccb;
+  --muted-white: #4c546b;
+  --muted-pink: #5b3f58;
+}
+/* Matter with no role, and the product's own stop colour for the red lamp and for a weight that is over. */
+:root {
+  --concrete: #b7b1a6;
+  --barley: #dfab4b;
+  --stop: #c0261c;
+}

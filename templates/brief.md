@@ -36,14 +36,17 @@ See references/research.md.
 - **Best-fit customers:**
 - **Category:**
 - **Statement:** For <who> who <need>, <product> is the <category> that <value>, unlike <alternative>.
-- **Real proof available** (customers, numbers, demos, guarantees), and which may be published:
+- **Real proof** (customers, numbers, demos, guarantees), and which may be published:
 
 ## Brand
 
+- **Verdict:** fixed, partial or none (references/identity.md), and why
 - **Fixed:** logo (path), colours (hex), fonts, voice rules
 - **Product theme** (`.depthsmith/product.md`, from `scripts/tokens.mjs`): primary, neutral family, surfaces,
   type, radius, icon set, motion, and the themes a customer can choose
-- **Open:** what the page may decide
+- **Open:** what the user is offered on the identity board
+- **Matter:** what the work is physically made of, and its colours: the seeds for the palettes
+- **The trade's own things** (`.depthsmith/trade.md`): the one or two that should lead, and why
 
 ## Category
 
@@ -61,7 +64,7 @@ See references/research.md.
 
 ## The product to show (see references/craft.md, section 2)
 
-| Feature | What shows it: the screen with its fields, statuses and labels; the physical product; or what the customer receives |
+| Feature | What shows it: the screen with its fields, statuses and labels; a real call and its output; the physical product; or what the customer receives (each photograph: what is on it, its light, its size) |
 | --- | --- |
 | | |
 
@@ -70,8 +73,9 @@ See references/research.md.
 - **Terms customers use** (5 to 10):
 - **Pages to link** (features, pricing, docs, contact):
 
-## Constraints for the build
+## The build
 
 - **Stack:**
-- **Where the page lives** (route, repo, deploy):
+- **Where the page lives** (route, repo, deploy; with no site yet, a new `site/` folder):
 - **What the user asked for or rejected before:**
+- **Only the user knows** (at most 4, each with the default you will use):

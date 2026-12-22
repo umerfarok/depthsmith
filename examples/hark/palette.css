@@ -1,0 +1,33 @@
+/* Palette 1, Kitchen green: the pale green of a post-war kitchen wall, which was also the clinic's green; the Tyne Bridge's dark green; a banana in the fruit bowl. Written by palettes.mjs --pick. */
+:root {
+  --paper: #e3ecdc;
+  --ground: #123a30;
+  --ink: #071d17;
+  --light: #f1f5ed;
+  --muted: #526962;
+  --muted-dark: #a6ae9f;
+  --action: #ffcd2e;
+  --action-ink: #071d17;
+  --action-border: #071d17;
+  --object: #5dac8f;
+}
+/* The trade's two colours, added by hand: right ear red, left ear blue, and nothing else on the page may wear them.
+   --linen is the tablecloth, --thread its check, --sheet the printed paper. */
+:root {
+  --ear-r: #c42a22;
+  --ear-l: #1d53b8;
+  --ear-r-dark: #ff8f83;
+  --ear-l-dark: #8fb6ff;
+  --linen: #f7f8f2;
+  --thread: #7fae97;
+  --sheet: #fffef9;
+}
+/* Matter that is no role: what the things on the table are made of. */
+:root {
+  --china: #fbfbf6;
+  --tea: #a4622d;
+  --steel: #cfd5d1;
+  --soot: #1d2b27;
+  --biscuit: #e0b06a;
+  --wood: #b88a5c;
+}

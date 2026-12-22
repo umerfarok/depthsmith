@@ -35,7 +35,7 @@ export function cyclorama({ width = 24, depth = 10, height = 8, radius = 3, colo
 // Key, rim and fill. The key is a spot with a soft edge, so it lays a pool of light on the set that falls
 // off into the corners, the way a studio light does; it casts the shadow. The rim draws a light edge that
 // separates the object from a ground of a similar value; the fill keeps the shadow side from going black.
-// Use PCFSoftShadowMap on the renderer (createStage({ shadows: true })).
+// Shadows need createStage({ shadows: true }).
 export function lightRig(scene, { key = 2.4, rim = 1.6, fill = 0.4, keyColor = '#ffffff', rimColor = '#ffffff',
   fillColor = '#ffffff', target = new THREE.Vector3(0, 0.5, 0), pool = Math.PI / 6, shadows = true } = {}) {
   const aim = (light, x, y, z) => {
@@ -94,29 +94,35 @@ export function dust({ count = 300, box = [8, 4, 6], center = [0, 2, 0], size = 
 }
 
 // Value noise on a canvas, for roughness and bump maps: surfaces that are not one flat colour.
-// scale is the feature size in pixels; contrast spreads the values around the middle grey.
+// scale is the feature size in pixels; contrast spreads the values around the middle grey. It repeats without a seam.
 export function noiseTexture({ size = 512, scale = 8, contrast = 0.35, seed = 3, repeat = 1 } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const g = canvas.getContext('2d');
   const img = g.createImageData(size, size);
-  const cells = Math.ceil(size / scale) + 1;
+  const pixels = new Uint32Array(img.data.buffer);
+  const cells = Math.max(1, Math.round(size / scale)); // whole features across, so the last meets the first
   let s = seed;
-  const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const grid = Array.from({ length: cells * cells }, rand);
-  const at = (x, y) => grid[(y % cells) * cells + (x % cells)];
-  const smooth = (t) => t * t * (3 - 2 * t);
+  const grid = Float32Array.from({ length: cells * cells }, () => (s = (s * 16807) % 2147483647) / 2147483647);
+  // Where each pixel falls between two features: the same for every row and column.
+  const from = new Uint16Array(size), to = new Uint16Array(size), part = new Float32Array(size);
+  for (let i = 0; i < size; i++) {
+    const at = (i / size) * cells, t = at % 1;
+    from[i] = at;
+    to[i] = (from[i] + 1) % cells;
+    part[i] = t * t * (3 - 2 * t);
+  }
+  let fine = (seed * 2654435761) | 1;
   for (let y = 0; y < size; y++) {
+    const a = from[y] * cells, b = to[y] * cells, ty = part[y];
     for (let x = 0; x < size; x++) {
-      const gx = x / scale, gy = y / scale, x0 = Math.floor(gx), y0 = Math.floor(gy);
-      const tx = smooth(gx - x0), ty = smooth(gy - y0);
-      const top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * tx;
-      const bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * tx;
-      const fine = rand() * 0.25;
-      const v = Math.round(255 * Math.min(1, Math.max(0, 0.5 + ((top + (bottom - top) * ty + fine) - 0.625) * 2 * contrast)));
-      const k = (y * size + x) * 4;
-      img.data[k] = img.data[k + 1] = img.data[k + 2] = v;
-      img.data[k + 3] = 255;
+      const l = from[x], r = to[x], tx = part[x];
+      const top = grid[a + l] + (grid[a + r] - grid[a + l]) * tx;
+      const bottom = grid[b + l] + (grid[b + r] - grid[b + l]) * tx;
+      fine ^= fine << 13; fine ^= fine >>> 17; fine ^= fine << 5; // a fast random number for the finest grain
+      const v = 0.5 + (top + (bottom - top) * ty + (fine >>> 0) / 17179869184 - 0.625) * 2 * contrast;
+      const grey = v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0;
+      pixels[y * size + x] = 0xff000000 | (grey << 16) | (grey << 8) | grey;
     }
   }
   g.putImageData(img, 0, 0);
@@ -124,4 +130,24 @@ export function noiseTexture({ size = 512, scale = 8, contrast = 0.35, seed = 3,
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(repeat, repeat);
   return texture;
+}
+
+// Surface detail at one size on every side of a shape. A box's own UVs run from 0 to 1 on each face, so noise on a long
+// bench smears into streaks. This lays the texture out in world units instead: tile is the length one repeat covers.
+//   new THREE.Mesh(worldUv(roundedBox({ width: 6, height: 0.2, depth: 1.5 }), 0.8), wood)
+export function worldUv(geometry, tile = 1) {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry;
+  const p = g.attributes.position;
+  const uv = new Float32Array(p.count * 2);
+  const [a, b, c, n] = [0, 1, 2, 3].map(() => new THREE.Vector3());
+  for (let i = 0; i < p.count; i += 3) {
+    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+    n.crossVectors(b.sub(a), c.sub(a));
+    const [x, y, z] = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)];
+    // The side the triangle faces most: seen from the side, from above, or from the front.
+    const [u, v] = x >= y && x >= z ? ['getZ', 'getY'] : y >= z ? ['getX', 'getZ'] : ['getX', 'getY'];
+    for (let k = i; k < i + 3; k++) { uv[k * 2] = p[u](k) / tile; uv[k * 2 + 1] = p[v](k) / tile; }
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
 }

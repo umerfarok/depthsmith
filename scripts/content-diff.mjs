@@ -2,12 +2,16 @@
 // depthsmith content diff: what the old page said that the new page does not. Zero dependencies.
 // Usage: node content-diff.mjs <old.json> <new.json> [--ignore dropped.txt] [--json]
 //   The inventories come from `shoot.mjs <url> --content` (or scripts/content.js pasted in a browser).
+//        node content-diff.mjs <facts.txt> <new.json>      when there is no old page
+//   A .txt or .md list holds the facts from the product's documents or the user's words, one on a line: every figure in it
+//   must be on the page (a small one may be spelled out), and a fact none of whose wording is there is listed to check.
 //   --ignore  a text file, one line per item the user agreed to drop; any old item containing that line
 //             (case ignored) is not reported. Write the user's decision next to it in .depthsmith/content.md.
 //
 // Prices, percentages, counts and links must survive exactly: each one missing is a FAIL. Headings and
 // text may be rephrased, so they are matched by their content words; one that matches nothing is listed
-// to check. Exits 2 when anything is missing, so a redesign cannot pass while it quietly loses information.
+// to check. Exits 2 when a number or a link is missing, and 3 when only wording is left to check: read the list, and pass
+// what was rephrased or dropped with the user's agreement to --ignore, until it exits 0.
 import { readFileSync } from 'node:fs';
 
 const args = process.argv.slice(2);
@@ -16,7 +20,14 @@ if (files.length !== 2) {
   console.error('Usage: node content-diff.mjs <old.json> <new.json> [--ignore dropped.txt] [--json]');
   process.exit(1);
 }
-const [before, after] = files.map((f) => JSON.parse(readFileSync(f, 'utf8')));
+const after = JSON.parse(readFileSync(files[1], 'utf8'));
+const facts = /\.(txt|md)$/i.test(files[0])
+  ? readFileSync(files[0], 'utf8').split('\n').map((l) => l.trim().replace(/^(?:[*+-]+|\d{1,3}[.)])\s+/, '')).filter((l) => l && !l.startsWith('#'))
+  : null;
+const figures = (s) => s.match(/\d+(?:[.,:]\d+)*/g) ?? [];
+const before = facts
+  ? { url: files[0], words: facts.join(' ').split(/\s+/).length, headings: [], links: [], blocks: facts, numbers: [...new Set(facts.flatMap(figures))] }
+  : JSON.parse(readFileSync(files[0], 'utf8'));
 const ignoreFile = args.includes('--ignore') ? args[args.indexOf('--ignore') + 1] : null;
 const ignored = ignoreFile
   ? readFileSync(ignoreFile, 'utf8').split('\n').map((l) => l.trim().toLowerCase()).filter(Boolean)
@@ -49,22 +60,27 @@ function covered(text) {
 }
 
 const normNumber = (n) => n.toLowerCase().replace(/\s+/g, '').replace(/^(rs\.?|pkr)/, 'rs');
-const afterNumbers = new Set(after.numbers.map(normNumber));
+const SPELLED = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
+const afterText = [after.title, after.description, ...after.blocks, ...after.headings.map((h) => h.text), ...after.numbers].join(' ');
+const afterNumbers = new Set(facts
+  ? [...figures(afterText), ...SPELLED.flatMap((w, i) => (new RegExp(`\\b${w}\\b`, 'i').test(afterText) ? [String(i)] : []))]
+  : after.numbers.map(normNumber));
 // A link survives if the new page links to the same address, whatever its words. Links to the site itself compare
 // by path: the site is the old page's host and the new page's host (a local build of the redesign links to the
-// live domain), with or without www.
+// live domain), with or without www. A link to a place on its own page is that place, wherever the page is served.
 const bare = (host) => host.replace(/^www\./, '');
-const ownHosts = new Set([before.url, after.url].map((u) => bare(new URL(u).host)));
-const normHref = (h) => {
+const ownHosts = new Set((facts ? [after.url] : [before.url, after.url]).map((u) => bare(new URL(u).host)));
+const normHref = (h, page) => {
   try {
-    const u = new URL(h);
+    const u = new URL(h), at = new URL(page);
+    if (u.hash && u.origin + u.pathname + u.search === at.origin + at.pathname + at.search) return u.hash;
     const path = u.pathname.replace(/\/$/, '') || '/';
     return (ownHosts.has(bare(u.host)) ? path : bare(u.host) + path) + u.search + u.hash;
   } catch { return h; }
 };
-const afterHrefs = new Set(after.links.map((l) => normHref(l.href)));
-const samePage = (h) => normHref(h) === normHref(before.url);
-const linkKept = (l) => afterHrefs.has(normHref(l.href));
+const afterHrefs = new Set(after.links.map((l) => normHref(l.href, after.url)));
+const samePage = (h) => normHref(h, before.url) === normHref(before.url, before.url);
+const linkKept = (l) => afterHrefs.has(normHref(l.href, before.url));
 
 const missing = {
   numbers: before.numbers.filter((n) => !afterNumbers.has(normNumber(n)) && !isIgnored(n)),
@@ -78,11 +94,13 @@ const totals = {
   headings: before.headings.length,
   text: before.blocks.filter((b) => words(b).size >= 3).length,
 };
-const failed = Object.values(missing).some((list) => list.length);
+const lost = missing.numbers.length + missing.links.length > 0;
+const unmatched = missing.headings.length + missing.text.length > 0;
+const code = lost ? 2 : unmatched ? 3 : 0;
 
 if (args.includes('--json')) {
   console.log(JSON.stringify({ before: before.url, after: after.url, totals, missing, words: { before: before.words, after: after.words } }, null, 2));
-  process.exit(failed ? 2 : 0);
+  process.exit(code);
 }
 
 const pct = (k) => totals[k] ? Math.round(100 * (1 - missing[k].length / totals[k])) : 100;
@@ -100,10 +118,10 @@ show('Missing numbers (FAIL: a fact the visitor acts on)', missing.numbers);
 show('Missing links (FAIL: a page the visitor can no longer reach)', missing.links, (l) => `${l.text || '(no text)'} ==> ${l.href}`);
 show('Headings with no match (check: rephrased, moved or lost?)', missing.headings);
 show('Text with no match (check: rephrased, moved or lost?)', missing.text, (t) => (t.length > 140 ? t.slice(0, 137) + '...' : t));
-if (before.words > after.words * 1.25) {
+if (!facts && before.words > after.words * 1.25) {
   console.log(`\nThe new page has ${after.words} words against ${before.words}: a redesign keeps the depth of the old page.`);
 }
-console.log(failed
-  ? '\nSomething the old page said is missing. Carry it over, or list it in --ignore after the user agrees to drop it.'
-  : '\nEverything the old page said is on the new page.');
-process.exit(failed ? 2 : 0);
+console.log(lost
+  ? `\nSomething ${facts ? 'in the list' : 'the old page said'} is missing. Carry it over, or list it in --ignore after the user agrees to drop it.`
+  : unmatched ? '\nEvery number and link is kept. Check the wording listed above: rephrased is fine, lost is not.' : `\nEverything ${facts ? 'in the list' : 'the old page said'} is on the new page.`);
+process.exit(code);

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>depthsmith model bench</title>
+<meta name="description" content="One coffee pot, modelled by a script: live on the stage, where the scroll turns it and opens its lid, and photographed.">
+<!-- A test bench for model.js and scripts/model.mjs, not a design. Serve the repo root: node scripts/serve.mjs .
+     The pot is model/pot.py, made by scripts/model.mjs in this palette: --glb examples/model/pot.glb --skin 1024, and --still --view 35,14 --on ground. -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<link rel="stylesheet" href="model/palette.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ground); color: var(--ink); font: 16px/1.4 system-ui, sans-serif; }
+  .chapter { height: 300vh; }
+  .pin { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
+  figure { position: relative; min-height: 0; min-width: 0; }
+  figcaption { position: absolute; left: 24px; bottom: 20px; font-weight: 700; }
+  #stage, img { width: 100%; height: 100%; }
+  img { object-fit: contain; display: block; }
+  @media (max-aspect-ratio: 1/1) { .pin { grid-template: 1fr 1fr / none; } }
+</style>
+</head>
+<body>
+<section class="chapter"><div class="pin">
+  <figure><div id="stage"></div><figcaption>Live: model.js</figcaption></figure>
+  <figure><img src="model/pot.webp" width="900" height="900" alt="A stovetop coffee pot with its shadow on the page"><figcaption>Photographed: model.mjs --still</figcaption></figure>
+</div></section>
+<script type="module">
+import { createEngine, ease, range } from '../templates/blocks/engine.js';
+import { createStage } from '../templates/blocks/stage.js';
+import { createTheme } from '../templates/blocks/theme.js';
+import { loadModel } from '../templates/blocks/model.js';
+import { studioEnvironment } from '../templates/blocks/studio.js';
+
+const engine = createEngine(), theme = createTheme();
+const stage = createStage(document.getElementById('stage'), {
+  shadows: 'soft', distance: 7.4,
+  environment: (renderer) => studioEnvironment(renderer, { ambient: theme.get('ground'), rim: theme.get('object'), floor: 0.9 }),
+});
+const pot = await loadModel('model/pot.glb', { height: 1.9, about: 'boiler' });
+pot.object.position.y = -1;
+stage.scene.add(pot.object);
+theme.shade(stage.shadowGround({ y: -1, opacity: 0.4 }).material, 'ground');
+stage.camera.position.set(0, 1.9, 7.1); // back far enough for the open lid
+stage.camera.lookAt(0, 0.22, 0);
+stage.key.position.set(2.6, 5, 2.6);
+
+const turn = engine.chapter(document.querySelector('.chapter'), { reducedAt: 0 });
+await stage.warm();
+engine.onFrame(() => {
+  pot.object.rotation.y = -0.61 + turn() * Math.PI;
+  pot.parts.hinge.rotation.x = -1.7 * ease.inOutCubic(range(turn(), 0.55, 0.9));
+  stage.render();
+});
+engine.wake();
+</script>
+</body>
+</html>

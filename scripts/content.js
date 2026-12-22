@@ -39,6 +39,36 @@
     blocks.push(t);
   }
 
+  // Many pages set their copy in plain divs and spans. What is left is read line by line: the words of one box with the
+  // inline elements among them ("$29<span>/month</span>" is one line), and each box inside it for itself.
+  const lines = [];
+  const read = (box) => {
+    const link = box.matches('a[href]');
+    let text = '', linked = true; // every word is a link's: links are listed below
+    const end = () => { if (clean(text)) lines.push({ text: clean(text), linked }); text = ''; linked = true; };
+    for (const n of box.childNodes) {
+      if (n.nodeType === 3) { text += n.nodeValue; if (n.nodeValue.trim() && !link) linked = false; continue; }
+      if (n.nodeType !== 1 || skip(n) || n.matches('select, textarea, video, audio, canvas, object')) continue;
+      if (n.tagName === 'BR') { text += ' '; continue; }
+      const inside = n.querySelector(blockSel), d = getComputedStyle(n).display;
+      const counted = n.matches('h1,h2,h3,h4,h5,h6') || (n.matches(blockSel) && !inside);
+      if (counted) end();
+      else if (inside || !(d.startsWith('inline') || d === 'contents')) { end(); read(n); }
+      else {
+        const t = words(n);
+        text += d === 'inline' || d === 'contents' ? t : ` ${t} `;
+        if (t.trim() && !link && !n.matches('a[href]')) linked = false;
+      }
+    }
+    end();
+  };
+  read(document.body);
+  for (const { text, linked } of lines) {
+    if (linked || text.split(' ').length < 2 || seen.has(text)) continue;
+    seen.add(text);
+    blocks.push(text);
+  }
+
   const links = [];
   const seenLinks = new Set();
   for (const a of document.querySelectorAll('a[href]')) {
@@ -51,18 +81,17 @@
   }
 
   // Facts a visitor acts on: prices, percentages, and counts with their unit ("20 templates", "30-day").
-  // Matched inside one element's text at a time, so words from neighbouring elements never join a number.
+  // Matched inside one element's text or one line at a time, so words from neighbouring boxes never join a number.
   const leaves = [...document.body.querySelectorAll('*')]
     .filter((el) => !el.children.length && !skip(el)).map(textOf).filter(Boolean);
-  const body = leaves.join(' ');
   const glue = new Set('a an and as at by for from in into of on or per than the to with'.split(' '));
   const numbers = new Set();
-  for (const t of [...headings.map((h) => h.text), ...blocks, ...leaves]) {
-    for (const m of t.match(/(?:Rs\.?|PKR|USD|EUR|GBP|[$€£₹])\s?\d[\d,]*(?:\.\d+)?(?:\s?[kKmM]\b)?/g) || []) numbers.add(clean(m));
-    for (const m of t.match(/\d[\d,]*(?:\.\d+)?\s?%/g) || []) numbers.add(clean(m));
-    // A count takes a lowercase unit word ("20 templates", "30-day", "250+ tools"), never a capitalised
+  for (const t of [...headings.map((h) => h.text), ...blocks, ...lines.map((l) => l.text), ...leaves]) {
+    for (const m of t.match(/(?:Rs\.?|PKR|USD|EUR|GBP|[$€£₹])\s?\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s?[kKmM]\b)?/g) || []) numbers.add(clean(m));
+    for (const m of t.match(/\d(?:[\d,]*\d)?(?:\.\d+)?\s?%/g) || []) numbers.add(clean(m));
+    // A number ends in a digit: the comma after "148, walnut" is the sentence's. A count takes a lowercase unit word ("20 templates", "30-day", "250+ tools"), never a capitalised
     // next sentence or a joining word.
-    for (const m of t.matchAll(/\b(\d[\d,]*(?:\.\d+)?\+?)[\s-]([a-z]+)\b/g)) if (!glue.has(m[2])) numbers.add(`${m[1]} ${m[2]}`);
+    for (const m of t.matchAll(/\b(\d(?:[\d,]*\d)?(?:\.\d+)?\+?)[\s-]([a-z]+)\b/g)) if (!glue.has(m[2])) numbers.add(`${m[1]} ${m[2]}`);
   }
 
   const meta = (sel, attr = 'content') => document.querySelector(sel)?.getAttribute(attr) ?? null;
@@ -74,6 +103,6 @@
     blocks,
     links,
     numbers: [...numbers],
-    words: body.split(' ').length,
+    words: textOf(document.body).split(' ').length,
   };
 })();

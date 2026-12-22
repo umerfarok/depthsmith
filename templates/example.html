@@ -11,9 +11,10 @@
   depthsmith example scaffold. It is deliberately unstyled: grey, wireframe, no palette. Nothing here is a
   design. Every visual decision comes from the concept (references/concept.md): the palette, the type, the
   composition, the hero object and its world, the story and the signature interactions.
-  Its pinned stage with beats is one way to tell a story, there to show the engine's contract. Replace it
-  with the concept's composition: a horizontal track, a camera journey, stacked cards, a stage that changes
-  in place, or no pin at all.
+  Its pinned stage with beats is a placeholder too: it shows the engine's contract (a chapter gives a number from 0 to 1, and
+  everything drawn follows from it) and nothing else. Words that fade in and out beside a turning object are not a scroll move:
+  any page can do it with any words, so it says nothing about this product. Replace it with the concept's composition, and
+  choose the move for each chapter from references/motion.md ("Scroll moves"), or no pin at all.
 
   Each direction starts here: copy to .depthsmith/study-a.html (b, c) and build its first screen only
   (references/concept.md, "Directions"). The chosen study becomes .depthsmith/example.html, where every part
@@ -27,14 +28,15 @@
 -->
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
 <style>
-  /* CONCEPT: replace these with the concept's palette roles (references/palette.md) and type voice.
-     --paper is the light ground and --ground the dark one; add --ground and --light if the concept has dark
-     sections. The names match scripts/contrast.mjs, so the same values can be measured. */
+  /* CONCEPT: delete the five colours below and link the chosen identity instead (references/identity.md):
+       <link rel="stylesheet" href="palette.css">       every colour role, from scripts/palettes.mjs --pick
+     --paper is the light ground and --ground the dark one. The scene reads the same roles through theme.js, so no
+     colour is written twice. */
   :root {
     --paper: #e9e9e9;
     --ink: #1a1a1a;
@@ -47,6 +49,7 @@
        --display: "Archivo", "Display Fallback", sans-serif; */
     --display: system-ui, sans-serif;
     --body: system-ui, sans-serif;
+    --bar: 64px;             /* the header's height: the first screen is what is left under it */
     --scrim: var(--paper);   /* behind the words on phones: the ground they sit on (--ground on a dark page) */
   }
   * { box-sizing: border-box; margin: 0; }
@@ -64,7 +67,7 @@
   .world { position: relative; }
   .stage { position: sticky; top: 0; height: 100vh; z-index: 0; pointer-events: none; }
   section { position: relative; z-index: 1; padding: 6vw; }
-  .opening { min-height: 100vh; margin-top: -100vh; display: grid; align-content: end; }
+  .opening { min-height: calc(100vh - var(--bar)); margin-top: -100vh; display: grid; align-content: end; }
   .words { display: grid; }
   .opening h1 { font: 700 clamp(36px, 5vw, 72px)/1.05 var(--display); max-width: 14ch; }
   .opening p { margin: 16px 0 24px; max-width: 40ch; color: var(--muted); }
@@ -75,7 +78,7 @@
   .beat { grid-area: 1 / 1; max-width: 46ch; }
   .beat h2 { font: 700 clamp(26px, 3vw, 44px)/1.1 var(--display); }
   .beat p { color: var(--muted); margin-top: 8px; }
-  .site { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
+  .site { position: sticky; top: 0; z-index: 10; min-height: var(--bar); display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
           padding: 8px 6vw; background: var(--paper); }
   .site a { min-height: 44px; display: inline-flex; align-items: center; }
   .site .brand { margin-right: auto; font-weight: 700; text-decoration: none; }
@@ -90,16 +93,21 @@
   footer { padding: 6vw; display: grid; gap: 8px; }
   footer a { min-height: 44px; display: inline-flex; align-items: center; }
 
-  /* Phones: the stage holds the top part and the words sit below it, so no text rests under the object.
+  /* Phones and upright screens (a tablet held upright too): the stage holds the top part and the words sit below it, so no
+     text rests under the object. The scene asks the same question (UPRIGHT, below).
      CONCEPT: decide the phone story (references/phones-a11y.md): a simplified live scene or a still per beat,
      and size --stage-phone from the object's shape (a wide, short object needs about 38svh). */
   @media (max-width: 767px) {
     /* CONCEPT: the phone navigation (a menu button, or the links in the footer only). */
     .site nav { display: none; }
+  }
+  @media (max-width: 767px), (max-aspect-ratio: 1/1) {
     :root { --stage-phone: 50svh; }
     .stage { height: var(--stage-phone); }
     .opening { margin-top: calc(-1 * var(--stage-phone)); }
-    .opening, .chapter .pin { min-height: 100svh; padding-top: calc(var(--stage-phone) + 2svh); }
+    .opening { min-height: calc(100svh - var(--bar)); }
+    .chapter .pin { min-height: 100svh; }
+    .opening, .chapter .pin { padding-top: calc(var(--stage-phone) + 2svh); }
     /* On their way out the words scroll up through the object. A scrim in the ground colour keeps them
        readable as they cross it; at rest it matches the ground and shows nothing. */
     .words, .beat { border-radius: 12px; background: var(--scrim); box-shadow: 0 0 20px 16px var(--scrim); }
@@ -149,7 +157,8 @@
       </div>
     </section>
 
-    <!-- CONCEPT: one chapter of the story. One beat per product process step. -->
+    <!-- CONCEPT: a placeholder, not a pattern. Choose this chapter's move from references/motion.md ("Scroll moves") and build its
+         markup for that move: what the product does in this step is what the scroll does. -->
     <section class="chapter" id="chapter">
       <div class="pin"><div class="beats">
         <div class="beat"><img class="still" alt="" hidden><h2>Beat 1</h2><p>Process step 1, in the customer's words.</p></div>
@@ -188,64 +197,23 @@
 </footer>
 
 <script type="module">
-import * as THREE from 'three';
-import { createEngine, range } from './blocks/engine.js';
-import { createStage } from './blocks/stage.js';
+import { canRender3D, createEngine, range } from './blocks/engine.js';
+import { createTheme } from './blocks/theme.js';
 
-const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const engine = createEngine();
-const stage = createStage(document.getElementById('stage'));
+// The page's colour roles, for the scene. accept: true lets directions.html recolour a study, with or without its scene; drop it
+// when porting.
+const theme = createTheme({ accept: true });
+const UPRIGHT = matchMedia('(max-width: 767px), (max-aspect-ratio: 1/1)'); // the layout for phones, as in the CSS above
 const opening = engine.chapter(document.getElementById('opening'), { start: 0, end: 0, reducedAt: 0 });
 const chapter = engine.chapter(document.getElementById('chapter'));
 const beats = [...document.querySelectorAll('.beat')];
-
-// CONCEPT: build the hero object from the concept's metaphor, with the blocks you need:
-//   blocks/shapes.js     extruded SVG marks, rounded boxes, tubes, lathed profiles
-//   blocks/materials.js  glass, satin, pearl, clay, metal, emissive, edges
-//   blocks/points.js     particles sampled from shapes, morphing on the GPU
-//   blocks/path-draw.js  a line through layout anchors: drawn by progress in a section, or by the reading line
-//                        down the page when the concept earns it (references/motion.md)
-//   blocks/sequence.js   frames rendered offline, scrubbed by progress, for a photoreal physical product
-//   blocks/labels.js     HTML labels pinned to points on 3D objects
-//   blocks/world.js      the set it lives in: backdrop, light rig, haze, dust, surface noise
-//   blocks/post.js       the finish: grain, vignette, bloom on lights
-// An object alone on the page ground is not finished (references/craft.md, section 3).
-// This grey wireframe cube is a placeholder that must not survive into the example.
-function buildObject() {
-  const geometry = new THREE.BoxGeometry(1.4, 1.4, 1.4);
-  const object = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: css('--object') }));
-  stage.scene.add(object);
-  return object;
-}
-const object = buildObject();
-
-// CONCEPT: the object's state for the opening and the chapter, as a pure function of progress.
-// Frame it for the box it is in, read from stage.size: on a phone the stage is the top half. still is the
-// centred framing for the beats' pictures under reduced motion.
-function pose({ out, p, still = false }) {
-  object.rotation.set(0.4 + out * 0.3, p * Math.PI * 2, 0);
-  const phone = stage.size.width < 768;
-  object.scale.setScalar(phone || still ? 1 : 0.8);
-  object.position.y = phone || still ? 0 : 0.85 - out * 0.3;
-}
-
-// Reduced motion: each beat gets a still of its own moment from the same scene; the stage then holds the
-// opening frame. Without this the middle of the story is missing.
-if (engine.reduced) {
-  beats.forEach((el, i) => {
-    pose({ out: 0, p: (i + 0.6) / beats.length, still: true });
-    stage.renderer.render(stage.scene, stage.camera);
-    const img = el.querySelector('.still');
-    img.src = stage.canvas.toDataURL('image/webp', 0.85);
-    img.hidden = false;
-  });
-}
+let scene = null; // the words and the controls work before it is there, and where it never comes
 
 engine.onFrame(({ reduced }) => {
   const p = chapter();
-  pose({ out: opening(), p });
-  // Each beat owns an equal share of the chapter and is fully readable through it; it fades out just
-  // before its share ends and the next fades in just after, so two beats never overlap.
+  // CONCEPT: the placeholder's fade, to be replaced with the chapter's move. What any move keeps from it: each beat owns a share
+  // of the chapter and is fully readable through it, two never overlap, and under reduced motion every one of them shows.
   const n = beats.length;
   const fade = 0.06;
   beats.forEach((el, i) => {
@@ -253,10 +221,75 @@ engine.onFrame(({ reduced }) => {
     const b = (i + 1) / n;
     const fadeIn = i === 0 ? 1 : range(p, a, a + fade);
     const fadeOut = i === n - 1 ? 1 : 1 - range(p, b - fade, b);
-    el.style.opacity = reduced ? 1 : Math.min(fadeIn, fadeOut);
+    const shown = reduced ? 1 : Math.min(fadeIn, fadeOut);
+    el.style.opacity = shown;
+    el.style.visibility = shown > 0 ? '' : 'hidden'; // or a link in it takes the keyboard and the tap while nobody sees it
   });
-  stage.render();
+  scene?.draw({ out: opening(), p });
 });
+
+// three.js is fetched once the words are on the page, and only where it can draw.
+if (canRender3D()) {
+  scene = await createScene(document.getElementById('stage'));
+  engine.wake();
+}
+
+// The scene knows the page's progress and nothing else of it. Move it to scene.js when it grows.
+async function createScene(container) {
+  const [THREE, { createStage }] = await Promise.all([import('three'), import('./blocks/stage.js')]);
+  const stage = createStage(container);
+
+  // CONCEPT: build the hero object from the concept's metaphor. Where it comes from decides how good it can look
+  // (references/three.md, "Where the object comes from"). The blocks you need:
+  //   blocks/model.js      a real model: the product's own, or one built with Blender (scripts/model.mjs)
+  //   blocks/shapes.js     extruded SVG marks, rounded boxes, tubes, lathed profiles
+  //   blocks/materials.js  glass, satin, pearl, clay, metal, emissive, edges; touched() so none of them reads as plastic, and
+  //                        coated() for a glossy material of your own
+  //   blocks/studio.js     softboxes in the palette's temperature, for anything glossy: createStage's environment
+  //   blocks/type-stage.js giant words with objects between their letters
+  //   blocks/wire.js       an outline drawn by progress: the thing before it is built, or the mark at the close
+  //   blocks/moves.js      a horizontal track, a stack of cards
+  //   blocks/points.js     particles sampled from shapes, morphing on the GPU
+  //   blocks/path-draw.js  a line through layout anchors: drawn by progress in a section, or by the reading line
+  //                        down the page when the concept earns it (references/motion.md)
+  //   blocks/sequence.js   frames rendered offline, scrubbed by progress, for a photoreal physical product
+  //   blocks/labels.js     HTML labels pinned to points on 3D objects
+  //   blocks/world.js      the set it lives in: backdrop, light rig, haze, dust, surface noise
+  //   blocks/outdoors.js   ground, sky, weather and water, for a place in the open
+  //   blocks/post.js       the finish: grain, vignette, bloom on lights
+  // An object alone on the page ground is not finished (references/craft.md, section 3).
+  // This grey wireframe cube is a placeholder that must not survive into the example.
+  const object = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.4, 1.4, 1.4)), theme.bind(new THREE.LineBasicMaterial(), 'object'));
+  stage.scene.add(object);
+
+  // Everything the page will show is built by now: ready it before the first frame, so no chapter stalls on arrival.
+  await stage.warm();
+  // A palette set from outside changes the scene while the loop may be at rest.
+  theme.onChange(engine.wake);
+
+  // CONCEPT: the object's state for the opening and the chapter, as a pure function of progress.
+  // Frame it for the box it is in: on an upright screen the stage is the top half (stage.size is its size in pixels). still is
+  // the centred framing for the beats' pictures under reduced motion.
+  const pose = ({ out, p, still = false }) => {
+    object.rotation.set(0.4 + out * 0.3, p * Math.PI * 2, 0);
+    const centred = still || UPRIGHT.matches;
+    object.scale.setScalar(centred ? 1 : 0.8);
+    object.position.y = centred ? 0 : 0.85 - out * 0.3;
+  };
+
+  // Reduced motion: each beat gets a still of its own moment from the same scene; the stage then holds the
+  // opening frame. Without this the middle of the story is missing.
+  if (engine.reduced) {
+    beats.forEach((el, i) => {
+      pose({ out: 0, p: (i + 0.6) / beats.length, still: true });
+      stage.renderer.render(stage.scene, stage.camera);
+      const img = el.querySelector('.still');
+      img.src = stage.canvas.toDataURL('image/webp', 0.85);
+      img.hidden = false;
+    });
+  }
+  return { draw(progress) { pose(progress); stage.render(); } };
+}
 </script>
 </body>
 </html>

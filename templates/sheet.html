@@ -4,85 +4,85 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>depthsmith: the recommended example</title>
+<title>The finished example</title>
 <!--
   Copy to .depthsmith/sheet.html and edit EXAMPLE below (references/example.md). It shows the example live in
   a desktop and a phone frame, the before and after first screens beside the category's (the thumbnail
   test), the palette and its contrast, the content coverage, and the two concepts not built.
 -->
 <style>
+  /* The look of identity.html: the three pages an owner decides on read as one. */
   * { box-sizing: border-box; margin: 0; }
-  body { background: #f4f4f2; color: #16161a; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 32px; }
-  h1 { font-size: 22px; font-weight: 600; }
-  h2 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
-  .lede { color: #4a4a52; margin: 4px 0 28px; max-width: 80ch; }
-  section { margin-bottom: 32px; }
-  .note { color: #5a5a63; margin-bottom: 10px; }
-  .strip { display: flex; gap: 16px; flex-wrap: wrap; }
-  .thumb { display: grid; gap: 4px; font-size: 13px; color: #5a5a63; }
-  .thumb div { position: relative; width: 200px; height: 125px; overflow: hidden; border-radius: 6px; background: #ddd; }
-  .thumb.after div { outline: 2px solid #3b5bdb; }
-  .thumb img { width: 200px; height: 125px; object-fit: cover; object-position: top; display: block; }
-  .thumb iframe { position: absolute; top: 0; left: 0; width: 1440px; height: 900px; border: 0; pointer-events: none;
-                  transform: scale(0.13889); transform-origin: 0 0; }
-  .frames { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
-  .frame { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; background: #ddd; border-radius: 10px; }
+  body { background: #f4f4f2; color: #16161a; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: clamp(20px, 3vw, 44px) clamp(16px, 3vw, 48px) 120px; }
+  h1 { font-size: 24px; font-weight: 600; }
+  h2 { font-size: 18px; font-weight: 600; }
+  h3 { font-size: 15px; font-weight: 600; }
+  .lede, .note { color: #4a4a52; max-width: 80ch; }
+  .lede { margin: 4px 0 28px; }
+  .note { margin: 2px 0 14px; }
+  section { margin-bottom: 44px; }
+  .badge { font-size: 13px; color: #fff; background: #16161a; border-radius: 999px; padding: 1px 9px; }
+  .frame { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; background: #deded9; border-radius: 8px; }
   .frame iframe { position: absolute; top: 0; left: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; }
   .frame.phone { aspect-ratio: 375 / 812; }
   .frame.phone iframe { width: 375px; height: 812px; }
-  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
-  .card { background: #fff; border: 1px solid #e3e3e0; border-radius: 12px; padding: 16px 18px; }
-  .swatches { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; color: #4a4a52; }
+  .button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #c9c9c4; background: #fff; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  .button:focus-visible { outline: 3px solid #3b5bdb; outline-offset: 2px; }
+  figure { display: grid; gap: 4px; font-size: 13px; color: #5a5a63; align-content: start; }
+  figure img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: 6px; display: block; background: #deded9; }
+  .frames { display: grid; grid-template-columns: minmax(0, 1600fr) minmax(0, 462fr); gap: 16px; align-items: start; margin-bottom: 14px; }
+  .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+  .strip .frame iframe { pointer-events: none; }
+  .ours img, .ours .frame { outline: 3px solid #16161a; }
+  .ours figcaption { color: #16161a; font-weight: 600; margin-top: 2px; }
+  .bar { display: grid; gap: 20px; }
+  .bar .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px 18px; }
+  .card .note { margin-bottom: 12px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: #4a4a52; }
   .swatches span { display: inline-flex; align-items: center; gap: 5px; }
-  .swatches i { width: 16px; height: 16px; border-radius: 3px; border: 1px solid #0002; display: inline-block; }
-  pre { font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; margin-top: 10px; color: #33333a; }
-  .alt li { margin: 6px 0 0 1.1em; }
-  a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; margin-top: 12px; border-radius: 8px;
-             border: 1px solid #d4d4d0; background: #fff; color: inherit; text-decoration: none; }
-  .bar { display: grid; gap: 16px; }
-  .bar .row { display: grid; grid-template-columns: 70px repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; align-items: start; }
-  .bar .pos { font-size: 13px; color: #5a5a63; padding-top: 4px; }
-  .bar figure { display: grid; gap: 4px; font-size: 13px; color: #5a5a63; }
-  .bar img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: 6px; display: block; }
-  .bar figure.ours img { outline: 2px solid #3b5bdb; }
-  @media (max-width: 900px) { .frames { grid-template-columns: 1fr; } }
+  .swatches i { width: 16px; height: 16px; border-radius: 4px; border: 1px solid #0002; display: inline-block; }
+  pre { font: 12px/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; margin-top: 12px; color: #33333a; }
+  .others { list-style: none; padding: 0; display: grid; gap: 4px; }
+  .others a { display: flex; align-items: center; min-height: 44px; }
+  @media (max-width: 700px) { .frames { grid-template-columns: 1fr; } .frame.phone { max-width: 260px; } }
 </style>
 </head>
 <body>
-<h1>The recommended example for <span id="product">the product</span></h1>
+<h1>The finished example for <span id="product">the product</span></h1>
 <p class="lede" id="idea"></p>
 
+<section aria-labelledby="live-title">
+  <h2 id="live-title">The page, live</h2>
+  <p class="note">Scroll inside each picture: a desktop and a phone.</p>
+  <div class="frames">
+    <div class="frame" id="desktop"><iframe title="The page on a desktop"></iframe></div>
+    <div class="frame phone" id="phone"><iframe title="The page on a phone"></iframe></div>
+  </div>
+  <a class="button" id="open" target="_blank" rel="noopener">Open full size</a>
+</section>
+
 <section aria-labelledby="thumbs-title">
-  <h2 id="thumbs-title">Before and after, beside the category</h2>
-  <p class="note">First screens at 200px wide. The example must not pass for the old page or for any of the others.</p>
+  <h2 id="thumbs-title">Before and after</h2>
+  <p class="note">The first screen as it was and as it is now, beside what others in your field show.</p>
   <div class="strip" id="strip"></div>
 </section>
 
 <section aria-labelledby="bar-title">
-  <h2 id="bar-title">Beside the bar</h2>
-  <p class="note">The example and the best-in-class pages at the same scroll positions (references/craft.md). Each row
-    must hold its own beside the others; the layer count is under each of ours.</p>
+  <h2 id="bar-title">Beside the best</h2>
+  <p class="note">The same place in each page, yours first. It has to hold its own in every row.</p>
   <div class="bar" id="bar"></div>
 </section>
 
-<section aria-labelledby="live-title">
-  <h2 id="live-title">The example, live</h2>
-  <p class="note">Scroll inside each frame. Desktop at 1440 by 900, phone at 375 by 812.</p>
-  <div class="frames">
-    <div class="frame" id="desktop"><iframe title="The example at desktop width"></iframe></div>
-    <div class="frame phone" id="phone"><iframe title="The example at phone width"></iframe></div>
-  </div>
-  <a class="button" id="open">Open full size</a>
-</section>
-
 <section class="facts">
-  <div class="card"><h2>Palette</h2><div class="swatches" id="swatches"></div><pre id="contrast"></pre></div>
-  <div class="card"><h2>Nothing lost</h2><p class="note">content-diff.mjs, old page against the example.</p><pre id="coverage"></pre></div>
-  <div class="card alt"><h2>Not built</h2><p class="note">The other two directions, with their first-screen studies. Ask for one and it is built to the same finish.</p><ul id="alternatives"></ul></div>
+  <div class="card"><h2>Nothing lost</h2><p class="note">What your old page said, and how much of it is on the new one.</p><pre id="coverage"></pre></div>
+  <div class="card"><h2>Colours</h2><p class="note">Every text passes its contrast check on the ground it stands on.</p><div class="swatches" id="swatches"></div><pre id="contrast"></pre></div>
+  <div class="card"><h2>The other two designs</h2><p class="note">Ask for one, and it is built to the same finish.</p><ul class="others" id="alternatives"></ul></div>
 </section>
 
 <script>
-// EDIT: the example, its palette roles (references/palette.md), the before and category screenshots, the
+// EDIT: the example, its palette file, the before and category screenshots, the
 // bar rows (references/craft.md), the contrast and coverage output pasted as text, and the two concepts not
 // built. Grey placeholders on purpose.
 const EXAMPLE = {
@@ -90,11 +90,11 @@ const EXAMPLE = {
   name: 'Concept name',
   idea: 'One sentence: the product truth and the metaphor, and why this concept over the other two.',
   path: 'example.html',
-  palette: { paper: '#eeeeee', ink: '#111111', action: '#555555', object: '#999999' },
+  palette: 'palette.css',
   before: 'before/w1440-p000.png',
-  category: [{ name: 'Competitor', image: 'category/competitor.png' }],
-  // One row per scroll position: our shot, its layer count, and the bar's shots at the same position.
-  bar: [{ position: '0.25', ours: 'after/w1440-p025.png', layers: 'ground, structure, words, product, detail',
+  category: [{ name: 'Competitor', image: 'category/competitor/w1440-p000.png' }],
+  // One row per scroll position: our shot, and the bar's shots at the same position.
+  bar: [{ ours: 'after/w1440-p025.png',
           theirs: [{ name: 'Best-in-class site', image: 'bar/site/w1440-p025.png' }] }],
   contrast: 'Paste the table from contrast.mjs here.',
   coverage: 'Paste the summary from content-diff.mjs here.',
@@ -104,45 +104,38 @@ const EXAMPLE = {
 const $ = (id) => document.getElementById(id);
 $('product').textContent = EXAMPLE.product;
 $('idea').textContent = `${EXAMPLE.name}. ${EXAMPLE.idea}`;
-const thumb = (label, inner, after = false) => {
-  const f = document.createElement('figure');
-  f.className = 'thumb' + (after ? ' after' : '');
-  f.innerHTML = `<div>${inner}</div><figcaption></figcaption>`;
-  f.querySelector('figcaption').textContent = label;
-  $('strip').appendChild(f);
-};
-if (EXAMPLE.before) thumb('Before', `<img alt="The current page's first screen" src="${EXAMPLE.before}">`);
-thumb('After', '<iframe tabindex="-1" aria-hidden="true"></iframe>', true);
-$('strip').querySelector('.after iframe').src = EXAMPLE.path;
-for (const c of EXAMPLE.category) thumb(c.name, `<img alt="${c.name}'s first screen" src="${c.image}">`);
-
-const figure = (cls, src, caption) => {
-  const f = document.createElement('figure');
-  f.className = cls;
-  const img = document.createElement('img');
-  img.src = src;
-  img.alt = caption;
-  const c = document.createElement('figcaption');
+const figure = (src, caption, ours = false) => {
+  const f = document.createElement('figure'), img = document.createElement('img'), c = document.createElement('figcaption');
+  if (ours) f.className = 'ours';
+  Object.assign(img, { src, alt: caption });
   c.textContent = caption;
   f.append(img, c);
   return f;
 };
-for (const r of EXAMPLE.bar) {
-  const row = document.createElement('div');
-  row.className = 'row';
-  const pos = document.createElement('div');
-  pos.className = 'pos';
-  pos.textContent = `at ${r.position}`;
-  row.append(pos, figure('ours', r.ours, `This page: ${r.layers}`));
-  for (const t of r.theirs) row.append(figure('', t.image, t.name));
-  $('bar').appendChild(row);
+if (EXAMPLE.before) $('strip').append(figure(EXAMPLE.before, 'Before'));
+const now = figure('', 'Now', true), frame = document.createElement('div'), small = document.createElement('iframe');
+frame.className = 'frame';
+frame.dataset.width = 1440;
+Object.assign(small, { src: EXAMPLE.path, tabIndex: -1 });
+small.setAttribute('aria-hidden', 'true');
+frame.append(small);
+now.querySelector('img').replaceWith(frame);
+$('strip').append(now, ...EXAMPLE.category.map((c) => figure(c.image, c.name)));
+
+for (const row of EXAMPLE.bar) {
+  const line = document.createElement('div');
+  line.className = 'row';
+  line.append(figure(row.ours, 'This page', true), ...row.theirs.map((t) => figure(t.image, t.name)));
+  $('bar').append(line);
 }
 
 $('desktop').querySelector('iframe').src = EXAMPLE.path;
 $('phone').querySelector('iframe').src = EXAMPLE.path;
 $('open').href = EXAMPLE.path;
-$('swatches').innerHTML = Object.entries(EXAMPLE.palette)
-  .map(([k, v]) => `<span><i style="background:${v}"></i>${k} ${v}</span>`).join('');
+fetch(EXAMPLE.palette).then((r) => { if (!r.ok) throw new Error(`${EXAMPLE.palette}: ${r.status}`); return r.text(); }).then((css) => {
+  $('swatches').innerHTML = [...css.matchAll(/--([\w-]+)\s*:\s*(#[0-9a-f]{3,8})\b/gi)]
+    .map(([, k, v]) => `<span><i style="background:${v}"></i>${k} ${v}</span>`).join('');
+});
 $('contrast').textContent = EXAMPLE.contrast;
 $('coverage').textContent = EXAMPLE.coverage;
 for (const a of EXAMPLE.alternatives) {
@@ -150,16 +143,15 @@ for (const a of EXAMPLE.alternatives) {
   li.textContent = `${a.text} `;
   const link = document.createElement('a');
   link.href = a.study;
-  link.textContent = 'Its first screen';
+  link.textContent = 'See how it opens';
   li.appendChild(link);
   $('alternatives').appendChild(li);
 }
 
-// Scale the desktop frame's 1440px page to the frame's width, and the phone's 375px page to its frame.
-const fit = () => {
-  const d = $('desktop'); d.querySelector('iframe').style.transform = `scale(${d.clientWidth / 1440})`;
-  const p = $('phone'); p.querySelector('iframe').style.transform = `scale(${p.clientWidth / 375})`;
-};
+// Every frame holds a page of its real width, scaled to the space there is.
+Object.assign($('desktop').dataset, { width: 1440 });
+Object.assign($('phone').dataset, { width: 375 });
+const fit = () => { for (const f of document.querySelectorAll('.frame')) f.querySelector('iframe').style.transform = `scale(${f.clientWidth / f.dataset.width})`; };
 new ResizeObserver(fit).observe(document.body);
 fit();
 </script>

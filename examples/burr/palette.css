@@ -1,0 +1,14 @@
+/* Palette 1, Forced rhubarb: the stalk, the leaf and the dark shed of forced rhubarb, grown just south of Leeds; the pink doubles as a printer's pink newsprint. Written by palettes.mjs --pick. */
+:root {
+  --paper: #f7b9bd;
+  --ground: #2b1022;
+  --ink: #22131c;
+  --light: #fbf0f1;
+  --muted: #604e58;
+  --muted-dark: #baa5a6;
+  --action: #0f6b3c;
+  --action-ink: #fbf0f1;
+  --action-dark: #cfe04a;
+  --action-ink-dark: #22131c;
+  --object: #b7cdd6;
+}
