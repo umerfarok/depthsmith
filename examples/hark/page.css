@@ -258,5 +258,7 @@ footer { position: relative; z-index: 1; background: var(--ground); color: var(-
 .flat .beat { grid-area: auto; opacity: 1; pointer-events: auto; background: var(--sheet); box-shadow: var(--lift); padding: clamp(18px, 2.4vw, 34px); } .flat .beat .foot { margin-top: 0; } .flat .log { display: none; }
 .flat .still { display: block; width: 100%; height: auto; border-radius: 3px; order: -1; margin-bottom: 8px; }
 .flat .who { height: 100vh; min-height: 760px; isolation: isolate; clip-path: none; } .flat .van { display: block; } .flat .who-pin { position: relative; height: 100%; }
+/* On a phone the picture ends under the wheels, and the names stand on the road below it, however many lines they take. */
+@media (max-width: 767px) { .flat .who { position: relative; height: auto; min-height: 0; } .flat .van img { display: block; position: static; height: auto; aspect-ratio: 750 / 1175; object-position: 50% 0; } .flat .who-pin { position: static; height: auto; display: block; } .flat .who-words { position: absolute; inset: 0 0 auto; } .flat .people { background: color-mix(in srgb, var(--ground) 92%, #000); } }
 @media (min-width: 768px) { .flat .beat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); column-gap: 3.4vw; align-content: start; } .flat .beat > * { grid-column: 1; } .flat .beat > .still { grid-column: 2; grid-row: 1 / span 6; margin: 0; } }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; } }
