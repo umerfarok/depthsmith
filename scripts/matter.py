@@ -8,7 +8,7 @@
 #                                                          more mirror, and washes a colour that has to stay the brand's
 #   paint('door', role('object'))                          a large flat panel, sprayed: a car, a fridge, a machine. cast() makes clouds there
 #   stone('step', linear('#b9b2a6'))                       a ground of grains and specks
-#   cloth('felt', role('action'), thread=0.0007)           a weave
+#   cloth('apron', role('object'), uneven=0.6)             a weave: 1 is linen, 0 with sheen=0.25 is felt
 #   bricks('wall', linear('#a4553a'), linear('#cfc4b2'))   courses, each brick a tone of its own
 #   glass('bottle')                                        clear, and never quite flat. A colour tints it, roughness frosts it
 #   liquid('tea', linear('#b8651c'), depth=0.06)           the colour you see through that much of it: poured() puts it in a glass
@@ -204,8 +204,10 @@ def stone(name, color, grain=0.0016, speck=0.25, roughness=0.75):
 
 def flat_of(g): return g.add('ShaderNodeUVMap', _set={'uv_map': 'flat'})
 
-def cloth(name, color, thread=0.0006, roughness=0.92, flat=False):
-    """flat: woven in the measure of a sheet(), so the threads go over the edge and down the folds with it."""
+def cloth(name, color, thread=0.0006, roughness=0.95, flat=False, uneven=0.6, sheen=0.0):
+    """flat: woven in the measure of a sheet(), so the threads go over the edge and down the folds with it.
+    uneven: from 0 (silk, felt) by 0.6 (cotton) to 1 (linen): yarns thick and thin, a hand long. From further than an arm's length
+    they are all one sees of a weave, and cloth without them looks like wax. sheen: a pale edge, for felt and velvet alone."""
     m, g = make(name)
     at = flat_of(g) if flat else g.place()
     def threads(axis, other):
@@ -217,13 +219,25 @@ def cloth(name, color, thread=0.0006, roughness=0.92, flat=False):
     # Woven on the two axes that lie in the surface: x and y on a table, x and z on a curtain, y and z on the arm of a chair.
     facing = g.tree.nodes.new('ShaderNodeSeparateXYZ'); g.put(g.add('ShaderNodeTexCoord', _out=1), facing.inputs[0])
     ahead, aside, up = (g.math('ABSOLUTE', facing.outputs[k]) for k in (1, 0, 2))
-    def woven(a, b): return g.math('MAXIMUM', threads(a, b), threads(b, a))
-    hung = g.either(woven('X', 'Z'), woven('Y', 'Z'), g.step(g.math('SUBTRACT', aside, ahead), -0.1, 0.1))
-    weave = woven('X', 'Y') if flat else g.either(hung, woven('X', 'Y'), g.step(up, 0.6, 0.75))
+    def laid(woven):
+        if flat: return woven('X', 'Y')
+        hung = g.either(woven('X', 'Z'), woven('Y', 'Z'), g.step(g.math('SUBTRACT', aside, ahead), -0.1, 0.1))
+        return g.either(hung, woven('X', 'Y'), g.step(up, 0.6, 0.75))
+    weave = laid(lambda a, b: g.math('MAXIMUM', threads(a, b), threads(b, a)))
     slub = g.noise(g.place(), thread * 30, detail=3)
     g.set('Base Color', g.mix(weave, tint(color, 0.55), g.mix(g.step(slub, 0.3, 0.7), tint(color, 0.93), tint(color, 1.07))))
-    g.set('Roughness', roughness); g.set('Sheen Weight', 0.25)
+    g.set('Roughness', roughness); g.set('Sheen Weight', sheen)
     g.bump(weave, thread * 0.5)
+    if uneven:
+        def drawn(axis, other):
+            n = g.tree.nodes.new('ShaderNodeSeparateXYZ'); g.put(at, n.inputs[0])
+            along = g.add('ShaderNodeCombineXYZ', X=g.math('DIVIDE', n.outputs['XYZ'.index(axis)], 0.0022), Y=g.math('DIVIDE', n.outputs['XYZ'.index(other)], 0.065), Z=g.math('MULTIPLY', g.add('ShaderNodeObjectInfo', _out=5), 9.0))
+            return g.step(g.add('ShaderNodeTexNoise', Vector=along, Scale=1.0, Detail=2.5, Roughness=0.6), 0.28, 0.72)
+        yarn = laid(lambda a, b: g.math('MULTIPLY', g.math('ADD', drawn(a, b), drawn(b, a)), 0.5))
+        g.set('Base Color', g.add('ShaderNodeHueSaturation', Hue=0.5, Fac=1.0, Color=g.get('Base Color'),
+            Saturation=g.math('MULTIPLY_ADD', yarn, -0.22 * uneven, 1 + 0.11 * uneven), Value=g.math('MULTIPLY_ADD', yarn, 0.36 * uneven, 1 - 0.16 * uneven)))
+        g.bump(yarn, 0.0011 * uneven)
+        g.bump(g.noise(g.place(), 0.045, detail=3, rough=0.5, bend=1.2), 0.002 * uneven)  # washed, and not ironed
     return m
 
 def bricks(name, color, mortar, size=(0.215, 0.065), joint=0.01, roughness=0.88):

@@ -72,18 +72,19 @@ export async function launch({ software = false, no3d = false } = {}) {
 
   // Chrome takes a free port itself and writes it into the profile, so runs side by side never meet on one.
   const debugPort = async () => {
-    for (let i = 0; i < 100; i++) {
+    // A computer that is busy with something else takes many times as long as an idle one.
+    for (let i = 0; i < 600; i++) {
       const written = existsSync(portFile) ? readFileSync(portFile, 'utf8').split('\n')[0] : '';
       if (written) return written;
       // Chrome refuses some machines (root in a container, without its sandbox) and says why.
       if (chrome.exitCode) { discard(profile); needs(`${browserPath} ended with code ${chrome.exitCode} instead of starting.\n${complaint.trim()}`); }
       await sleep(100);
     }
-    throw new Error('Chrome did not start its debugging endpoint');
+    throw new Error('Chrome has not started after a minute: this computer is out of memory, or too busy. Close something, and run this again.');
   };
   const port = await debugPort();
   const pageSocket = async () => {
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 150; i++) {
       try {
         const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
         const page = list.find((t) => t.type === 'page');

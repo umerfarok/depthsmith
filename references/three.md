@@ -197,8 +197,10 @@ knows these by heart, so one made by a script is an alien or a toy, and polishin
 With none of the four, choose another concept. A crowd so far off that each one is a few pixels high may be shapes.
 
 **Size decides what is believed.** A thing you could hold passes for a photograph, and so does a part of a large one that fills the
-picture. A whole vehicle, house, street or landscape looks like a model of itself, however long you work on it. Show the winch and not
-the boat, the window and not the house. The whole is for a photograph, a drawing that does not pretend, or a small place far down the page.
+picture. A whole vehicle, house, street or landscape looks like a model of itself, however long you work on it. Show the winch and
+not the boat, the window and not the house. A room holds while it is nearly empty and the light does the work, and not when it is full of
+things. Soft things are the hardest: one folded blanket seen close is believed, a shop full of them is not. The whole is for a photograph, a
+drawing that does not pretend, or a small place far down the page.
 
 **Watched or touched?** What the visitor turns, sets, opens or colours is live. Everything else may be filmed, and a film has
 what a live scene never will: light that goes round corners, metal that mirrors its room, a lens that leaves the rest soft. A
@@ -259,6 +261,10 @@ any of them and darkens the corners. Its head says what each takes.
   colours, since brass in the hand is lighter than the word.
 - Every object starts its pattern somewhere else, so a row of things is a row of different things. Vary the shape a little too.
 - Two matters beside each other differ in shine before they differ in colour.
+- **Cloth** is believed by its yarns and by its fall. `cloth(uneven=...)` has the yarns: 1 for linen, 0.6 for cotton, 0 for silk and felt.
+  `hang(sheet(...), held, onto=[...])` lets a sheet fall: from a hook, gathered along a rail, over a table. What lies across a rail or an arm
+  is held along the line where it touches, or it slides off; held a little narrower than it is, it makes folds. A minute or two a piece, once. Let three or four pieces fall, each held a
+  little differently, before one is used twice, and turn or mirror the second.
 - **See-through things** (a bottle, a jar, a drink, a sweet): `examples/glass/bottle.py` is one, whole. Take the inside out with
   `carved(bottle, inside, keep=True)` and fill it with `poured()`. `liquid()` takes the colour you see through so much of it: hold
   the real thing to a window. Glass is the picture of its room and of what is behind it, so light it with two panes: a window
@@ -284,11 +290,14 @@ def shot(p):                                                  # also shot(p, tal
 ```
 
 ```bash
-node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmith/palette.css --film 60 --at 0,0.5,1     # look first
+node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmith/palette.css --film 60 --at 0,0.5,1 --widths 1600     # the places it rests, first
 node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmith/palette.css --film 60 --widths 1600    # then all of it
 node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmith/palette.css --film 40 --height 1.9     # for phones
 ```
 
+- **The places it rests come before the film.** Make them with `--at`, at full size, and open each one as large as the visitor sees it.
+  Look at the edges, at the small things far off, at what stands behind the words, and for twins in a row. Only when nothing in them is
+  wrong is anything filmed: a fault found afterwards costs every frame again.
 - **Frames** come to 15 to 40 KB at 1600px, twice that where the picture is full of detail, so 60 of them are 1 to 4 MB: load
   them near their chapter, with frame 0 as the poster in the HTML. 40 to 60 for a slow move, 90 for a turn. Above 2 MB for one film,
   take fewer frames first, then `--quality 72`: nobody sees either while it moves. A few seconds each to make, and many times that
@@ -301,6 +310,8 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
   is still changing, play the film small and coarse (`--widths 800 --samples 24`), and make only the places where the scroll rests at
   full size: `--widths 1600 --sharp 0,0.5,1`. Those are what a reviewer sees. After the last review's fixes, run the full line once,
   with `--resume`, which keeps the sharp pictures already there. Change the scene after that, and they are all made again.
+- **On a phone,** frames 1000px high are enough. Nothing masks a moving film there (`mask-image`, `clip-path`): the phone masks every frame
+  again. Where its edge should fade into the ground, lay a gradient over it.
 - **It stands on the page.** `--stands` lays the thing's shadow on the ground. Without it, a film floats: right for a thing in
   the air.
 - **Sharp where it rests.** A film is a little soft, which nobody sees while it moves and everybody sees when it stops. Once the

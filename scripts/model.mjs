@@ -88,7 +88,7 @@ if (has('turn') || has('bake') || (has('film') && !has('at'))) {
     const mine = await new Promise((done, broken) => {
       server.once('error', (e) => (e.code === 'EADDRINUSE' ? done(false) : broken(e))).listen(QUEUE, '127.0.0.1', () => done(true));
     });
-    if (mine) { server.unref(); break; }
+    if (mine) { server.unref(); console.log(`rendering as process ${process.pid}: to stop it, end that process, and its Blender ends too`); break; }
     // The line stays open as long as the other one renders.
     await new Promise((done, broken) => {
       const line = connect(QUEUE, '127.0.0.1').setEncoding('utf8');
@@ -107,10 +107,8 @@ if (has('turn') || has('bake') || (has('film') && !has('at'))) {
   }
 }
 
-const run = spawn(blender, ['--background', '--factory-startup', '--python-exit-code', '1', '--python', join(dirname(fileURLToPath(import.meta.url)), 'model.py'), '--', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
-// Stopped halfway, it takes its Blender along: one that renders on alone holds the graphics card for nobody.
-process.on('exit', () => { if (run.exitCode === null) run.kill(); });
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(130));
+const run = spawn(blender, ['--background', '--factory-startup', '--python-exit-code', '1', '--python', join(dirname(fileURLToPath(import.meta.url)), 'model.py'), '--', ...args], { stdio: ['pipe', 'pipe', 'pipe'] });
+// The first pipe is never written to. Blender ends when it closes (model.py), so stopping this process, in whatever way, stops both.
 // Blender talks a lot. What the script says starts with a mark; an error is shown whole.
 const log = [];
 for (const stream of [run.stdout, run.stderr]) {

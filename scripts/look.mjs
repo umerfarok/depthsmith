@@ -4,8 +4,10 @@
 // to send to the reader, ready to paste. The folder lies outside the project: a reader who finds the project's files and rules
 // beside the pictures knows what was meant, and stops seeing what is there.
 //
-// Usage: node look.mjs <url> [--bar a.png,b.png,c.png] [--stops 26] [--until 1] [--out folder]
+// Usage: node look.mjs <url> [--bar a.png,b.png,c.png] [--insider "a ship's cook"] [--stops 26] [--until 1] [--one] [--out folder]
 //   --bar     pictures of other pages at 1440 as shoot.mjs named them (w1440-p050.png): each is paired with ours at the same place
+//   --insider who does the work the page is about: prints a second letter, to a reader who answers as one of them, on the same pictures
+//   --one     one browser after the other, for a computer that is busy with something else
 //   --stops   how many pictures from top to bottom, for each of the two screens. A long pinned story needs more
 //   --until   where to stop: '#opening', the end of the part with that id, or a place from 0 to 1. For when only the opening is built
 //   --out     the folder. A new one in the system's temporary files without it
@@ -20,9 +22,10 @@ const here = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const fail = (message) => { console.error(message); process.exit(1); };
 const url = args.find((a) => /^https?:/.test(a));
-if (!url) fail('Usage: node look.mjs <url> [--bar a.png,b.png,c.png] [--stops 26] [--until 1] [--out folder]');
+if (!url) fail('Usage: node look.mjs <url> [--bar a.png,b.png,c.png] [--insider "a ship\'s cook"] [--stops 26] [--until 1] [--one] [--out folder]');
 const bar = (flag('bar') ?? '').split(',').filter(Boolean).map((f) => resolve(f)), stops = Number(flag('stops', 26)), part = flag('until')?.match(/^#[\w-]+$/)?.[0], until = part ? 1 : Number(flag('until', 1));
 if (!(stops > 1) || !(until > 0 && until <= 1)) fail('--stops is a number above 1, --until a place from 0 to 1, or the #id of the part that ends there.');
+if (args.includes('--insider') && (!flag('insider') || flag('insider').startsWith('--'))) fail('--insider says who does the work the page is about: --insider "a ship\'s cook"');
 for (const f of bar) {
   if (!existsSync(f)) fail(`--bar: no picture ${f}`);
   if (!/w1440-p\d{3}/.test(f)) fail(`--bar: ${f} does not say where on its page it was taken. Give one that shoot.mjs made: w1440-p050.png`);
@@ -44,7 +47,8 @@ const place = (file) => Number(file.match(/-p?(\d{3})\.png$/)[1]) / 100;
 // Two browsers at once, and no more: a third makes the first two miss their frames.
 const screens = [['desktop', 1440, 900], ['phone', 375, 812]];
 const raw = join(out, 'raw');
-const shot = await Promise.all(screens.map(([name, w, h]) => run('shoot.mjs', url, '--widths', w, '--height', h, '--at', at.map((p) => (part ? `${part}:${p}` : p)).join(','), '--legible', '--out', join(raw, name))));
+const shoot = ([name, w, h]) => run('shoot.mjs', url, '--widths', w, '--height', h, '--at', at.map((p) => (part ? `${part}:${p}` : p)).join(','), '--legible', '--out', join(raw, name));
+const shot = args.includes('--one') ? [await shoot(screens[0]), await shoot(screens[1])] : await Promise.all(screens.map(shoot));
 const count = {}, ours = [];
 for (const [i, [name]] of screens.entries()) {
   const { code, said } = shot[i];
@@ -71,8 +75,10 @@ for (const [i, theirs] of bar.entries()) {
   key.push(`pair ${i + 1}: ours is ${first ? 'A' : 'B'}`);
 }
 
-const letter = readFileSync(join(here, '../templates/reader.md'), 'utf8').replaceAll('\r\n', '\n').split('\n---\n')[1].trim()
-  .replaceAll('{folder}', out).replaceAll('{desktop}', String(count.desktop).padStart(2, '0')).replaceAll('{phone}', String(count.phone).padStart(2, '0'))
-  .replace(/\{pairs\}[\s\S]*?\{\/pairs\}\n*/, (part) => (bar.length ? part.replace(/\{\/?pairs\}\n?/g, '') : ''));
-console.log(`${letter}\n\n${'='.repeat(60)}\nThe letter ends here. For you alone: ${key.length ? key.join(', ') : 'no pairs were made (--bar)'}. Pictures: ${out}`);
+const letterFrom = (name) => readFileSync(join(here, '../templates', name), 'utf8').replaceAll('\r\n', '\n').split('\n---\n')[1].trim()
+  .replaceAll('{folder}', out).replaceAll('{desktop}', String(count.desktop).padStart(2, '0')).replaceAll('{phone}', String(count.phone).padStart(2, '0'));
+const line = '='.repeat(60), insider = flag('insider');
+const letter = letterFrom('reader.md').replace(/\{pairs\}[\s\S]*?\{\/pairs\}\n*/, (part) => (bar.length ? part.replace(/\{\/?pairs\}\n?/g, '') : ''));
+if (insider) console.log(`${letterFrom('insider.md').replaceAll('{insider}', insider)}\n\n${line}\nThe insider's letter ends here. The outside reader's follows: two readers, one letter each.\n${line}\n`);
+console.log(`${letter}\n\n${line}\nThe letter ends here. For you alone: ${key.length ? key.join(', ') : 'no pairs were made (--bar)'}. Pictures: ${out}`);
 process.exitCode = shot.some((s) => s.code === 3) ? 3 : 0;

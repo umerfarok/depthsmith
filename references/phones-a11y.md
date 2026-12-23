@@ -10,7 +10,8 @@ sign), and give it room at 375 first: large enough to read, with its numbers. Th
 **The scene.** On a slow phone, three.js, a model and their shaders take six seconds or more to show, and a picture takes one. So
 ask of each scene what the visitor does with it on a phone:
 
-- **Watches it:** a film framed for the upright screen (`three.md`, "A film": `--height 1.9`), 40 frames at 780px, or stills. Where no
+- **Watches it:** a film framed for the upright screen (`three.md`, "A film": `--height 1.9`), 40 frames, or stills. It fills the screen, and
+  the words stand on its calm part: leave them one when you frame it. A wide picture in a box under the words reads as a hole and a strip. Where no
   scene on the page needs more, a phone loads no three.js at all, and shows the best picture of the page first.
 - **Handles it:** the live scene, simplified (fewer props, a pixel ratio of 1.5, no transmission), when it holds p95 frames under
   20 ms on the phone profile of `perf.mjs`. Load it when its section comes near, behind the film's last frame or a still.
@@ -19,7 +20,7 @@ Either way it sits where the stage was, sized for it, with no empty gap: gaps wh
 
 **The object never rests on the words.** Do one of these:
 
-- **Give the object its own box.** The scaffold puts the stage in the top part and pads the words below
+- **Give the object its own box,** when it is live and handled. The scaffold puts the stage in the top part and pads the words below
   it. Size the box from the object's shape: a wide, short object needs about 38svh, and a fixed 50svh
   pushes the words and the action off the first screen.
 - **Fit the object above the measured words** on a full-height stage. Read each section's text top

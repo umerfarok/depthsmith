@@ -165,8 +165,8 @@ function solve(seed) {
   // The object reads on the ground and stands apart from the action: by lightness where that is enough, else by turning
   // its hue the shortest way out of the action's neighbourhood.
   if (fixed.has('object')) {
-    if (!meets(roles.object, roles.ground, 4.5)) {
-      roles['object-dark'] ??= nearest(roles.object, (c) => meets(c, roles.ground, 4.5));
+    if (!roles['object-dark'] && !meets(roles.object, roles.ground, 4.5)) {
+      roles['object-dark'] = nearest(roles.object, (c) => meets(c, roles.ground, 4.5));
       changes.push(`object-dark ${roles['object-dark']}: the same hue, lifted to read on the ground`);
     }
   } else {

@@ -13,17 +13,18 @@
 #   poured('tea', cup, inside, 0.07, liquid(...))                                       fills the cup carved(cup, inside, keep=True) left, up to that height
 #   label('front', 0.06, 0.04, printed(...), r=0.035, at=(0, 0, 0.05))                  paper on a round thing of that radius; flat without r
 #   sheet('cover', place, 0.12, 0.12, cloth(..., flat=True))                            whatever is flat and bends: place(x, y) gives the point in space
+#   hang(sheet(...), held, onto=[rail])                                                 lets a sheet() of cloth fall: held where held(x, y) gives a point
 #   joined('unit', plate, wheel_a, wheel_b)                                             several parts become one
 #
 # axis: the way a turned or cut thing points, 'x', 'y' or 'z'. An outline's (a, b) lies as (x, y) for 'z', (y, z) for 'x' and (z, x)
 # for 'y'. at: where it stands. Every one gives the object, and names it.
-import math
+import hashlib, math, os, time
 import bpy, bmesh
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-finish = None  # model.py lends its own
+finish = kept = None  # model.py lends its own, and the folder for what takes long to work out
 AXES = {'z': Matrix(), 'x': Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))), 'y': Matrix(((0, 1, 0, 0), (0, 0, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1)))}
 
 def ring(r, n=48, at=(0, 0), start=0.0, z=None):
@@ -208,6 +209,66 @@ def sheet(name, place, wide, high, mat, thick=0.0, steps=(120, 60)):
         for e in data.edges: e.use_edge_sharp = sides[e.key] == 1
     return o
 
+# held(x, y) is asked for every point of the sheet, measured from its middle as place() is: the point it is held at, or None where it
+# falls free. The held ones move there while the rest falls, so cloth gathered on a hook or a rail makes its own folds. onto: what it
+# falls over or lies against. stiff: 0.3 for silk, 1 for cotton, 4 for canvas. About a minute, once: the build script runs again for
+# every picture, and finds the cloth as it hung as long as nothing about it has changed.
+def hang(o, held=None, onto=(), stiff=1.0, frames=150):
+    data, scene = o.data, bpy.context.scene
+    n = len(data.vertices)
+    start, flat = np.empty(n * 3, 'f'), np.empty((n, 2))
+    data.vertices.foreach_get('co', start)
+    for loop in data.loops: flat[loop.vertex_index] = data.uv_layers['flat'].data[loop.index].uv
+    flat -= flat.max(axis=0) / 2
+    pins = {i: tuple(p) for i, p in ((i, held(*flat[i])) for i in range(n)) if p is not None} if held else {}
+    if not pins and not onto: raise SystemExit(f'hang {o.name}: nothing holds it. Give held, or something to fall onto')
+    bpy.context.view_layer.update()
+    seen = hashlib.sha1(start.round(5).tobytes() + repr((sorted((i, *(round(c, 5) for c in p)) for i, p in pins.items()), stiff, frames)).encode())
+    # A wire is a curve, and a part may still carry its bevel: the cloth falls onto the finished shape of each.
+    under = []
+    for thing in onto:
+        body = thing.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        under.append(bpy.data.meshes.new_from_object(body))
+        under[-1].transform(body.matrix_world)
+        seen.update(np.array([tuple(v.co) for v in under[-1].vertices], 'f').round(5).tobytes())
+    path = os.path.join(kept, f'{o.name}-{seen.hexdigest()[:12]}.npy')
+    if not os.path.exists(path):
+        began, was = time.time(), scene.frame_current
+        soft = bpy.data.objects.new('falling', data.copy())
+        scene.collection.objects.link(soft)
+        soft.vertex_groups.new(name='held').add(list(pins), 1.0, 'REPLACE')
+        if pins:
+            soft.shape_key_add(name='flat')
+            there = soft.shape_key_add(name='held')
+            for i, p in pins.items(): there.data[i].co = p
+            for value, frame in ((0, 1), (1, frames // 4)): there.value = value; there.keyframe_insert('value', frame=frame)
+        stops = [bpy.data.objects.new('stop', mesh) for mesh in under]
+        for stop in stops:
+            scene.collection.objects.link(stop)
+            stop.modifiers.new('stop', 'COLLISION')
+            stop.collision.thickness_outer, stop.collision.cloth_friction = 0.003, 60
+        m = soft.modifiers.new('cloth', 'CLOTH')
+        s, c = m.settings, m.collision_settings
+        s.quality, s.mass, s.air_damping = 8, 0.3, 1.5
+        if pins: s.vertex_group_mass = 'held'
+        s.tension_stiffness = s.compression_stiffness = 20; s.shear_stiffness = 8; s.bending_stiffness = 1.5 * stiff
+        s.tension_damping = s.compression_damping = 10; s.bending_damping = 1.0
+        c.collision_quality, c.distance_min, c.use_self_collision, c.self_distance_min = 4, 0.003, True, 0.003
+        m.point_cache.frame_start, m.point_cache.frame_end = 1, frames
+        for frame in range(1, frames + 1): scene.frame_set(frame)
+        body = soft.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        fallen = np.empty(n * 3, 'f')
+        body.to_mesh().vertices.foreach_get('co', fallen)
+        body.to_mesh_clear()
+        for gone in (soft, *stops): bpy.data.objects.remove(gone)
+        scene.frame_set(was)
+        os.makedirs(kept, exist_ok=True)
+        np.save(path, fallen)
+        print(f'| hang      {o.name}: fell in {time.time() - began:.0f} s, kept for the next picture', flush=True)
+    data.vertices.foreach_set('co', np.load(path))
+    data.update()
+    return o
+
 # Stuck on by hand: tilt, in degrees, a hair out of true. Its front toward -y, like the front of everything.
 def label(name, wide, high, mat, r=None, at=(0, 0, 0), thick=0.00012, tilt=0.4):
     c, s, off = math.cos(math.radians(tilt)), math.sin(math.radians(tilt)), 0.00003
@@ -283,4 +344,4 @@ def coil(name, inner, outer, turns, wide, thick, mat, axis='z', at=(0, 0, 0), wo
     faces += [(3, 2, 1, 0), (n * 4, n * 4 + 1, n * 4 + 2, n * 4 + 3)]
     return solid(name, verts, faces, mat, axis=axis, at=at, angle=40)
 
-ALL = {f.__name__: f for f in (ring, rounded, flowing, solid, loft, turned, cut, bent, carved, poured, sheet, label, joined, wheel, screw, coil)}
+ALL = {f.__name__: f for f in (ring, rounded, flowing, solid, loft, turned, cut, bent, carved, poured, sheet, hang, label, joined, wheel, screw, coil)}

@@ -487,6 +487,11 @@ const stylesOf = (selectors) => `(() => {
 const here = dirname(fileURLToPath(import.meta.url));
 const auditSource = audit ? readFileSync(join(here, 'audit.js'), 'utf8') : '';
 const contentSource = content ? readFileSync(join(here, 'content.js'), 'utf8') : '';
+// Words that a style sheet brings in one after the other are read once they have come. What never ends, or follows the scroll, is not waited for.
+const entrancesDone = `Promise.race([new Promise((r) => setTimeout(r, 3000)), Promise.all(document.getAnimations()
+  .filter((a) => a.playState === 'running' && a.timeline === document.timeline && Number.isFinite(a.effect?.getComputedTiming().endTime))
+  .map((a) => a.finished.catch(() => {})))]).then(() => {})`;
+
 // Land the scroll, let the page draw 20 frames, then wait the settle time.
 const settleScroll = (target) => `(async () => {
   const want = Math.round(Math.min(${target}, document.documentElement.scrollHeight - innerHeight));
@@ -634,6 +639,7 @@ try {
         report('stage', `${stop.label}: the 3D on the screen has not started after 20 s: its model did not arrive, or warm() was never called or failed`);
       }
       await sleep(settle);
+      await evaluate(entrancesDone);
       const moved = localPage && landed !== null ? await evaluate('scrollY') - landed : 0;
       if (Math.abs(moved) > 2) report('scroll', `${stop.label}: the page moved its own scroll by ${Math.round(moved)}px while nobody touched it`);
       if (clipSelector && !(await evaluate(`Boolean(document.querySelector(${JSON.stringify(clipSelector)}))`))) throw aboutThePage(`--clip: nothing on the page matches ${clipSelector}`);

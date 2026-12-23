@@ -22,7 +22,7 @@ section { position: relative; z-index: 1; }
 .site[data-over="ground"] { --over: var(--ground); color: var(--light); }
 .site.solid { background: var(--over); }
 .site.solid[data-over="paper"] { background: var(--paper) url("stills/fibre.webp") 0 0 / 256px; }
-.site::before { content: ""; position: absolute; inset: 0 0 -24px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .25s linear; background: linear-gradient(var(--ground), transparent); }
+.site::before { content: ""; position: absolute; inset: 0 0 -24px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .25s linear; background: linear-gradient(var(--ground), color-mix(in srgb, var(--ground) 82%, transparent) 55%, transparent); }
 .site[data-over="ground"]:not(.solid)::before { opacity: .85; }
 .link { display: inline-flex; align-items: center; min-height: 44px; font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .no .link { display: inline; padding: 12px 0; }

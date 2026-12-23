@@ -1,11 +1,18 @@
 # depthsmith model, the half that runs inside Blender. Start it with model.mjs, which explains the options.
-import math, os, re, glob, shutil, sys, zlib
+import math, os, re, glob, shutil, sys, threading, zlib
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True  # the skill's folder is read, never written to
 import matter, shape
+
+# model.mjs holds the other end of this pipe. However it ends, killed too, the pipe closes, and this Blender ends with it: one that
+# renders on alone holds the graphics card for nobody.
+def follow():
+    os.read(0, 1)
+    os._exit(1)
+threading.Thread(target=follow, daemon=True).start()
 
 args = sys.argv[sys.argv.index('--') + 1:]
 def say(line): print('| ' + line, flush=True)
@@ -17,7 +24,7 @@ def flag(name, default=None):
     return value[0]
 if bpy.app.version < (4, 2, 0): fail(f'This is Blender {bpy.app.version_string}, and 4.2 or newer is needed. BLENDER_PATH names another one')
 source, out = os.path.abspath(args[0]), os.path.abspath(flag('out', 'model' if os.path.basename(os.getcwd()) == '.depthsmith' else '.depthsmith/model'))
-matter.folder = os.path.dirname(source)
+matter.folder, shape.kept = os.path.dirname(source), os.path.join(out, 'hung')
 
 # Colours: Blender's shaders want linear light, a palette is written in sRGB.
 def linear(hex):

@@ -120,7 +120,7 @@ One command a site, three at a time; a site that takes more than a minute gets o
 Only when the search finds nothing, start from these, which opened at the first try in December 2026 (used every time, they make
 every page alike): one object lit like a photograph (press.stripe.com, teenage.engineering); a machine on a field of colour
 (candela.com, rivian.com); type and people at full size (landonorris.com, with `--wheel`); cloth, paper and quiet (toa.st,
-kinfolk.com); real screens, sharp and close (linear.app, flighty.com); plain words and the action first (octopus.energy).
+kinfolk.com); real screens, sharp and close (linear.app); plain words and the action first (octopus.energy).
 
 Look at every sheet. Write `.depthsmith/bar.md`: for each site and screen, its layers (ground, structure, words, product, small
 detail, motion) and the job each does; then the five devices this page most needs to reach that level. Take the level and the

@@ -131,16 +131,16 @@ Each rule has one home, which says how:
 | --- | --- |
 | `scripts/shoot.mjs` | Shots at any width, page position or chapter progress, on contact sheets; the audit, the content inventory, computed styles, rendered colour, the legibility of every line of words, the whole page on one picture, and runs without words, motion or WebGL |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet |
-| `scripts/look.mjs` | The review in one command: the page in numbered pictures, pairs beside the best pages, and the letter to a reader who has never seen it |
+| `scripts/look.mjs` | The review in one command: the page in numbered pictures, pairs beside the best pages, and the letters to two readers who have never seen it |
 | `scripts/perf.mjs` | What the page costs a visitor on a throttled phone and a desktop, and what a visit leaves running in an app |
-| `scripts/model.mjs` | With Blender: builds an object or a place from a script, in real matter (`scripts/matter.py`: wood, metal, stone, cloth, brick, wear) and made shapes (`scripts/shape.py`: turned, cut, bent, gears, screws, springs), exports it for the live scene with its surfaces or its light in pictures, shows any part close up, and films it for the scroll (`scripts/model.py` is its half inside Blender) |
+| `scripts/model.mjs` | With Blender: builds an object or a place from a script, in real matter (`scripts/matter.py`: wood, metal, stone, cloth, brick, wear) and made shapes (`scripts/shape.py`: turned, cut, bent, gears, screws, springs, cloth that falls), exports it for the live scene with its surfaces or its light in pictures, shows any part close up, and films it for the scroll (`scripts/model.py` is its half inside Blender) |
 | `scripts/tokens.mjs` | The product's theme from its source |
 | `scripts/outline.mjs` | A map of a long page or module by line |
 | `scripts/content-diff.mjs` | What the old page, or a list of facts, says that the new page does not |
 | `scripts/palettes.mjs`, `scripts/contrast.mjs` | Role palettes solved until every contrast pair passes; the contrast table of one |
 | `scripts/audit.js` | In-page audit, for `shoot.mjs --audit` or a browser console |
 | `scripts/serve.mjs` | Static server |
-| `templates/` | `brief.md`, `content.md`, `brand.md`, `state.md`, `reader.md` (the letter to an outside reader); `type.html` (the type bench), `identity.html` (the board), `example.html` (the unstyled scaffold of a standalone page), `sheet.html` (the review sheet) |
+| `templates/` | `brief.md`, `content.md`, `brand.md`, `state.md`, `reader.md` and `insider.md` (the letters to an outside reader and to one of the trade); `type.html` (the type bench), `identity.html` (the board), `example.html` (the unstyled scaffold of a standalone page), `sheet.html` (the review sheet) |
 | `templates/blocks/` | engine (progress, the one loop), stage (renderer, warm-up, several scenes on one canvas), theme (the scene reads the palette), studio (softbox light), materials, model (a GLB, sized, its parts by name, under live or baked light), shapes (a logo in 3D, boxes, tubes), wire (outlines drawn by progress), type-stage (giant words with objects between the letters), moves (a horizontal track, stacked cards), points (particles), labels, lines (text by line or word), stills, world (a set indoors), outdoors (a sun, crowds, one weather), post (the finish), path-draw (a line through stations), sequence (pre-rendered frames scrubbed by scroll) |
 
 `scripts/check-skill.mjs` is for work on the skill itself.

@@ -52,7 +52,8 @@ In your browser tool, or on the shots:
 4. **Reduced motion.** Nothing is pinned, the hero looks like the first frame of the motion version, every chapter shows its
    resting state, and every beat its own still.
 5. **Without WebGL,** on a port (`shoot.mjs <url> --no-3d --sheet`): every word shows, the stills hold the
-   object's places, the controls that do not need the scene work, and nothing throws.
+   object's places, the controls that do not need the scene work, and nothing throws. A page made of films has no WebGL to lose:
+   its reduced-motion run shows the same stills.
 6. **Nothing lost.** Run `content-diff.mjs` at both widths, against the old page and, on a port, against
    the example as well. With no old page, the first file is `.depthsmith/facts.txt`.
    - Exit 2: a price, count or link is missing. Carry it over.

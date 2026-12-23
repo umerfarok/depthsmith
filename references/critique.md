@@ -15,8 +15,8 @@ At the end of step 3:
 node <skill>/scripts/look.mjs <address> --until '#<the opening's id>' --stops 12 --bar <a best-in-class first screen>
 ```
 
-What the reader calls fake in the main picture is repaired once. When the next fresh reader names it again, it is not polished a third
-time: it is replaced by something that can be made (`three.md`, "Where the object comes from"), or the next concept takes its place.
+What a reader calls fake in the main picture is repaired once. When the next fresh reader calls the same thing fake, whatever the reason
+this time, it is not polished again: it is replaced by something that can be made (`three.md`, "Where the object comes from"), or the next concept takes its place.
 A page never recovers from a wrong main picture.
 
 ## What holds a page back
@@ -60,11 +60,12 @@ as much and move the score by a fraction.
      ```bash
      node <skill>/scripts/look.mjs <address> --bar .depthsmith/bar/<a>/w1440-p000.png,.depthsmith/bar/<b>/w1440-p050.png,.depthsmith/bar/<c>/w1440-p070.png
      ```
-   - the **insider** (`trade.md`, section 5), with the same folder and the buyer in one line.
+   - the **insider** (`trade.md`, section 5): add `--insider "<who does this work>"` to the same line, and it prints their letter too.
 3. **Put everything they found on one list,** `.depthsmith/fixes.md`, a line each: the screen, what is wrong, and what you will do:
    - *cut:* the page is better without it. Try this first;
-   - *replace:* the picture, the shot or the form is wrong, and more detail will not help. Anything called fake is here;
-   - *repair:* a fault with a known cure;
+   - *replace:* the picture, the shot or the form is wrong, and more detail will not help. What was called fake at the first look and
+     again now is always here;
+   - *repair:* a fault with a known cure, and a first "fake" when you can name what gives it away;
    - *ask:* only the user has it: a photograph, a price, a yes;
    - *leave:* they are mistaken, or the user has decided it. Say why in the line.
 4. **Work through it by scene,** not by line, so that each scene is changed, rendered and shot once. A line is struck off when the new shot

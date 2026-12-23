@@ -109,9 +109,9 @@ The first test on the opening, all three on the finished page, and the insider o
 1. **Without the words.** `shoot.mjs <url> --widths 1440 --walk --no-words` hides every word and the header (for the opening, leave
    `--walk` out). Give the picture alone to an independent reviewer (SKILL.md, Conventions) and ask: what trade is this, what is
    sold, to whom, and is it cheap or dear? A wrong trade means the look is still the web's.
-2. **The insider.** Ask a second fresh reader to answer as someone who has done this work for ten years: what is wrong or
-   naive in how the work, the tools, the figures and the words are shown? Every point is fixed: an insider's mistake is not
-   a matter of taste. Ask it first in words, when `layout.md` is written: every object of every scene in a line each (what lies in it,
+2. **The insider.** A second fresh reader answers as someone who has done this work for ten years. `look.mjs --insider` prints the letter
+   for the finished page. Every point is fixed, or goes on the list for the owner where it is their own data: an insider's mistake is not a
+   matter of taste. Ask them first in words, when `layout.md` is written: every object of every scene in a line each (what lies in it,
    what is written on it, what happens to it), and what is missing. A wrong tool costs a word there, and a night of renders later.
 3. **The middle alone.** Put the sections between the story and the close on one picture, without the first screen
    (`sheet.mjs`). Could they be another company's page? The first screen always passes, and carries a weak middle past everyone

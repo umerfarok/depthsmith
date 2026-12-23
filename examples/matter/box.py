@@ -2,7 +2,7 @@
 ash, ash_across = (worn(wood(f'ash-{a}', linear('#d9b688'), along=a, line=0.006), edge=0.3) for a in 'xy')  # a board's grain runs its length
 brass = lathed('brass', linear('#e6cd92'))
 paint = worn(cast('paint', role('object')), edge=0.6)
-felt = cloth('felt', role('action'))
+felt = cloth('felt', role('action'), uneven=0, sheen=0.25)
 
 def box(name, at, size, mat, bevel=0.002):
     bpy.ops.mesh.primitive_cube_add(size=1, location=at)

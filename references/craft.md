@@ -59,7 +59,8 @@ For software screens, and any artefact built in HTML:
   currencies and limits. From each screen's file take its route, title, headings, columns, button labels, status values and the
   tone each status uses, quoted exactly, and name the source file in a comment beside the vignette. The address bar shows the
   real path, the navigation shows where the screen sits, and a dialog sits over the screen that opens it. A feature or an action
-  the product lacks never appears.
+  the product lacks never appears. Where the page wants to point at something in the screen, its mark and its words stand outside the
+  frame. Where the product writes a figure in another way than the page, the frame keeps the product's, and the owner is told.
 - **Styled as the product.** Inside its frame, a vignette wears the product's own interface, from the product kit (below), not
   the page's palette. A customer who signs up must recognise the screen.
   - Where the customer chooses the look (store themes, light and dark), render the surface in one of the product's real themes,
