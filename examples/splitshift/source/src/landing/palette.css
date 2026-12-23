@@ -1,0 +1,20 @@
+/* The brand as theme.css has it, by role. The page and the pictures of the rail are made from it. */
+:root {
+  --paper: #fbfaf6;
+  --ground: #1f3d2b;
+  --ink: #18231c;
+  --light: #fbfaf6;
+  --muted: #66706a;
+  --muted-dark: #acaba7;
+  --action: #ff6b4a;
+  --action-ink: #2b0d05;
+  --object: #1f3d2b;
+  --object-dark: #bfe3cf;
+  /* The trade's own colours, each with one job. */
+  --paper-2: #e4ede6;
+  --line: #e2ded3;
+  --kitchen: #ffd9a8;
+  --floor: #bfe3cf;
+  --bar: #cfd4ff;
+  --open: #ffe1da;
+}

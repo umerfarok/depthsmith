@@ -1,0 +1,203 @@
+/* The landing page. Everything is under .lp: the app keeps theme.css to itself. Colours come from palette.css alone. */
+
+/* ---------- system: type, space, time */
+@font-face { font-family: 'Figtree Fallback'; src: local('Arial'); size-adjust: 97.5%; font-weight: 300 900 }
+.lp { --display: clamp(2.75rem, min(6.1vw, 9.8svh), 6rem); --head: clamp(2.25rem, min(4.6vw, 7.6svh), 4.5rem); --lead: clamp(1.0625rem, min(1.45vw, 2.4svh), 1.375rem); --body: 1.0625rem; --tiny: .9375rem;
+  --side: clamp(20px, 5.5vw, 96px); --act: clamp(88px, 13vw, 200px); --hang: cubic-bezier(.22, .8, .3, 1); --slow: .7s; --quick: .25s; --top: 72px;
+  font-family: 'Figtree Variable', 'Figtree Fallback', sans-serif; font-size: var(--body); line-height: 1.5; color: var(--ink); background: var(--paper); font-feature-settings: 'ss01' 0; -webkit-font-smoothing: antialiased }
+html:has(.lp) { scroll-padding-top: 88px; background: var(--paper) }
+.lp h1, .lp h2 { font-weight: 750; letter-spacing: -.035em; line-height: .98; margin: 0; text-wrap: balance }
+.lp h1 { font-size: var(--display) } .lp h2 { font-size: var(--head) }
+.lp p { margin: 0; text-wrap: pretty } .lp a { color: inherit }
+.lp .lead { font-size: var(--lead); line-height: 1.42 }
+.lp :focus-visible { outline: 3px solid var(--action); outline-offset: 3px; border-radius: 6px }
+.skip { position: fixed; left: 12px; top: -80px; z-index: 30; background: var(--ink); color: var(--light) !important; padding: 14px 18px; border-radius: 10px } .skip:focus { top: 12px }
+
+/* ---------- the action: one colour, used by nothing else outside the product's frames */
+.go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 10px; background: var(--action); color: var(--action-ink) !important; font-weight: 700; text-decoration: none; white-space: nowrap; transition: transform var(--quick) var(--hang), box-shadow var(--quick) var(--hang) }
+.go:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -8px oklch(from var(--action) .5 c h / .6) } .go:active { transform: none; box-shadow: none }
+.go.big { min-height: 56px; padding: 0 24px; font-size: 1.125rem; border-radius: 13px }
+.quiet { display: inline-flex; align-items: center; min-height: 44px; padding: 0; font-weight: 600; text-underline-offset: 5px; text-decoration-thickness: 1.5px }
+.acts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center }
+.small { font-size: var(--tiny); color: var(--muted) }
+
+/* ---------- the menu: on the wall's plaster at first, on its own paper after */
+.top { position: fixed; inset: 0 0 auto; z-index: 20; height: var(--top); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--side); background: var(--paper); border-bottom: 1px solid var(--line) }
+.top .logo { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 750; font-size: 1.25rem; letter-spacing: -.02em; text-decoration: none }
+.top nav { display: flex; align-items: center; gap: 6px } .top nav a:not(.go) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; font-weight: 550; font-size: 1rem } .top nav a:not(.go):hover { text-decoration: underline; text-underline-offset: 5px } .top .go { margin-left: 10px } .top.calm .go { background: none; color: var(--ink) !important; box-shadow: inset 0 0 0 1.5px var(--ink) } .top .go { transition: background var(--quick), box-shadow var(--quick) } .links { display: none }
+
+/* ---------- the opening: one wall, four places on it */
+.opening { position: relative; height: 560vh }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; background: var(--ground) }
+.film, .tagbox { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78svh); height: max(100svh, 56.25vw); transform: translate(-50%, -50%) }
+.film img, .film canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover }
+.beat { position: absolute; z-index: 3; left: var(--side); opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity .35s, transform var(--slow) var(--hang), visibility 0s .35s }
+.beat.on { opacity: 1; visibility: visible; transform: none; transition: opacity .5s .12s, transform var(--slow) var(--hang) .08s, visibility 0s }
+.first { top: calc(var(--top) + 5.5svh); width: min(46vw, 760px) } .first .lead { margin: 22px 0 26px; max-width: 20em } .first .small { margin-top: 12px; color: var(--ink) }
+.whole { left: 0; width: 100%; top: calc(var(--top) + 5svh) } .whole h2 { margin-left: var(--side) } .whole .one { position: absolute; top: 0; left: calc(50% + .2345 * max(100vw, 177.78svh)); transform: translateX(-50%); white-space: nowrap } .whole p { margin: 16px 0 0 var(--side); font-size: var(--lead); max-width: 27em }
+.key { white-space: nowrap } .key i { display: inline-block; width: .8em; height: .8em; border-radius: 3px; margin-right: .35em; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18) } .k { background: var(--kitchen) } .f { background: var(--floor) } .b { background: var(--bar) }
+.bare, .taken { top: calc(var(--top) + 5svh); width: min(40vw, 620px); color: var(--light) } .bare p, .taken p { margin-top: 18px; font-size: var(--lead); max-width: 24em } .taken { width: min(44vw, 700px) } .taken p { max-width: none }
+
+/* The app's own open shift (theme.css, .shift.open), hanging on a string where the apron is missing. */
+.tag { position: absolute; left: 59.7%; top: 47%; width: 150px; opacity: 0; transform-origin: 50% 0; transform: translateX(-50%) rotate(7deg); transition: opacity .25s, transform 1s var(--hang) } .tag.on { opacity: 1; transform: translateX(-50%) }
+.tag svg { display: block; width: 100%; height: clamp(56px, 9svh, 96px); overflow: visible } .tag path { fill: none; stroke: var(--light); stroke-width: 1.6 }
+.tag .shift { font-size: 15px; line-height: 1.35; padding: 9px 12px; color: var(--ink); box-shadow: 0 14px 26px -12px rgb(0 0 0 / .55) } .tag .shift small { font-size: 13px; opacity: .85 }
+/* From afar a line runs from the words to the bare peg. */
+.lead-line { position: absolute; left: 73.45%; top: 22.5%; height: 28%; width: 2px; margin-left: -1px; background: linear-gradient(var(--ink) 0 51%, var(--light) 51% 80%, transparent 80% 94.5%, var(--light) 94.5%); /* it goes behind the day's plate */ transform: scaleY(0); transform-origin: 50% 0; transition: transform .5s var(--hang) } .lead-line.on { transform: none } .lead-line::after { content: ''; position: absolute; left: 50%; top: 100%; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; border: 2.5px solid var(--light) }
+/* The rota's row for Nell: theme.css again, three days of it. */
+.ui-strip { margin-top: 18px; width: min(100%, 530px); color: var(--text); font-size: 15px; line-height: 1.5 } .ui-strip .rota { grid-template-columns: 112px repeat(3, 1fr) } .ui-strip .rota > div { min-height: 0 } .ui-strip .now { box-shadow: 0 0 0 2px var(--ok) }
+
+/* ---------- a tablet on its side sees less of the film's width: it keeps the left of it, where the words' plaster is */
+@media (min-aspect-ratio: 1001/1000) and (max-aspect-ratio: 3/2) { .film, .tagbox { left: 0; transform: translateY(-50%) } .whole .one { left: calc(.7345 * max(100vw, 177.78svh)); transform: translateX(-78%) } }
+
+/* ---------- low, wide screens: the same picture with less height for the words */
+@media (min-aspect-ratio: 1/1) and (max-height: 800px) {
+  .first { top: calc(var(--top) + 26px) } .first .lead { margin: 14px 0 16px } .first .small { margin-top: 6px } .go.big { min-height: 50px; padding: 0 20px; font-size: 1.0625rem }
+  .taken { top: calc(var(--top) + 18px) } .taken p { margin-top: 10px } .taken .ui-strip { margin-top: 12px; font-size: 14px; width: 500px }
+}
+
+/* ---------- upright screens: the words on the plaster above, the rail below */
+@media (max-width: 767px), (max-aspect-ratio: 1/1) {
+  .top nav > a:not(.go) { display: none } .top { --top: 64px; padding-right: 14px } .top .go span { display: none }
+  .opening { height: 480vh }
+  .film, .tagbox { width: max(100vw, 50svh); height: max(100svh, 200vw); top: calc((100svh - max(100svh, 200vw)) * .3); transform: translateX(-50%) } .film img { object-position: 50% 30% }
+  .lp h1 { font-size: clamp(2.5rem, 7.6vw, 4.5rem) }
+  .first, .whole, .bare, .taken { width: auto; left: var(--side); right: var(--side); top: calc(64px + 20px); color: var(--ink) } .first .lead { margin: 12px 0 16px; font-size: 1.0625rem; line-height: 1.4; max-width: none } .first .acts { gap: 0 16px } .first .small { margin-top: 6px; max-width: 11.5em }
+  .whole h2, .taken h2 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 0 } .whole h2 span { display: block } .whole .one { position: static; transform: none } .whole p, .taken p, .bare p { margin: 10px 0 0; font-size: 1.0625rem; line-height: 1.4; max-width: 30em } .bare h2 { font-size: clamp(1.9375rem, 6vw, 3.5rem) }
+  .lead-line { left: 50%; top: 37%; height: 16.6%; background: linear-gradient(var(--light) 0 54%, transparent 54% 83%, var(--light) 83%) } .tag { left: 50%; top: 64%; width: 112px } .tag svg { height: 52px } .tag .shift { font-size: 13px; padding: 7px 9px } .tag .shift small { font-size: 12px; text-wrap: balance }
+  .taken { bottom: 20px; display: flex; flex-direction: column } .ui-strip { margin-top: auto; width: 100% } .ui-strip .rota { grid-template-columns: 56px repeat(3, 1fr) } .ui-strip .shift { padding: 6px; font-size: 12px } .ui-strip .rota > .day:first-child { font-size: 0 }
+}
+@media (max-width: 767px) { .first .go.big { min-height: 52px; padding: 0 18px; font-size: 1.0625rem }
+  .links { display: block; order: 2; margin-left: 4px } .links summary { list-style: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-weight: 650; cursor: pointer } .links summary::-webkit-details-marker { display: none } .links div { position: absolute; left: 0; right: 0; top: 100%; background: var(--paper); border-bottom: 1px solid var(--line); padding: 6px var(--side) 14px } .lp .links div a { display: flex; min-height: 48px; align-items: center; font-size: 1.1875rem; font-weight: 650; text-decoration: none; padding: 0 } .top .go { margin-left: 0 } }
+@media (max-width: 767px) and (max-height: 740px) { .first { top: 74px } .lp h1 { font-size: 2.1875rem } .first .lead { font-size: 1rem; margin: 9px 0 12px } .whole h2, .taken h2 { font-size: 2.125rem } .bare h2 { font-size: 1.75rem } .whole p, .taken p, .bare p { font-size: 1rem; margin-top: 7px } }
+@media (prefers-reduced-motion: reduce) { .lp *, .lp *::before, .lp *::after { transition: none !important; animation: none !important } }
+
+/* ================================================================ the page after the opening */
+.lp section { position: relative }
+.lp [data-ground='dark'] { color: var(--light) } .lp [data-ground='dark'] .small { color: var(--muted-dark) }
+
+/* ---------- the app's own screens: a frame, and inside it nothing but theme.css */
+.ui-frame { font-family: 'Figtree Variable', 'Figtree Fallback', sans-serif; font-size: 15px; line-height: 1.5; background: var(--bg); color: var(--text); border-radius: 14px; border: 1px solid var(--line); overflow: clip; box-shadow: 0 2px 0 var(--line), 0 40px 70px -40px oklch(from var(--ground) l c h / .45) }
+.ui-bar { display: flex; align-items: center; gap: 8px; padding: 11px 16px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 14px } .ui-bar span { margin-left: auto; color: var(--muted); font-size: 13px }
+.ui-screen { padding: 22px 24px 26px } .ui-screen .head { flex-wrap: wrap } .ui-h1 { font-size: 22px; flex: 1; white-space: nowrap } .ui-screen .btn, .ui-card .btn { white-space: nowrap }
+.ui-screen .rota { grid-template-columns: 124px repeat(7, minmax(0, 1fr)) } .ui-screen .rota > div { color: var(--text) } .ui-screen .shift + .shift { margin-top: 4px }
+
+/* ---------- 2. the same week on the laptop */
+.build { padding: var(--act) var(--side); overflow: clip; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 5vw }
+.build-words { max-width: 46rem } .build .lead { margin-top: 20px; max-width: 34em }
+.proof { list-style: none; margin: 0; padding: 0; align-self: end; line-height: 1.25 } .proof li { font-size: var(--body); padding: 9px 0; border-top: 1px solid var(--line) } .proof li b { font-size: var(--lead); font-weight: 750 } .proof li:first-child { border: 0; font-size: var(--lead) } .proof li:first-child b { display: block; font-size: clamp(3rem, 7vw, 7rem); letter-spacing: -.045em; line-height: .9 }
+.build .ui-frame { grid-column: 1 / -1; margin-top: clamp(36px, 4.5vw, 72px); min-width: 0 }
+.build .shift { transition: opacity .4s, transform .5s var(--hang); transform-origin: 50% -8px }
+.build.play .shift { opacity: 0; transform: translateY(-10px) rotate(-3deg) } .build.play.on0 .d0, .build.play.on1 .d1, .build.play.on2 .d2, .build.play.on3 .d3, .build.play.on4 .d4, .build.play.on5 .d5, .build.play.on6 .d6, .build.play.on5 .shift.open { opacity: 1; transform: none }
+.build .shift.was { display: none } .build.play .shift.was { display: block } .build.play.given .shift.was { opacity: 0; transform: translateY(-10px) } .build.play.given .shift.now { opacity: 1; transform: none }
+.build .shift.now { box-shadow: 0 0 0 2px var(--ok) } .build .rota > div { position: relative } .build.play .shift.was:not(.open) { position: relative }
+
+.build .shift.late { box-shadow: 0 0 0 2px var(--warn) }
+.flag { grid-column: 1 / -1; margin-top: 22px !important; display: flex; gap: 12px; align-items: baseline; max-width: 46em } .flag i { flex: none; width: 18px; height: 13px; border-radius: 4px; box-shadow: 0 0 0 2px var(--warn); background: var(--kitchen) } .three { display: none }
+.wages-words .plan { grid-column: 2; margin-top: -10px !important } .lp .plan { margin-top: 14px; font-size: var(--tiny); font-weight: 650 }
+
+/* ---------- 3. the group chat runs away upward, and one card is left */
+.swaps { background: var(--ground); height: 340vh }
+.swaps-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 5vw; padding: var(--top) var(--side) 0 } .swaps-words { align-self: center } .swaps-words .lead { margin-top: 20px; max-width: 26em } .aside { margin-top: 22px !important; color: var(--muted-dark); max-width: 28em }
+.swaps-side { position: relative } .chat { list-style: none; margin: 0 auto; padding: 0; position: absolute; left: 0; right: 0; top: 20px; max-width: 560px; font-size: 1.125rem; line-height: 1.3; will-change: transform }
+.chat li { break-inside: avoid; margin: 0 0 12px; padding: 9px 15px 11px; width: fit-content; max-width: 100%; border-radius: 4px 16px 16px; background: oklch(from var(--ground) calc(l + .1) c h); color: var(--light) } .chat li small { display: block; color: var(--object-dark); font-size: .8125rem; font-weight: 600 } .chat li.mine { margin-left: auto; border-radius: 16px 4px 16px 16px; background: var(--object-dark); color: var(--ink) } .chat li.mine small { color: var(--ground) }
+.ui-card { position: absolute; left: 0; right: 0; top: 50%; color: var(--text); font-size: 17px; line-height: 1.5; padding: 26px 28px; box-shadow: 0 40px 60px -30px rgb(0 0 0 / .5); transform: translateY(-50%); transition: opacity .3s, transform var(--slow) var(--hang) } .ui-card > b { font-size: 1.375rem } .ui-card small { color: var(--muted); font-size: 15px } .ui-card .row { margin-top: 20px } .ui-card .btn { min-height: 44px }
+.swaps.busy .ui-card { opacity: 0; transform: translateY(calc(-50% + 60px)); pointer-events: none }
+.again { margin-top: 18px; padding: 0; min-height: 44px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; cursor: pointer }
+
+/* ---------- 4. a close, then an open */
+.rest { height: 100vh; height: 100svh; min-height: 720px; background: var(--ground); overflow: clip }
+.rest-film { position: absolute; inset: 0 } .rest-film img, .rest-film canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover }
+.rest-words { position: absolute; left: var(--side); top: calc(var(--top) + 6svh); width: min(46vw, 700px) } .rest-words h2 { font-size: clamp(2rem, 3.7vw, 3.75rem) } .rest-words .lead { margin-top: 20px; max-width: 32em }
+.rest-set { position: absolute; left: var(--side); bottom: 7svh; width: min(46vw, 620px) }
+.span b { display: block; white-space: nowrap; font-size: clamp(3rem, 6.1vw, 6rem); line-height: .95; letter-spacing: -.045em; font-weight: 750; margin-left: -.045em } .span .badge { display: inline-block; margin: 12px 0 8px; font-size: 15px; padding: 6px 14px }
+.rest-set label { display: block; font-weight: 600; font-size: var(--lead) }
+.rest-set input { appearance: none; width: 100%; height: 48px; margin: 6px 0 0; background: none; cursor: grab }
+.rest-set input::-webkit-slider-runnable-track { height: 8px; border-radius: 8px; background: linear-gradient(90deg, var(--object-dark) 0 66.67%, var(--action) 66.67% 100%); background: var(--light) }
+.rest-set input::-webkit-slider-thumb { appearance: none; width: 40px; height: 40px; margin-top: -16px; border-radius: 12px; background: var(--action); border: 4px solid var(--light) }
+.rest-set input::-moz-range-track { height: 8px; border-radius: 8px; background: var(--light) } .rest-set input::-moz-range-thumb { width: 32px; height: 32px; border-radius: 12px; background: var(--action); border: 4px solid var(--light) }
+.ticks { display: flex; justify-content: space-between; font-size: var(--tiny); font-variant-numeric: tabular-nums; padding: 0 2px }
+
+/* ---------- 5. the bill */
+.wages { background: var(--paper-2); padding: clamp(56px, 6.5vw, 100px) 0 clamp(40px, 5vw, 80px) }
+.wages-words { padding: 0 var(--side); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 5vw; align-items: end } .wages-words .lead { grid-column: 2; max-width: 32em } .wages-words h2 { grid-row: 1 / 3; align-self: start }
+.bill b { display: block; font-size: clamp(3rem, 6.1vw, 6rem); line-height: .95; letter-spacing: -.045em; font-weight: 750; font-variant-numeric: tabular-nums } .bill span { font-size: var(--lead) } .bill strong { font-weight: 750 }
+.line { margin-top: clamp(28px, 3vw, 48px); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; background: var(--ground) } .line::-webkit-scrollbar { display: none }
+.line-in { position: relative; width: 100%; min-width: 1180px; aspect-ratio: 6.5 / 1.75; background: url('/rail/line.webp') 0 0 / 100% 100% no-repeat }
+.stretch { display: contents } .plate { position: absolute; top: 9%; transform: translateX(-50%); font-weight: 700; font-size: clamp(.9rem, 1.15vw, 1.125rem); color: var(--light); white-space: nowrap }
+.peg { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; top: 21.71%; width: 7.6923%; height: 80%; transform-origin: 50% 4%; pointer-events: none }
+.peg img { width: 100%; height: 100%; display: block; filter: drop-shadow(5px 7px 6px rgb(0 0 0 / .38)); transform-origin: 50% 4%; transition: transform var(--slow) var(--hang), opacity .3s }
+.peg::before { content: ''; position: absolute; left: 32%; right: 32%; top: 0; bottom: 0; pointer-events: auto } .peg:hover img { transform: rotate(-2.5deg) } .peg.off img { transform: translateY(26%) rotate(9deg); opacity: 0 }
+.peg:focus-visible { outline: none } .peg:focus-visible::before { outline: 3px solid var(--action); outline-offset: 2px; border-radius: 6px }
+.swipe { display: none } .told { padding: 22px var(--side) 0; font-size: var(--lead); min-height: 3.2em } .back { margin: 0 var(--side); min-height: 44px; padding: 0; border: 0; background: none; font: 600 1.0625rem/1 inherit; font-family: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 5px; cursor: pointer }
+
+/* ---------- 6. payday */
+.payroll { background: var(--bar); padding: var(--act) var(--side); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 24px; overflow: clip }
+.payroll-words { grid-column: 1 / 8 } .payroll .lead { margin-top: 20px; max-width: 34em }
+.payroll .ui-frame { grid-column: 1 / 11; grid-row: 2; margin-top: clamp(28px, 3vw, 48px) } .payroll .ui-screen { padding-bottom: 76px }
+.csv { grid-column: 6 / 13; grid-row: 3; z-index: 2; margin: -52px 0 0; padding: 26px 30px 30px; background: var(--ink); color: var(--light); font: 500 clamp(.8rem, 1.05vw, 1rem)/1.9 ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; border-radius: 4px 26px 4px 4px; overflow: hidden; box-shadow: 0 40px 60px -30px oklch(from var(--ground) l c h / .7) } .csv b { display: block; font-family: 'Figtree Variable', sans-serif; font-size: 1.25rem; margin-bottom: 8px } .csv span { display: block; transition: opacity .3s, transform .5s var(--hang); transition-delay: calc(var(--i) * 70ms) }
+.payroll.wait .csv span { opacity: 0; transform: translateX(-60px) }
+
+/* ---------- 7. Dana */
+.quote { min-height: 100vh; min-height: 100svh; display: flex; align-items: flex-end; overflow: clip; background: var(--ink) } .quote > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50% }
+.quote figure { position: relative; margin: 0; padding: 0 var(--side) 9svh; width: min(58vw, 940px) } .quote blockquote { margin: 0; font-size: clamp(1.75rem, 3.3vw, 3.25rem); line-height: 1.12; letter-spacing: -.025em; font-weight: 650; text-indent: -.42em; text-wrap: balance } .quote figcaption { margin-top: 22px; font-size: var(--lead) }
+
+/* ---------- 8. prices, like a menu card */
+.pricing { padding: var(--act) var(--side) }
+.pricing-words { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px 5vw; align-items: end; margin-bottom: clamp(36px, 5vw, 80px) }
+.menu { list-style: none; margin: 0; padding: 0 } .menu > li { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4.6fr) minmax(0, 2.4fr); gap: 6px 4vw; padding: 26px 0 60px }
+.rails { --full: calc(100vw - 2 * var(--side)); grid-column: 1 / -1; display: flex; gap: 14px; margin-bottom: 18px }
+/* The three pictures are 7.5 m of wall each (rail.py), so every rail is drawn to one scale. */
+.rail { display: block; height: calc(var(--full) * .1733); border-radius: 10px; background: var(--ground) center / var(--full) auto no-repeat }
+.of12 { width: 32%; background-image: url('/rail/plan-12.webp') } .of40 { width: 100%; background-image: url('/rail/plan-40.webp') } .of20 { flex: 1; background-image: url('/rail/plan-20.webp') } .rails.folded { display: none } .of20:nth-child(2) { transform: scaleX(-1) } .of20:nth-child(3) { background-image: url('/rail/plan-40.webp'); background-position: 78% 50% }
+.menu h3 { font-size: clamp(1.75rem, 2.6vw, 2.5rem); font-weight: 750; letter-spacing: -.03em; line-height: 1; margin: 0; align-self: baseline } .menu .who { grid-column: 1; color: var(--muted) } .menu .price { grid-column: 3; grid-row: 2 / 4; text-align: right } .menu .price b { display: block; font-size: clamp(3rem, 6.1vw, 6rem); line-height: .9; letter-spacing: -.045em; font-weight: 750 }
+.menu ul { grid-column: 2; grid-row: 2 / 5; list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 28px } .menu ul li { break-inside: avoid; padding: 3px 0 } .menu .quiet { grid-column: 1; justify-self: start }
+
+/* ---------- 9. questions at the kitchen door */
+.faq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--paper) }
+.faq-door { position: relative } .faq-door img { position: sticky; top: 0; width: 100%; height: 100vh; height: 100svh; object-fit: cover; display: block }
+.faq-list { padding: var(--act) var(--side) var(--act) 6vw } .faq h2 { margin-bottom: 36px }
+.faq details { border-top: 1px solid var(--line) } .faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 20px; align-items: center; min-height: 64px; font-size: var(--lead); font-weight: 650 } .faq summary::-webkit-details-marker { display: none }
+.faq summary::after { content: ''; flex: none; width: 15px; height: 15px; background: linear-gradient(currentColor 0 0) center / 100% 2.5px no-repeat, linear-gradient(currentColor 0 0) center / 2.5px 100% no-repeat; transition: transform var(--quick) } .faq details[open] summary::after { background-size: 100% 2.5px, 2.5px 0 }
+.faq details p { padding: 0 40px 26px 0; max-width: 36em; color: var(--ink) }
+
+/* ---------- 10. go home */
+.close { height: 100vh; height: 100svh; min-height: 780px; background: var(--ink); overflow: clip } .close-film, .close-film img, .close-film canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover }
+.close-film::after { content: ''; position: absolute; inset: 0 50% 0 0; background: linear-gradient(90deg, oklch(from var(--ink) l c h / .55) 40%, transparent) }
+.close-words { position: absolute; left: var(--side); top: calc(var(--top) + 5svh); width: min(48vw, 760px) } .close-words h2 { font-size: var(--display) } .close-words .acts { margin: 28px 0 12px } .lp .close-words .small { max-width: 25em; color: var(--light) }
+.foot { background: var(--ink); color: var(--light); padding: 28px var(--side) 30px; font-size: var(--tiny) } .foot nav { display: flex; flex-wrap: wrap; gap: 0 26px } .foot a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 4px } .foot p { margin-top: 6px; color: var(--muted-dark) }
+
+/* ---------- upright screens, the page after the opening */
+@media (max-width: 767px), (max-aspect-ratio: 1/1) {
+  .build { display: block } .proof { margin-top: 26px; padding-left: 0 } .build .ui-frame { min-width: 0; overflow: clip } .build .ui-screen { padding: 16px 12px 18px } .build .ui-frame { margin: 32px -8px 0 } .flag { font-size: 1rem }  .build .rota { grid-template-columns: 82px repeat(7, minmax(0, 1fr)) } .build .rota > div { padding: 5px 4px } .build .shift { padding: 6px; font-size: 12px }
+  .swaps { height: 260vh } .swaps-pin { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding-top: calc(var(--top) + 24px) } .swaps-words .lead { margin-top: 14px } .aside { display: none } .swaps-side { margin-top: 20px; overflow: clip } .chat { font-size: 1rem; top: 0; max-width: 400px } .chat li { margin-bottom: 8px; padding: 7px 12px 9px }
+  .ui-card { padding: 20px; font-size: 16px; top: 36% } .ui-card .row { flex-wrap: wrap } .ui-card .grow { flex-basis: 100%; height: 0 }
+  .rest { height: auto; min-height: 0; display: flex; flex-direction: column } .rest-words, .rest-set { position: relative; left: auto; top: auto; bottom: auto; width: auto; padding: 0 var(--side) } .rest-words { padding-top: var(--act) } .rest-film { order: 2; position: relative; inset: auto; height: 74vw; margin-top: 28px } .rest-set { order: 3; padding-top: 22px; padding-bottom: calc(var(--act) * .8) }
+  .wages { display: flex; flex-direction: column } .wages-words { display: contents } .wages-words > * { margin: 0 var(--side) !important } .wages-words > .bill { margin-top: 18px !important } .wages-words > .lead { order: 4; margin-top: 18px !important } .wages-words > .plan { order: 5; margin-top: 12px !important } .told { order: 3; padding-top: 16px; min-height: 4.6em } .back { order: 3; align-self: flex-start } .line-in { min-width: 1600px } .swipe { display: inline } .close-film img { object-position: 40% 50% } 
+  .payroll { display: block } .payroll .ui-screen { padding: 16px 8px 40px } .payroll .head { padding: 0 8px } .payroll :is(th, td):is(:nth-child(2), :nth-child(4)) { display: none } .payroll :is(th, td) { padding: 9px 8px } .payroll .ui-frame { margin: 28px -8px 0 } .csv { margin: -26px -8px 0; position: relative; padding: 18px 16px 20px; font-size: .75rem }
+  .quote { align-items: flex-start } .quote figure { width: auto; padding-top: calc(64px + 7svh); padding-bottom: 0 } .quote > img { object-position: 76% 50% } .quote::before { content: ''; position: absolute; inset: 0 0 36%; z-index: 1; background: linear-gradient(oklch(from var(--ink) l c h / .8) 60%, transparent) } .quote figure { z-index: 2 }
+  .pricing-words { display: block } .pricing-words .lead { margin-top: 20px } .menu > li { grid-template-columns: minmax(0, 1fr) auto } .menu ul { grid-column: 1 / -1; grid-row: auto; columns: 1; margin-top: 12px } .menu .price { grid-column: 2; grid-row: 2 / 4 } .menu .quiet { margin-top: 6px } .rails { --full: calc((100vw - 2 * var(--side)) * 1.94); gap: 8px } .rails.long { display: none } .rails.folded { display: grid } .of12 { width: 62% }
+  .faq { display: block } .faq-door img { position: static; height: 92vw; object-position: 50% 0 } .faq-list { padding: 48px var(--side) var(--act) }
+  .close-words { width: auto; right: var(--side) } .close { min-height: 780px } .close-film { top: 44%; height: 56% !important } .close-film::after { inset: 0 0 50%; background: linear-gradient(var(--ink) 20%, transparent) }
+}
+
+/* ---------- reduced motion: nothing is pinned, every beat has its own still */
+.beat .still { display: none }
+@media (prefers-reduced-motion: reduce) {
+  .opening, .swaps { height: auto } .stage { position: relative; height: auto; overflow: visible } .film { top: 0; height: 100vh; height: 100svh; transform: translateX(-50%) } .stage { overflow: clip } .tagbox, .chat { display: none } .ui-card { position: relative; top: 0; transform: none }
+  .beat { position: relative; opacity: 1; visibility: visible; transform: none; left: 0; top: 0; width: 100%; min-height: 100vh; min-height: 100svh; padding: calc(var(--top) + 5svh) var(--side) 0 } .beat > * { position: relative } .whole h2, .whole p { margin-left: 0 } .whole .one { position: static; transform: none } .beat > h1, .beat > h2, .beat > p { max-width: min(48vw, 780px) } .first .lead { max-width: 20em }
+  .beat .still { display: block; position: absolute; inset: 0 } .beat .still img { width: 100%; height: 100%; object-fit: cover } .swaps-pin { position: relative; height: auto; padding: var(--act) var(--side) }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 767px), (prefers-reduced-motion: reduce) and (max-aspect-ratio: 1/1) {
+  .film { top: 0; height: 100svh } .beat .still img { object-position: 50% 30% } .beat > h1, .beat > h2, .beat > p { max-width: none } .beat { padding-top: 86px }
+}
+
+/* ---------- an upright tablet: the phone's film, larger words, the whole week in the rota */
+@media (min-width: 768px) and (max-aspect-ratio: 1/1) {
+  .lp h1 { font-size: 10.4vw } .first { top: calc(64px + 5svh) } .first .lead { font-size: 1.625rem; margin: 26px 0 28px } .first .small { max-width: none; margin-top: 14px; font-size: 1.125rem } .first .go.big { min-height: 64px; font-size: 1.375rem; padding: 0 30px } .first .quiet { font-size: 1.25rem }
+  .whole, .bare, .taken { top: calc(64px + 5svh) } .whole p, .bare p, .taken p { font-size: 1.5rem; margin-top: 18px } .whole h2, .taken h2, .bare h2 { font-size: 8.6vw }
+  .tag { width: 190px } .tag .shift { font-size: 19px } .tag .shift small { font-size: 16px } .ui-strip .rota { grid-template-columns: 112px repeat(3, 1fr) }
+}
+
+/* ---------- a phone holds three days of the rota: the thick end of the week */
+@media (max-width: 767px) { .flag { flex-wrap: wrap } .flag span:first-of-type { flex: 1 } .three { display: block; flex-basis: 100%; color: var(--muted) } .build .rota { grid-template-columns: 74px repeat(3, minmax(0, 1fr)) } .build .rota .c0, .build .rota .c1, .build .rota .c2, .build .rota .c3 { display: none } }

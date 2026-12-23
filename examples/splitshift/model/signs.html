@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:F;src:url(/fonts/figtree.woff2) format('woff2');font-weight:300 900}body{font:700 20px F}</style><p>Signs<script>
+// The words that stand in the scene: the days on their plates, the names on their tapes. Read by rail.py.
+window.signs = async () => {
+  await document.fonts.load('700 100px F'); await document.fonts.load('600 100px F');
+  const out = {}, css = getComputedStyle(document.documentElement);
+  const draw = (name, w, h, ground, ink, paint) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = ground; g.fillRect(0, 0, w, h); g.fillStyle = ink; g.textBaseline = 'middle'; paint(g, w, h); out[name] = c.toDataURL('image/png'); };
+  for (const [d, n] of [['Mon', 2], ['Tue', 3], ['Wed', 4], ['Thu', 5], ['Fri', 6], ['Sat', 7], ['Sun', 8]])
+    draw(`day-${d.toLowerCase()}.png`, 720, 260, '#fbfaf6', '#1f3d2b', (g, w, h) => { g.font = '800 168px F'; g.textAlign = 'left'; g.letterSpacing = '-4px'; const a = g.measureText(d + ' ').width; g.font = '600 168px F'; const b = g.measureText(String(n)).width; const x = (w - a - b) / 2; g.font = '800 168px F'; g.fillText(d, x, h / 2 + 8); g.font = '600 168px F'; g.fillText(String(n), x + a, h / 2 + 8);
+      g.strokeStyle = '#1f3d2b'; g.lineWidth = 7; g.beginPath(); g.roundRect(20, 20, w - 40, h - 40, 26); g.stroke(); });
+  for (const n of ['Amara', 'Joe', 'Priya', 'Callum', 'Nell', 'Tomasz'])
+    draw(`name-${n.toLowerCase()}.png`, 440, 120, '#fbfaf6', '#1f3d2b', (g, w, h) => { g.font = '600 78px F'; g.textAlign = 'center'; g.fillText(n, w / 2, h / 2 + 4); });
+  return out;
+};</script>

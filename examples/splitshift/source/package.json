@@ -1,0 +1,4 @@
+{ "name": "splitshift-sample", "private": true, "type": "module",
+  "scripts": { "dev": "vite --open sample.html", "build": "vite build && vite build --ssr src/words.jsx --outDir .words && node scripts/words.mjs" },
+  "dependencies": { "react": "^19.0.0", "react-dom": "^19.0.0", "react-router-dom": "^7.0.0", "lucide-react": "^0.468.0", "@fontsource-variable/figtree": "^5.1.0" },
+  "devDependencies": { "@vitejs/plugin-react": "^4.3.4", "vite": "^6.0.0" } }

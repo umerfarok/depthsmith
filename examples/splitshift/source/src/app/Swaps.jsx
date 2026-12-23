@@ -1,0 +1,3 @@
+import { swaps } from '../data.js';
+const tone = { 'Waiting for you': 'badge open', Blocked: 'badge warn', Approved: 'badge' };
+export default () => <><div className="head"><h1>Swaps</h1></div><div className="cards">{swaps.map((s) => <div className="card" key={s.shift}><div className="row"><div className="grow"><b>{s.from} gives {s.to} a shift</b><div>{s.shift}</div><small style={{ color: 'var(--muted)' }}>{s.note}</small></div><span className={tone[s.status]}>{s.status}</span>{s.status === 'Waiting for you' && <><button className="btn">Decline</button><button className="btn primary">Approve swap</button></>}</div></div>)}</div></>;

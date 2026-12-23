@@ -13,14 +13,25 @@ Then it invents a concept from your trade, builds its first screen, and shows yo
 complete page in your own stack: fast, search-friendly, with every claim, number and link you had.
 
 It uses each tool for what it does well: photographs for animals, people and food, 3D for made things. It has no house style. A
-knife sharpener, two audiologists with a van and a maker of weighbridge software get three pages that could not be swapped, because
-each is made of its own trade's things.
+rota app for cafés, a knife sharpener, two audiologists with a van and a maker of weighbridge software get four pages that could not be
+swapped, because each is made of its own trade's things.
 
-## Three products, three pages
+## Four products, four pages
 
-Each began as a one-page README for a fictional business, handed to an agent with this skill: no logo, no photographs, no
-page (Tare also had two product screens). Every object in them is drawn in code. The faults they showed were then fixed in
-the pages and in the skill.
+All four businesses are fictional. An agent got each project and this skill, and the faults it met were then fixed in the skill.
+
+**Splitshift**, staff rotas for cafés and restaurants. It came as a React app with a logo, two colours and a plain landing page. What an owner
+fears on Sunday night is the gap in the week, so the week is the peg rail by the back door: an apron for every shift, 28 of them, and
+Saturday's peg is bare. Scrolling walks along the rail until somebody takes the shift. Then take an apron down and watch the wage bill
+fall, or move Joe's Sunday start and see the light on the wall move with the hour. Built in Blender, filmed for the scroll, with no photograph and
+no 3D library on the page.
+([concepts](examples/splitshift/concepts.md), [trade notes](examples/splitshift/trade.md), [page](examples/splitshift/sample.html),
+[source](examples/splitshift/source), [Blender script](examples/splitshift/model/rail.py), [the whole page as a video](docs/splitshift.mp4))
+
+[![Splitshift sample: scrolling along a peg rail of aprons, one for each shift of a café's week, to the one bare peg on Saturday](docs/splitshift.webp)](docs/splitshift.mp4)
+
+The next three each began as a one-page README: no logo, no photographs, no page (Tare also had two product screens). Every object in them is
+drawn in code.
 
 **Hark**, hearing tests at your kitchen table. A hearing chart is ruled in squares, and so is a checked tablecloth. The page
 rises from a chair to look straight down, and the breakfast things turn out to lie on the chart where their sounds lie: the
@@ -50,13 +61,13 @@ filmed for the scroll. Each of these is one script of under sixty lines: [a bott
 
 ![A square glass bottle of walnut oil with a cork and a printed label, an aluminium stovetop coffee pot, and a room with sunlight across its wall](docs/matter.jpg)
 
-What the three pages cost, on a first visit with nothing cached: the words show first and never wait for the scene. The scene follows
+What the three pages drawn in code cost, on a first visit with nothing cached: the words show first and never wait for the scene. The scene follows
 once its 28 to 44 shaders are compiled: in the last measurements of two of them that took 1.6 to 3.3 seconds on a desktop, where
 the skill's own budget is three. It takes longer on a computer whose graphics chip is busy, and on a slow phone. After that they
 scroll at 60 frames a second, unless the computer is busy with something else. Their heaviest frames draw 96,000 to 113,000 triangles.
 
 To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
-`http://127.0.0.1:4477/examples/hark/sample.html`.
+`http://127.0.0.1:4477/examples/splitshift/sample.html` (or `hark`, `tare`, `burr`).
 
 ## How it works
 
@@ -145,6 +156,7 @@ through" and it takes its own recommendation at each.
 | `templates/content.md` | The inventory of your current page, and where each item goes on the new one |
 | `templates/state.md` | The run's memory: the step, the last review, the open fixes and your decisions, so a new session starts where the last one stopped |
 | `templates/reader.md` | The letter to an outside reader: what to look at, what to answer, and nothing about what you hoped for |
+| `templates/insider.md` | The letter to somebody who has done your trade for ten years: what is wrong in the work, the tools, the figures and the words |
 | `templates/identity.html` | The brand board: reference routes, palettes with your logo in 3D, type voices, a mark where you have none, and the one-line answer |
 | `templates/brand.md` | The identity you chose, and what each part of it is for |
 | `templates/type.html` | The type bench: your real headline in every face on the shortlist, on your ground, before one is chosen |
@@ -153,9 +165,9 @@ through" and it takes its own recommendation at each.
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
 | `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, on contact sheets, plus the whole page on one picture, the contrast of every line of words against what is really behind it, the audit report, the content inventory, element clips and computed styles for checking product screens against the real ones, and runs without words, motion or WebGL. It also shoots other people's sites |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet, to compare them in one look |
-| `scripts/look.mjs` | The review in one command: the page in numbered pictures, pairs beside the best pages, and the letter to a reader who has never seen it |
+| `scripts/look.mjs` | The review in one command: the page in numbered pictures, pairs beside the best pages, and the letters to two readers who have never seen it |
 | `scripts/perf.mjs` | A true first visit on a throttled phone and a desktop: load, scroll frames, draw calls, how fast controls answer, redraws at rest, memory leaks and what a visit leaves running in an app, each against a budget |
-| `scripts/model.mjs` | With Blender on the machine: builds an object or a whole place from a script in real matter (wood, metal, stone, cloth, brick, glass and what is in it, print, wear), exports it for the live page, bakes the light of a place into one picture, hollows, bends and gears its parts to measure, shows any part close up, and films the thing with a lens, frame by frame, for the scroll to play |
+| `scripts/model.mjs` | With Blender on the machine: builds an object or a whole place from a script in real matter (wood, metal, stone, cloth, brick, glass and what is in it, print, wear), exports it for the live page, bakes the light of a place into one picture, hollows, bends and gears its parts to measure, lets cloth fall into its own folds, shows any part close up, and films the thing with a lens, frame by frame, for the scroll to play |
 | `scripts/tokens.mjs` | Your product's theme read from its source: colours by use, theme variables, type, radii, shadows, motion, icons and UI primitives |
 | `scripts/outline.mjs` | A map of a long page or module by line, so the agent reads only the part it changes |
 | `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |
@@ -164,7 +176,7 @@ through" and it takes its own recommendation at each.
 | `scripts/palettes.mjs` | Turns your brand colour, and colours from your product's world, into complete palettes that pass every contrast rule |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, how far apart the action and object colours are, and whether the page's colours are your product's own or clearly different |
 | `scripts/check-skill.mjs` | For work on the skill itself: checks its frontmatter, the files it names and its syntax |
-| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`, `model.html`, `matter.html`, `light.html`), the Blender scripts and the models, pictures and films made from them (`glass/`, `model/`, `matter/`, `light/`), and three whole pages with their concepts, for fictional businesses (`hark/`, `tare/`, `burr/`) |
+| `examples/` | Test benches for the blocks (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`, `surfaces.html`, `model.html`, `matter.html`, `light.html`), the Blender scripts and the models, pictures and films made from them (`glass/`, `model/`, `matter/`, `light/`), and four whole pages with their concepts, for fictional businesses (`splitshift/` with its React source and Blender script, `hark/`, `tare/`, `burr/`) |
 
 ## Requirements
 
