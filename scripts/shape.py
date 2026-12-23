@@ -86,7 +86,7 @@ def room(outlines, want):
     def fits(by):
         starts, ends = [], []
         for k, points in enumerate(outlines):
-            p = np.array(points)
+            p = np.array(points, dtype=float)
             way = np.roll(p, -1, 0) - p
             way /= np.linalg.norm(way, axis=1)[:, None]
             area = (p[:, 0] * np.roll(p[:, 1], -1) - p[:, 1] * np.roll(p[:, 0], -1)).sum()

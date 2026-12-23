@@ -45,7 +45,10 @@ words. `content-diff.mjs` holds the new page to it (`verify.md`).
 **What only the user can give.** Collect it here and ask for it once, at the first stop, not when a review finds it missing:
 
 - photographs of what is sold, and for a physical product several angles under neutral light, its CAD or GLB model, and any
-  renders the team has;
+  renders the team has.
+  When the trade is alive (animals, people, plants, food) and there are none, do not only ask. Find three to five that would do in a
+  free library (Unsplash, Pexels, Wikimedia Commons), look at them there, and send their addresses with the opening, each with its
+  licence and the section it is for: one "yes" then settles it. No one in them is shown as staff or a customer;
 - official logo files the project lacks;
 - a way to see the real screens the page will show: a running app or preview you may open, a Storybook, or
   screenshots of each screen at desktop and phone width;

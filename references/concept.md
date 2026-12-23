@@ -246,7 +246,8 @@ chapter, a photographed or textured surface.
 **Scoring.** Score each concept:
 
 - **Makeable:** can its main picture be made so that a stranger believes it, with what is here: the photographs in hand, made things for
-  the model? One that needs a living thing nobody has photographed is out, whatever else it scores.
+  the model? One that needs a living thing nobody has photographed is out, whatever else it scores. One led by a whole vehicle, house or
+  street is led by a part of it instead, seen close (`three.md`, "Where the object comes from").
 - **Truth:** does it carry the one thing from the brief, or a secondary feature?
 - **Fit:** does its bet persuade this buyer, in their market and on their device? Would someone of the trade
   recognise it without its words, and find nothing wrong in it?

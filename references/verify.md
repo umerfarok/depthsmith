@@ -118,8 +118,10 @@ alone for ten seconds, and prints what misses the budget:
 - The last row needs a link to follow: on a port into an app that changes pages without loading them, add
   `--away 'a[href="/pricing"]'`, with any link of the page that stays in the app.
 
-**Pace.** `shoot.mjs --walk` reports a stretch with nothing on the screen, or one where scrolling changes nothing, and writes the
-page's rhythm on one picture.
+**Pace.** `shoot.mjs --walk` reports a stretch with nothing on the screen, one where scrolling changes nothing, and one of words and lines
+without a picture. It writes the page's rhythm on one picture, and a line for each part: how much of it is picture, on which side, and
+the most words on one screen. Read those lines beside `layout.md`: that is the plan as it was built. The cure for a stretch of words is
+in `craft.md`, section 4.
 
 **Contrast.** Run `contrast.mjs --css .depthsmith/palette.css` for the palette roles, and sample the rendered objects
 (`palette.md`). `shoot.mjs --legible` measures every line of words at every stop against what is really behind it, and names those

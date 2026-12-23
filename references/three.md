@@ -190,10 +190,15 @@ knows these by heart, so one made by a script is an alien or a toy, and polishin
 
 1. the user's own pictures, those on the old page and inside the product included (`research.md`, section 1);
 2. a licensed photograph, once the user has agreed to the download;
-3. the made thing that stands for it, which a model does well: the collar, the saddle, the glove, the laid table;
+3. the made thing that stands for it, which a model does well: the collar, the saddle, the glove, the laid table; or the trace it
+   leaves: the print in the sand, the dent in the cushion;
 4. a flat drawing in the brand's own style, which nobody takes for real.
 
 With none of the four, choose another concept. A crowd so far off that each one is a few pixels high may be shapes.
+
+**Size decides what is believed.** A thing you could hold passes for a photograph, and so does a part of a large one that fills the
+picture. A whole vehicle, house, street or landscape looks like a model of itself, however long you work on it. Show the winch and not
+the boat, the window and not the house. The whole is for a photograph, a drawing that does not pretend, or a small place far down the page.
 
 **Watched or touched?** What the visitor turns, sets, opens or colours is live. Everything else may be filmed, and a film has
 what a live scene never will: light that goes round corners, metal that mirrors its room, a lens that leaves the rest soft. A
@@ -312,7 +317,8 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
   you like to the thing, so the film has no edge. Or `--clear`, and lay it over the page: always on pure white or a bright pure
   colour, which no lit picture reaches.
 - **One move, one thing learnt.** The camera starts on a detail and ends on what it belongs to, or the other way round. `sharp` is
-  how deep the sharp part is: a finger for a close-up, a hand for a thing, nothing for a place.
+  how deep the sharp part is: a finger for a close-up, a hand for a thing, nothing for a place. A soft background behind something large
+  turns it into a toy.
 - **A loop** (an arm that swings, a wheel that turns) is a film played by time instead of by the scroll: `shot(p)` goes once
   round and ends where it began, the page counts through the frames while the thing is on the screen, and it rests as
   `phones-a11y.md` says.

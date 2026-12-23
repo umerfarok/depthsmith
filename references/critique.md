@@ -32,8 +32,9 @@ group sinks a page:
 
 The second keeps a good page ordinary:
 
-- **A flat second half:** the pictures stop where the story does. A picture that is named and not shown (a file name, "photo 1"), a wide
-  empty ground beside a card, a stock list of questions: these are the screens a reader scores lowest.
+- **A flat second half:** the pictures stop where the story does (`shoot.mjs --walk` names the sections). A picture that is named and
+  not shown (a file name, "photo 1"), a wide empty ground beside a card, a stock list of questions: these are the screens a reader
+  scores lowest.
 - **Focus:** two things that ask to be looked at first, or a screen so full that its one thing is not found at 200px wide.
 - **Sameness:** two sections in a row with the same composition; every section entering the same way; the same object whole and at the same
   size on more than a third of the screens; a second section selling what another has sold.

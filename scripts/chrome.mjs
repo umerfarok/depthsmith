@@ -56,6 +56,8 @@ export async function launch({ software = false, no3d = false } = {}) {
     // Nothing of its own over the network: a new profile fetches tens of megabytes of parts beside the page it measures. Some
     // sites do not answer a headless browser over QUIC.
     '--disable-component-update', '--disable-background-networking', '--disable-quic',
+    // Its own page-judging models are 40 MB a run, and Windows does not let go of them when the browser has ended.
+    '--disable-features=OptimizationGuideModelDownloading,OptimizationHints,OptimizationHintsFetching,OptimizationTargetPrediction', '--disable-client-side-phishing-detection', '--disable-default-apps',
     // The machine's own GPU draws the scene; Chrome turns to its software renderer by itself where there is none.
     '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', ...(software ? ['--use-angle=swiftshader'] : []),
     ...(no3d ? ['--disable-3d-apis'] : []),

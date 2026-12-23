@@ -55,7 +55,9 @@
 //                     are listed for the owner, and are no problem of this page
 //   --walk            goes down the whole page a fifth of a screen at a time and writes walk-w<width>.jpg: its rhythm on one
 //                     picture, 40 frames at most. A stretch of half a screen or more with nothing on it, or of a screen and
-//                     a half where nothing changes, is a problem. With no --at, nothing else is shot
+//                     a half where nothing changes, is a problem. So are two screens and more that show no picture, only words and
+//                     lines. It prints a line for every part of the page: how much of its screens is picture, on which side, and
+//                     the most words on one of them. Product frames (ui-) count as pictures. With no --at, nothing else is shot
 //   --no-words        hides every word and the header, so the picture has to say what trade this is (references/trade.md). File
 //                     names end in -nowords. Words drawn into the scene stay
 //   --software        draws on the processor instead of the GPU: slower, and the same on every machine
@@ -354,28 +356,83 @@ const same = (a, b) => a.filter((v, i) => Math.abs(v - b[i]) >= 6).length < 5;
 const strips = [];
 const nothingOn = (t) => t.every((v, i) => i < 64 || ((i % 32 === 31 || Math.abs(v - t[i + 1]) < 6) && (i + 32 >= t.length || Math.abs(v - t[i + 32]) < 6)));
 const unchanged = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 6);
+// What a screen shows once its words are gone: the parts of it, a fortieth of its width each, that have something in them, and
+// how far they lie to the left or the right. A line or the edge of a card is a part or two; a photograph, a scene, a drawing fills many.
+const pictureOn = (png, header) => `(async () => {
+  const img = await ${decoded(png)};
+  const c = document.createElement('canvas');
+  const w = c.width = 320, h = c.height = Math.round(320 * img.height / img.width), step = 8;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, frames = [...document.querySelectorAll('[class^="ui-"], [class*=" ui-"]')].map((e) => e.getBoundingClientRect());
+  let all = 0, full = 0, left = 0;
+  for (let y = Math.ceil(${header} * h / innerHeight / step) * step; y + step <= h; y += step) for (let x = 0; x + step <= w; x += step) {
+    const v = [];
+    for (let j = 0; j < step; j++) for (let i = 0; i < step; i++) { const k = ((y + j) * w + x + i) * 4; v.push(d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11); }
+    // Something in every quarter of the part: a line crosses it, a picture fills it.
+    const quarters = [0, 1, 2, 3].map((q) => { const part = v.filter((_, n) => (n % step < step / 2 ? 0 : 1) + (n < v.length / 2 ? 0 : 2) === q); return Math.max(...part) - Math.min(...part); });
+    const px = (x + step / 2) / w * innerWidth, py = (y + step / 2) / h * innerHeight;
+    all++;
+    if (quarters.filter((q) => q > 2.5).length > 2 || frames.some((r) => px > r.left && px < r.right && py > r.top && py < r.bottom)) { full++; if (x + step / 2 < w / 2) left++; }
+  }
+  return { share: full / all, left: full ? left / full : 0.5 };
+})()`;
+// The words somebody could read on this screen, those in a product frame left out.
+const wordsHere = `(() => {
+  let n = 0;
+  const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange(), known = new Map();
+  const shows = (e) => { if (!e) return 1; if (!known.has(e)) known.set(e, getComputedStyle(e).opacity * shows(e.parentElement)); return known.get(e); };
+  for (let t; (t = all.nextNode());) {
+    const e = t.parentElement;
+    if (!t.data.trim() || e.closest('script, style, noscript, header, [class^="ui-"], [class*=" ui-"]') || !e.checkVisibility({ visibilityProperty: true }) || shows(e) < 0.3) continue;
+    range.selectNodeContents(t);
+    const r = range.getBoundingClientRect();
+    if (e.offsetWidth === 1 && e.offsetHeight === 1) continue; // for a screen reader alone
+    if (r.width > 1 && r.height > 1 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0) n += t.data.trim().split(/\\s+/).length;
+  }
+  return n;
+})()`;
 const walkDown = async (w, h, size) => {
   await evaluate(typeReady);
+  await evaluate(partStops);
   const screens = await evaluate('document.documentElement.scrollHeight / innerHeight') - 1;
   const steps = Math.max(1, Math.ceil(screens * 5)), every = Math.ceil(steps / 39), cells = [], frames = [];
   for (let i = 0; i <= steps; i++) {
     const y = await evaluate(`(async () => { scrollTo({ top: ${i / steps} * (document.documentElement.scrollHeight - innerHeight), behavior: 'instant' }); await new Promise((r) => setTimeout(r, 120)); return scrollY; })()`);
     const { data } = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80, clip: { x: 0, y, width: w, height: h, scale: (w < 768 ? 110 : 226) / w } });
     const at = `p${(i / steps).toFixed(3)}`;
-    frames.push({ at, t: await evaluate(thumb(data)), section: await evaluate(`[...document.querySelectorAll('section[id], main > [id]')].find((e) => { const b = e.getBoundingClientRect(); return b.top <= innerHeight / 2 && b.bottom > innerHeight / 2; })?.id ?? ''`) });
+    frames.push({ at, t: await evaluate(thumb(data)), section: await evaluate(`(() => { const n = window.__parts.findIndex((e) => { const b = e.getBoundingClientRect(); return b.top <= innerHeight / 2 && b.bottom > innerHeight / 2; }), e = window.__parts[n]; return e ? e.id ? '#' + e.id : e.tagName.toLowerCase() + ' ' + (n + 1) : ''; })()`) });
     if (i % every === 0 || i === steps) cells.push({ w, name: at, src: `data:image/jpeg;base64,${data}` });
+    // Twice a screen is often enough to see where the pictures are.
+    if (i % 2 === 0 || i === steps) {
+      const frame = frames.at(-1);
+      frame.words = await evaluate(wordsHere);
+      await evaluate(paintWords('transparent'));
+      const bare = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y, width: w, height: h, scale: 320 / w } });
+      await evaluate(`document.getElementById('depthsmith-words').remove()`);
+      Object.assign(frame, await evaluate(pictureOn(bare.data, 80)));
+    } else Object.assign(frames.at(-1), { share: frames.at(-2).share, left: frames.at(-2).left, words: 0 });
+  }
+  const parts = [...Map.groupBy(frames, (f) => f.section)].filter(([name]) => name);
+  if (parts.length) console.log(`the parts of the page at ${size}: how much of the screen is picture, where it lies, the most words on one screen`);
+  for (const [name, own] of parts) {
+    const share = own.reduce((sum, f) => sum + f.share, 0) / own.length, left = own.reduce((sum, f) => sum + f.left, 0) / own.length;
+    const words = Math.max(...own.map((f) => f.words));
+    console.log(`  ${name.padEnd(18)} ${String(Math.round(share * 100)).padStart(3)}% ${share < 0.1 ? 'none ' : share > 0.6 ? 'all  ' : left > 0.62 ? 'left ' : left < 0.38 ? 'right' : 'both '} ${String(words).padStart(3)} words${words > 120 && !name.startsWith('footer') ? ': is that still one thing?' : ''}`);
   }
   const stretches = (test, least, what) => {
     for (let from = 0; from < frames.length;) {
       let to = from;
       while (to < frames.length && test(frames[to], frames[from])) to++;
-      const long = (to - from - 1) * screens / steps;
-      if (long >= least) report('pace', `${what} for ${long.toFixed(1)} screens, from ${frames[from].at} to ${frames[to - 1].at}${frames[from].section ? ` in #${frames[from].section}` : ''}`);
+      const long = (to - from - 1) * screens / steps, within = [...new Set(frames.slice(from, to).map((f) => f.section))].filter(Boolean).join(', ');
+      if (long >= least) report('pace', `${what} for ${long.toFixed(1)} screens, from ${frames[from].at} to ${frames[to - 1].at}${within ? ` in ${within}` : ''}`);
       from = Math.max(to, from + 1);
     }
   };
   stretches((f) => nothingOn(f.t), 0.5, 'nothing is on the screen');
   stretches((f, first) => !nothingOn(first.t) && unchanged(f.t, first.t), 1.5, 'scrolling changes nothing');
+  stretches((f) => f.share < 0.1, 1.2, 'words and lines, and no picture,');
   strips.push({ size, cells });
 };
 

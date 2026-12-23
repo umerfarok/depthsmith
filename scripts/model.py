@@ -117,6 +117,7 @@ def pane(at, to, wide, high, bright=3.0, color=(1, 1, 1, 1)):
 
 # The camera of a shot, for shot(p) in the script: where it stands, what it looks at, what is sharp (focus) and how deep the sharp
 # part is, in metres (sharp): a finger's width for a close-up, nothing said for all of it.
+toys = set()
 def camera(at, to, lens=50, focus=None, sharp=None, roll=0.0):
     cam = scene.camera
     cam.location = at
@@ -127,6 +128,11 @@ def camera(at, to, lens=50, focus=None, sharp=None, roll=0.0):
     cam.data.dof.use_dof = sharp is not None
     if sharp is not None:
         away = (Vector(focus or to) - Vector(at)).length
+        # From where a whole van fits the picture, no lens leaves the wall behind it soft. Only a model on a table is photographed like that.
+        wide = 0.036 * away / (lens / 1000)
+        if wide > 1.5 and sharp < away / 2 and not toys:
+            toys.add(wide)
+            say(f'camera    {wide:.1f} m of the place are in the picture and only {sharp:.2g} m of it are sharp: that makes it look like a toy. sharp={away / 2:.1f} or more, or leave it out')
         cam.data.dof.focus_distance, cam.data.dof.aperture_fstop = away, max(0.1, sharp * (lens / 1000) ** 2 / (2 * 0.00003 * away ** 2))
 
 light = shot = apart = None

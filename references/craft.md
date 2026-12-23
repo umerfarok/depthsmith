@@ -155,7 +155,8 @@ Open a photograph of the real one first and work from it:
    plain box in its place says the maker has never opened one.
 2. Name five details in the photograph that nobody would invent (the rolled lip, the seam, the screw, the worn corner, the
    maker's plate) and build at least three.
-3. No edge is sharp. Every edge the light crosses gets a bevel, however small, and catches a line of light.
+3. No edge is sharp. Every edge the light crosses gets a bevel, however small, and catches a line of light. It is a millimetre or two on
+   a door as on a box: the eye reads size from it, and fat round edges are how toys are made.
 4. No surface is one value. Its colour drifts by a few per cent, and its roughness more: smoother where hands and cloths go,
    duller where nobody wipes. `touched()` in `materials.js` does this with no picture file, wood grain and brushed metal
    included.
@@ -184,6 +185,9 @@ Plan before building, in `.depthsmith/layout.md`. Write one line per section: it
 its shot, the product it shows, its one motion, and what the visitor knows after that motion. For each story chapter, add three keyframes
 (start, middle and end): where the object, the camera and the words are. Mark the peak (`concept.md`) and the rests. Then check:
 
+- every section but the nearly empty one has a picture, written with where it comes from: a photograph, a product frame, a still of the hero object from a new
+  side, a chart of true figures. It is planned for all of them now: the story takes the work, and what is left for the second half is
+  words. Two in a row without one is where a reader stops;
 - no pattern appears twice in a row;
 - the ground changes at least every three sections: a ground variant, a full-bleed image or band, or the
   3D world (`palette.md`);
