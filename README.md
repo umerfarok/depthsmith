@@ -84,18 +84,22 @@ To run a sample locally: `node scripts/serve.mjs . --port 4477`, then open
    headline with your logo in 3D, and already passes its contrast checks. In the same message it asks the few facts
    only you know. You answer with one line, such as "route A, palette 4, type 1", or just "go".
 3. **One opening, shown early.** It reads your niche first: who buys, what they doubt, what convinces them, their market and their
-   phones. It writes three concepts, each led by one of the trade's own things at work, and builds the first screen of the strongest,
-   with its one big scroll move. A concept whose main picture cannot be made to look real is out. A reader who knows nothing about
-   you then says what looks fake or cheap, and that is repaired or replaced. You see it within about the first hour, and say go, or
-   what to change.
-4. **The whole page.** It grows from that opening, in your own stack (React, Next.js, Vue, Svelte, Astro or plain HTML), on a branch of
-   its own. One thing on every screen, with room around it, and the detail a tap away. Your real product is shown working, built
-   from a kit of its own components and checked against its real screens.
+   phones. It writes three concepts, each led by one of the trade's own things at work, each with one thing that goes through the
+   whole page. A reader who did not invent them ranks them, and the first screen of the winner is built, with its one big scroll
+   move. A concept whose main picture cannot be made to look real is out. A reader who knows nothing about you then says what looks
+   fake or cheap, and that is repaired or replaced. You see it within about the first hour, and say go, or what to change.
+4. **The whole page.** First a storyboard: what comes into each part of the page, what happens to it, and what it goes on as. Then
+   the page in grey, from top to bottom, and somebody who has never seen it retells the story from the pictures. Only when it holds
+   are the pictures made. The page grows from that opening, in your own stack (React, Next.js, Vue, Svelte, Astro or plain HTML),
+   on a branch of its own. One thing on every screen, with room around it, and the detail a tap away. Your real product is shown
+   working, built from a kit of its own components and checked against its real screens.
 5. **Checked, reviewed, fixed.** It checks the page in a real browser: nothing lost, frame rate, phones at 375px, reduced motion,
    contrast, 44px touch targets, WCAG 2.2 AA, load and scroll cost on a throttled phone, the page without WebGL, and SEO. Then two
-   readers who have never seen it look at the pictures alone: one beside the best sites, one with your trade's eyes. All they find
-   goes on one list, and each line is cut, replaced, repaired, or asked of you. You get the page with its score, and another
-   round only if you want one.
+   readers who have never seen it look at the pictures alone: one beside the best sites, one with your trade's eyes. They tell its
+   story, and say where it breaks. All they find goes on one list, and each line is cut, replaced, repaired, or asked of you. You
+   get the page with its score, and another round only if you want one. Whether it is finished is not the agent's word: a
+   script lists what a run has done and what it still owes, and you can run it yourself in your project's folder:
+   `node "$HOME/.claude/skills/depthsmith/scripts/done.mjs"`.
 
 ## Install
 
@@ -165,13 +169,14 @@ through" and it takes its own recommendation at each.
 | `scripts/serve.mjs` | A zero-dependency static server for the example |
 | `scripts/shoot.mjs` | Headless screenshots at any width, page position or chapter progress, on contact sheets, plus the whole page on one picture, the contrast of every line of words against what is really behind it, the audit report, the content inventory, element clips and computed styles for checking product screens against the real ones, and runs without words, motion or WebGL. It also shoots other people's sites |
 | `scripts/sheet.mjs` | Pictures from different pages on one contact sheet, to compare them in one look |
-| `scripts/look.mjs` | The review in one command: the page in numbered pictures, pairs beside the best pages, and the letters to two readers who have never seen it |
+| `scripts/look.mjs` | The review in one command: the page in numbered pictures, every passage between its parts, pairs beside the screens of the best pages that do the same job, and the letters to two readers who have never seen it |
+| `scripts/done.mjs` | What a run has done and what it still owes. Run it in your project to see whether the agent followed the steps |
 | `scripts/perf.mjs` | A true first visit on a throttled phone and a desktop: load, scroll frames, draw calls, how fast controls answer, redraws at rest, memory leaks and what a visit leaves running in an app, each against a budget |
 | `scripts/model.mjs` | With Blender on the machine: builds an object or a whole place from a script in real matter (wood, metal, stone, cloth, brick, glass and what is in it, print, wear), exports it for the live page, bakes the light of a place into one picture, hollows, bends and gears its parts to measure, lets cloth fall into its own folds, shows any part close up, and films the thing with a lens, frame by frame, for the scroll to play |
 | `scripts/tokens.mjs` | Your product's theme read from its source: colours by use, theme variables, type, radii, shadows, motion, icons and UI primitives |
 | `scripts/outline.mjs` | A map of a long page or module by line, so the agent reads only the part it changes |
 | `scripts/content.js` | An in-page inventory of everything a page says: headings, text, links, prices and counts |
-| `scripts/content-diff.mjs` | What the old page said that the new page does not; fails on any lost price, count or link. Takes a plain list of facts when there is no old page |
+| `scripts/content-diff.mjs` | What the old page said that the new page does not; fails on any lost price, count or link, and lists sentences that kept their words and changed their meaning: another number, a lost "not", a limit under another plan. Takes a plain list of facts when there is no old page |
 | `scripts/audit.js` | An in-page report, problems first: small targets, overflow, images, headings, SEO meta and social cards, JSON-LD, CLS, LCP |
 | `scripts/palettes.mjs` | Turns your brand colour, and colours from your product's world, into complete palettes that pass every contrast rule |
 | `scripts/contrast.mjs` | WCAG contrast for each palette role, how far apart the action and object colours are, and whether the page's colours are your product's own or clearly different |

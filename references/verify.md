@@ -17,6 +17,7 @@ node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1180x
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --reduced-motion --at sections --sheet --legible --out .depthsmith/shots/rm
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --walk --out .depthsmith/shots/walk
 node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .depthsmith/after/content-w1440.json
+node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w375.json .depthsmith/after/content-w375.json
 ```
 
 - `--at sections` stops once at every part of the page, where a link to it lands, and three times in a long or pinned one. A heading
@@ -57,8 +58,10 @@ In your browser tool, or on the shots:
 6. **Nothing lost.** Run `content-diff.mjs` at both widths, against the old page and, on a port, against
    the example as well. With no old page, the first file is `.depthsmith/facts.txt`.
    - Exit 2: a price, count or link is missing. Carry it over.
-   - Exit 3: a heading or text block has no match. Each is carried over in new words, listed in `content.md` as
-     corrected, or dropped with the user's agreement. Pass those lines to `--ignore <file>` until it exits 0.
+   - Exit 3: a heading or text block has no match, or it kept its words and says something else: another number, a "not" that came
+     or went, a limit that now stands under another plan. Read each of the second kind twice: on a page about health, money or
+     privacy it is the worst mistake there is. Each line is put right, carried over in new words, listed in `content.md` as
+     corrected, or dropped with the user's agreement. Pass those lines, as they are printed, to `--ignore <file>` until it exits 0.
 
 ## Product parity
 
@@ -84,7 +87,7 @@ node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/kit.html --widths 1440,375 
 `shoot.mjs --audit` runs `scripts/audit.js` in the page (or paste it there), prints its `problems` and writes the full report beside
 the shots: targets under 44px at a phone width, horizontal overflow, images without alt text or too large, canvases not hidden
 from assistive tech, heading order, the metadata with its lengths, layout shift with what moved, and external links missing
-`rel="noopener"`.
+`rel="noopener"`. A problem there ends the run with exit 3, as the page's own do.
 
 **Performance.** Run it on its own, with no other shoot or build going, since they share the processor:
 
@@ -119,10 +122,11 @@ alone for ten seconds, and prints what misses the budget:
 - The last row needs a link to follow: on a port into an app that changes pages without loading them, add
   `--away 'a[href="/pricing"]'`, with any link of the page that stays in the app.
 
-**Pace.** `shoot.mjs --walk` reports a stretch with nothing on the screen, one where scrolling changes nothing, and one of words and lines
-without a picture. It writes the page's rhythm on one picture, and a line for each part: how much of it is picture, on which side, and
-the most words on one screen. Read those lines beside `layout.md`: that is the plan as it was built. The cure for a stretch of words is
-in `craft.md`, section 4.
+**Pace.** `shoot.mjs --walk` reports a stretch with nothing on the screen, one where scrolling changes nothing, and one of words
+and lines without a picture. It writes the page's rhythm on one picture, and a line for each part: how much of it is picture, on
+which side, and the most words on one screen. Read those lines beside `layout.md`: that is the plan as it was built. It says too on
+how much of the way the thread is (`data-thread`), and where it is gone for more than two and a half screens. The cure for a
+stretch of words is in `craft.md`, section 4.
 
 **Contrast.** Run `contrast.mjs --css .depthsmith/palette.css` for the palette roles, and sample the rendered objects
 (`palette.md`). `shoot.mjs --legible` measures every line of words at every stop against what is really behind it, and names those
@@ -133,6 +137,17 @@ product frame keeps the product's own colours, and is listed apart: tell the use
 **SEO.** View the source: every headline and paragraph is in the HTML, and the structured data says only what the page shows.
 On a port, Lighthouse on mobile reads Performance 90+, Accessibility 95+, Best Practices 95+, SEO 100. It is in Chrome's own
 developer tools; installing it needs the user's yes. Where you cannot run it, say so: `audit.js` and `perf.mjs` cover most of it.
+
+## What is still owed
+
+```bash
+node <skill>/scripts/done.mjs
+```
+
+It reads the run's files, the readers' answers and the receipts of the checks above, and lists what is missing. A check that ran
+before the page's last change counts as not run, and so does one of another address, of the first screen alone, or of the other
+screen size. What cannot be done here, or does not apply, goes into `.depthsmith/waived.md`
+with its reason, and from there into the report to the user. The page is finished when it prints FINISHED, and not before.
 
 ## The project's own gates
 

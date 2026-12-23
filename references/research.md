@@ -78,6 +78,9 @@ drops one.
 3. Read the routes it links to (features, pricing, docs, comparisons). They tell you which details the team
    considers important enough for their own page, and the new page keeps every one of those links.
 
+What the code holds and the page does not show (an edition behind a flag, copy no page mounts) is not what the page says. Do not plan
+with it: list it for the owner, above all where it contradicts the page.
+
 If something on the current page is wrong or out of date (a count that no longer matches the product, a
 retired feature), correct it from the source and note the correction in `content.md`. Anything you think should go is the
 user's decision: ask at the first stop, with the list.

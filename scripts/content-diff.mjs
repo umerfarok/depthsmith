@@ -5,14 +5,17 @@
 //        node content-diff.mjs <facts.txt> <new.json>      when there is no old page
 //   A .txt or .md list holds the facts from the product's documents or the user's words, one on a line: every figure in it
 //   must be on the page (a small one may be spelled out), and a fact none of whose wording is there is listed to check.
-//   --ignore  a text file, one line per item the user agreed to drop; any old item containing that line
+//   --ignore  a text file, one line per item the user agreed to drop, as it is printed here; any old item containing that line
 //             (case ignored) is not reported. Write the user's decision next to it in .depthsmith/content.md.
 //
 // Prices, percentages, counts and links must survive exactly: each one missing is a FAIL. Headings and
 // text may be rephrased, so they are matched by their content words; one that matches nothing is listed
-// to check. Exits 2 when a number or a link is missing, and 3 when only wording is left to check: read the list, and pass
-// what was rephrased or dropped with the user's agreement to --ignore, until it exits 0.
+// to check. So is a sentence that kept its words and changed what it says: another number in it, a "not" that came or went, a
+// figure that stood under one plan and now stands under another. Exits 2 when a number or a link is missing, and 3 when only
+// wording is left to check: read the list, and pass what was rephrased or dropped with the user's agreement to --ignore,
+// until it exits 0.
 import { readFileSync } from 'node:fs';
+import { receipt } from './folder.mjs';
 
 const args = process.argv.slice(2);
 const files = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--ignore');
@@ -30,7 +33,7 @@ const before = facts
   : JSON.parse(readFileSync(files[0], 'utf8'));
 const ignoreFile = args.includes('--ignore') ? args[args.indexOf('--ignore') + 1] : null;
 const ignored = ignoreFile
-  ? readFileSync(ignoreFile, 'utf8').split('\n').map((l) => l.trim().toLowerCase()).filter(Boolean)
+  ? readFileSync(ignoreFile, 'utf8').split('\n').map((l) => l.trim().replace(/^- /, '').replace(/\.\.\.$/, '').toLowerCase()).filter(Boolean) // as this script prints them
   : [];
 const isIgnored = (text) => ignored.some((line) => text.toLowerCase().includes(line));
 
@@ -82,21 +85,61 @@ const afterHrefs = new Set(after.links.map((l) => normHref(l.href, after.url)));
 const samePage = (h) => normHref(h, before.url) === normHref(before.url, before.url);
 const linkKept = (l) => afterHrefs.has(normHref(l.href, before.url));
 
+// Same words, another meaning. Each sentence of the old page is held against the one of the new page that is nearest to it in its
+// words, numbers left out: near enough to be the same statement, it has to give the same figures and to say yes or no alike.
+const NOT = /(?<!\p{L})(?:not|never|no|none|cannot|nothing|nobody|neither|nor|without|\p{L}+n[’']t|nicht|nie|kein\p{L}*|ohne|pas|jamais|sans|aucune?|nunca|sin|ningun[oa]?|نہیں|نہ|بغیر)(?!\p{L})/iu;
+const sentences = (page) => [...page.headings.map((h) => h.text), ...page.blocks].flatMap((t) => t.split(/(?<=[.!?۔])\s+/)).filter(Boolean);
+const subject = (s) => new Set([...words(s)].filter((w) => !/\d/.test(w) && !NOT.test(w)));
+const alike = (a, b) => { let n = 0; for (const x of a) if (b.has(x)) n++; return n / (a.size + b.size - n || 1); };
+const told = sentences(after).map((text) => ({ text, about: subject(text) }));
+const turned = [];
+for (const text of facts ? facts.flatMap((f) => f.split(/(?<=[.!?۔])\s+/)) : sentences(before)) {
+  const about = subject(text);
+  if (about.size < 3) continue;
+  const near = told.map((s) => ({ ...s, score: alike(about, s.about) })).filter((s) => s.score >= 0.5).sort((a, b) => b.score - a.score);
+  // One of the nearest says the same: a page may well say it twice, once shorter.
+  const best = near.filter((s) => s.score > (near[0]?.score ?? 0) - 0.15);
+  if (!best.length) continue;
+  const mine = figures(text), wrong = (s) => {
+    const theirs = figures(s.text);
+    if (mine.some((n) => !theirs.includes(n)) && theirs.some((n) => !mine.includes(n))) return 'another number';
+    return NOT.test(text) !== NOT.test(s.text) ? 'the opposite' : null;
+  };
+  if (best.every(wrong)) turned.push(`${wrong(best[0])}: "${text}" is now "${best[0].text}"`);
+}
+// A figure on a line of its own ("5 projects") says whose it is by the heading, or the row and column, it stands under.
+const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const named = (a, b) => { const x = words(a), y = words(b); return x.size && y.size ? alike(x, y) >= 0.5 : plain(a) === plain(b); };
+const owner = (a, b) => { // the row and the column each for itself: "File size / Starter" is not "File size / Pro"
+  const [x, y] = [a.split(' / '), b.split(' / ')];
+  return x.length === y.length ? x.every((part, i) => named(part, y[i])) : named(a, b);
+};
+for (const { text, under } of facts ? [] : before.places ?? []) {
+  const now = (after.places ?? []).filter((p) => plain(p.text) === plain(text));
+  if (!under || !now.length || now.some((p) => owner(p.under, under))) continue;
+  // Moved to a heading of its own is a new layout. Moved to what was somebody else's is a mistake.
+  const taken = now.find((p) => before.places.some((o) => o.under && !owner(o.under, under) && owner(o.under, p.under)));
+  if (taken) turned.push(`another owner: "${text}" stood under "${under}" and now stands under "${taken.under}"`);
+}
+
 const missing = {
   numbers: before.numbers.filter((n) => !afterNumbers.has(normNumber(n)) && !isIgnored(n)),
   links: before.links.filter((l) => !samePage(l.href) && !linkKept(l) && !isIgnored(l.text + ' ' + l.href)),
   headings: before.headings.filter((h) => !covered(h.text) && !isIgnored(h.text)).map((h) => h.text),
   text: before.blocks.filter((b) => words(b).size >= 3 && !covered(b) && !isIgnored(b)),
+  meaning: turned.filter((t) => !isIgnored(t)),
 };
 const totals = {
   numbers: before.numbers.length,
   links: before.links.filter((l) => !samePage(l.href)).length,
   headings: before.headings.length,
   text: before.blocks.filter((b) => words(b).size >= 3).length,
+  meaning: (facts ?? sentences(before)).length,
 };
 const lost = missing.numbers.length + missing.links.length > 0;
-const unmatched = missing.headings.length + missing.text.length > 0;
+const unmatched = missing.headings.length + missing.text.length + missing.meaning.length > 0;
 const code = lost ? 2 : unmatched ? 3 : 0;
+receipt('content', code === 0, { url: after.url, width: Number(files[1].match(/-w(\d+)/)?.[1]) || null, problems: Object.values(missing).flat().length });
 
 if (args.includes('--json')) {
   console.log(JSON.stringify({ before: before.url, after: after.url, totals, missing, words: { before: before.words, after: after.words } }, null, 2));
@@ -117,6 +160,7 @@ const show = (title, list, fmt = (x) => x) => {
 show('Missing numbers (FAIL: a fact the visitor acts on)', missing.numbers);
 show('Missing links (FAIL: a page the visitor can no longer reach)', missing.links, (l) => `${l.text || '(no text)'} ==> ${l.href}`);
 show('Headings with no match (check: rephrased, moved or lost?)', missing.headings);
+show('Kept its words and says something else (check each: a visitor acts on this)', missing.meaning);
 show('Text with no match (check: rephrased, moved or lost?)', missing.text, (t) => (t.length > 140 ? t.slice(0, 137) + '...' : t));
 if (!facts && before.words > after.words * 1.25) {
   console.log(`\nThe new page has ${after.words} words against ${before.words}: a redesign keeps the depth of the old page.`);

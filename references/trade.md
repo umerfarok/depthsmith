@@ -19,7 +19,8 @@ Find eight to twelve things, at least one from each drawer:
 | Its finest printed matter | The catalogue, manual, almanac or journal of the decade it was proudest of |
 
 Software has a trade too: the one its users work in. A tool for programmers has theirs: the terminal, the diff, the pager, the
-rack.
+rack. A service has two: the craft it sells, which gives the page its things, and the world of whoever buys it, which gives the place
+where they stand. A piano tuner's page has the tuner's fork, felts and lever, in somebody's living room.
 
 Sources, in order: the product's own documents and photographs; the trade's suppliers, whose product pages show the tools,
 forms and labels up close; its standards and manuals, where the exact layout, order and limits are written; museum and
@@ -112,7 +113,8 @@ The first test on the opening, all three on the finished page, and the insider o
 2. **The insider.** A second fresh reader answers as someone who has done this work for ten years. `look.mjs --insider` prints the letter
    for the finished page. Every point is fixed, or goes on the list for the owner where it is their own data: an insider's mistake is not a
    matter of taste. Ask them first in words, when `layout.md` is written: every object of every scene in a line each (what lies in it,
-   what is written on it, what happens to it), and what is missing. A wrong tool costs a word there, and a night of renders later.
+   what is written on it, what happens to it), and what is missing. That answer is
+   `readers/insider-plan.md`. A wrong tool costs a word there, and a night of renders later.
 3. **The middle alone.** Put the sections between the story and the close on one picture, without the first screen
    (`sheet.mjs`). Could they be another company's page? The first screen always passes, and carries a weak middle past everyone
    but the visitor.

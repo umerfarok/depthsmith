@@ -69,6 +69,30 @@
     blocks.push(text);
   }
 
+  // Whose figure it is: every short line with a number in it, and the heading or the table row and column it stands under. Two
+  // plans that swap their limits still say the same words and the same numbers.
+  const heads = 'h1,h2,h3,h4,h5,h6';
+  const under = (el) => {
+    const cell = el.closest('td'), row = cell?.closest('tr'), top = cell?.closest('table').rows[0];
+    if (cell && row !== top && row.cells[0] !== cell) return [row.cells[0], top.cells[cell.cellIndex]].filter(Boolean).map(textOf).join(' / ');
+    for (let box = el; box && box !== document.body; box = box.parentElement) {
+      const all = [...box.querySelectorAll(heads)].filter((h) => h !== el && !skip(h));
+      const before = all.filter((h) => h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+      // A card with one heading is that heading's, though the price stands above the name.
+      if (before.length || all.length === 1) return textOf(before.at(-1) ?? all[0]);
+    }
+    return '';
+  };
+  const places = [];
+  for (const el of document.body.querySelectorAll('*')) {
+    if (skip(el) || el.matches(`${heads},script,style,option`) || el.closest('nav,header,footer')) continue;
+    const text = textOf(el);
+    // The smallest box that holds the whole line, with the inline parts of it: "$29" and "/month" are one line.
+    if (!/\d/.test(text) || text.length > 90 || [...el.children].some((c) => /\d/.test(textOf(c)) && !getComputedStyle(c).display.startsWith('inline'))) continue;
+    if (getComputedStyle(el).display.startsWith('inline') && textOf(el.parentElement).length <= 90) continue; // its parent is the line
+    places.push({ text, under: under(el) });
+  }
+
   const links = [];
   const seenLinks = new Set();
   for (const a of document.querySelectorAll('a[href]')) {
@@ -101,6 +125,7 @@
     description: meta('meta[name="description"]'),
     headings,
     blocks,
+    places,
     links,
     numbers: [...numbers],
     words: textOf(document.body).split(' ').length,

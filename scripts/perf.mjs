@@ -33,7 +33,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { aboutThePage, launch, sleep } from './chrome.mjs';
-import { runFolder } from './folder.mjs';
+import { receipt, runFolder } from './folder.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
@@ -341,4 +341,5 @@ const busy = Math.round(Math.max(before, await otherWork()) * 100);
 if (busy > 30) console.log(`\nThe computer was ${busy}% busy with other work. The times above are longer than a visitor's; bytes, shift, draw calls, triangles, shaders and leaks hold. Measure again when it is quiet.`);
 writeFileSync(join(out, 'perf.json'), JSON.stringify({ url, busy, ...results }, null, 2));
 console.log(`\n${join(out, 'perf.json')}`);
+receipt('perf', !failed, { url, problems: Object.fromEntries(names.map((n) => [n, results[n].problems.length])) });
 process.exitCode = failed ? 3 : 0;

@@ -8,9 +8,12 @@
 //    differently is a YAML error, and an agent then loads the skill without it.
 // 2. Every file named in backticks in the guides, templates and README exists, and every guide is reachable from SKILL.md.
 // 3. Every script and block parses.
+// 4. The two scripts a run is held to hold: content-diff.mjs finds a swapped limit and a lost "not" and lets a rephrasing pass, and
+//    done.mjs calls a whole run finished, and no run finished that has a hole. Every case is a mistake somebody has made.
 // Prints each problem and exits with 1 if there is one.
-import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -75,11 +78,109 @@ for (const block of list('templates/blocks', '.js')) {
 
 // 3. Syntax. Blocks are browser modules without a package.json beside them, so they are checked as modules from stdin.
 const sources = [...list('scripts', '.mjs'), ...list('scripts', '.js'), ...list('templates/blocks', '.js')];
-for (const file of sources) {
-  const run = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: read(file).replace(/^#!.*/, ''), encoding: 'utf8' });
-  if (run.status !== 0) problems.push(`${file}: ${run.stderr.split('\n').find((l) => /Error/.test(l)) ?? run.stderr.trim()}`);
+const parse = (file) => new Promise((done) => {
+  const child = spawn(process.execPath, ['--input-type=module', '--check']);
+  let said = '';
+  child.stderr.on('data', (d) => { said += d; });
+  child.on('close', (status) => done(status ? `${file}: ${said.split('\n').find((l) => /Error/.test(l)) ?? said.trim()}` : null));
+  child.stdin.end(read(file).replace(/^#!.*/, ''));
+});
+problems.push(...(await Promise.all(sources.map(parse))).filter(Boolean));
+
+// 4. The guards themselves
+const bench = mkdtempSync(join(tmpdir(), 'depthsmith-check-'));
+const node = (cwd, script, ...rest) => spawnSync(process.execPath, [join(root, 'scripts', script), ...rest], { cwd, encoding: 'utf8' });
+try {
+  const page = (blocks, places) => JSON.stringify({ url: 'http://a.test/', title: '', description: '', words: 9, headings: [], links: [], numbers: [], blocks, places });
+  const plans = ['Starter holds 5 boats for ten pounds a month', 'We do not sell your logbook to anyone'], stand = [{ text: '5 boats', under: 'Starter' }, { text: '50 boats', under: 'Harbour' }];
+  writeFileSync(join(bench, 'old.json'), page(plans, stand));
+  for (const [what, want, blocks, places] of [
+    ['the same page', 0, plans, stand],
+    ['a rephrasing', 0, ['For ten pounds a month, Starter holds 5 boats', 'We never sell your logbook to anyone'], stand],
+    ['another number in a sentence', 3, ['Starter holds 50 boats for ten pounds a month', plans[1]], stand],
+    ['a lost "not"', 3, [plans[0], 'We sell your logbook to anyone'], stand],
+    ['a limit under another plan', 3, plans, [{ text: '5 boats', under: 'Harbour' }, { text: '50 boats', under: 'Starter' }]],
+  ]) {
+    writeFileSync(join(bench, 'new.json'), page(blocks, places));
+    const { status } = node(bench, 'content-diff.mjs', 'old.json', 'new.json');
+    if (status !== want) problems.push(`content-diff.mjs: ${what} exits ${status}, not ${want}`);
+  }
+  const printed = node(bench, 'content-diff.mjs', 'old.json', 'new.json').stdout.split('\n').filter((l) => l.startsWith('  - ')).join('\n');
+  writeFileSync(join(bench, 'yes.txt'), printed);
+  if (node(bench, 'content-diff.mjs', 'old.json', 'new.json', '--ignore', 'yes.txt').status) problems.push('content-diff.mjs: its own printed lines, given back to --ignore, are not taken');
+
+  const run = join(bench, 'project/.depthsmith'), put = (name, text) => { mkdirSync(dirname(join(run, name)), { recursive: true }); writeFileSync(join(run, name), text); };
+  const long = 'What this product is, who buys it and why, written down from its sources, with the page of each.';
+  for (const name of ['content.md', 'trade.md', 'brief.md', 'bar.md', 'brand.md', 'palette.css']) put(name, long);
+  for (let i = 0; i < 6; i++) put(`bar/site-${i}/w1440-p000.png`, '');
+  put('state.md', '- **Page:** `page` and its styles\n- **Address:** `http://127.0.0.1:4477/`\n');
+  put('concepts.md', '## A. The sail  (chosen)\nBet: a\nThread: the torn sail comes in, is stitched, and goes out to sea again\n\n## B. x\nBet: b\n\n## C. y\nBet: c\n');
+  put('layout.md', `${long}\n\n| Part | Comes in | Changes | The product does | Now they know | Goes on as |\n| --- | --- | --- | --- | --- | --- |\n| #top | a torn sail | it is measured | the quote | the price | the measured sail |\n| #loft | the measured sail | it is stitched | the work | who does it | the stitched sail |\n| #price | the stitched sail | it is weighed | the plans | what it costs | the sail on the boat |\n\n| Part | Its one thing | Pattern and ground | Shot | Picture | Move |\n| --- | --- | --- | --- | --- | --- |\n${['#top', '#loft', '#price'].map((id) => `| ${id} | a sail | split, paper | close | a film | none |\n`).join('')}`);
+  put('history.md', '2026-12-24 · Sailmaker · The sail\n');
+  put('fixes.md', '- [x] repair, 04: a seam is cut off ==> crop it lower\n- [?] ask, 07: a photograph of the loft\n');
+  for (const [name, text] of [['concepts', 'Order: A, C, B'], ['first', long], ['plan', 'Story: whole'], ['insider-plan', long], ['outside', 'Story: breaks at 21\nWeakest: 03 7\nPairs: B, B, A\nScore: 7.5'], ['insider', long]]) put(`readers/${name}.md`, text);
+  mkdirSync(join(bench, 'project/page')); writeFileSync(join(bench, 'project/page/index.html'), '');
+  const hour = new Date(Date.now() - 36e5); utimesSync(join(bench, 'project/page/index.html'), hour, hour);
+  // What the checks leave behind on a page that passes them all.
+  const both = { w1440: 0, w375: 0 }, ours = ['A', 'B', 'A'], full = {
+    words: { check: 'shoot', sections: true, stops: 9, legible: true, audit: true, problems: both },
+    walk: { check: 'shoot', walk: true, stops: 0, problems: both, thread: { w1440: 80, w375: 72 } },
+    calm: { check: 'shoot', sections: true, stops: 9, reducedMotion: true, legible: true, problems: both },
+    lost: { check: 'content', width: 1440, problems: 0 }, lost375: { check: 'content', width: 375, problems: 0 }, perf: { check: 'perf', problems: { phone: 0, desktop: 0 } },
+    grey: { check: 'look', retell: true, pictures: 26, ours: [] }, look: { check: 'look', pictures: 26, ours },
+  };
+  const receipts = (changes = {}, ...later) => [...Object.values({ ...full, ...changes }), ...later].filter(Boolean).map((r) => JSON.stringify({ url: 'http://127.0.0.1:4477/#top', at: new Date().toISOString(), ...r })).join('\n');
+  put('receipts.jsonl', receipts());
+  const verdict = (what, want) => {
+    const { status, stdout, stderr } = node(join(bench, 'project'), 'done.mjs');
+    if (status !== want) problems.push(`done.mjs: ${what} exits ${status}, not ${want}: ${(stdout + stderr).trim().split('\n').filter((l) => /^    - /.test(l)).join(' ') || (stderr || stdout).trim().slice(-300)}`);
+  };
+  const whole = (name) => readFileSync(join(run, name), 'utf8'), OUTSIDE = whole('readers/outside.md'), BOARD = whole('layout.md'), IDEAS = whole('concepts.md');
+  // Each run differs from the whole one in this alone: [what it is, how done.mjs has to end, { file: its text, or null for none }]
+  for (const [what, want, files] of [
+    ['a whole run', 0, {}],
+    ['a page in .depthsmith, as the form names it', 0, { 'state.md': '- **Page:** `.depthsmith/example.html` and its files\n- **Address:** `http://127.0.0.1:4477/`', 'example.html': '' }],
+    ['a review board written last', 0, { 'state.md': '- **Page:** `.depthsmith/example.html`\n- **Address:** http://127.0.0.1:4477/', 'example.html': '', 'sheet.html': 'written last' }],
+    ['a figure that looks like an open field', 0, { 'trade.md': `${long} Moisture < 14 %, never > 16 %.` }],
+    ['an answer in bold, with a heading of the same name before it', 0, { 'readers/outside.md': `**Story:** a sail goes through it\n\n**Pairs:** see above\n\n**Story**: Whole.\n**Pairs**: A, A, A\n**Score:** 7.5.` }],
+    ['a page whose address has a place in it', 0, { 'receipts.jsonl': receipts({}, { ...full.words, url: 'http://127.0.0.1:4477/kit.html', problems: { w1440: 9, w375: 9 } }) }],
+    ['a trade test after the walk', 0, { 'receipts.jsonl': receipts({}, { ...full.walk, noWords: true, problems: { w1440: 3, w375: 3 }, thread: {} }) }],
+    ['a run whose story breaks off between two parts', 3, { 'layout.md': BOARD.replace('| #price | the stitched sail |', '| #price | three cards |') }],
+    ['two parts joined by one word', 3, { 'layout.md': BOARD.replace('| who does it | the stitched sail |', '| who does it | the stitched sail, its seams marked in red |').replace('| #price | the stitched sail |', '| #price | a sail printed on three cards |') }],
+    ['a plan with a part that has no form', 3, { 'layout.md': BOARD.replace('| #loft | a sail | split, paper | close | a film | none |', '| #loft | a sail | | | | |') }],
+    ['a plan nobody could retell', 3, { 'readers/plan.md': 'Story: breaks at 05' }],
+    ['a concept without a thread', 3, { 'concepts.md': IDEAS.replace(/^Thread:.*$/m, 'Thread: <the one thing that goes through the whole page: how it comes in, how it leaves>') }],
+    ['a history of other pages only', 3, { 'history.md': '2020-01-01 · Baker · The loaf\n' }],
+    ['words measured on the first screen only', 3, { 'receipts.jsonl': receipts({ words: { ...full.words, sections: false, stops: 1 } }) }],
+    ['a phone that failed before a desktop that passed', 3, { 'receipts.jsonl': receipts({ perf: { check: 'perf', problems: { phone: 4 } } }, { check: 'perf', problems: { desktop: 0 } }) }],
+    ['a walk down one screen size only', 3, { 'receipts.jsonl': receipts({ walk: { ...full.walk, problems: { w375: 0 }, thread: { w375: 90 } } }) }],
+    ['a thread that is gone after the opening', 3, { 'receipts.jsonl': receipts({ walk: { ...full.walk, thread: { w1440: 25, w375: 80 } } }) }],
+    ['something lost on the phone', 3, { 'receipts.jsonl': receipts({ lost375: { ...full.lost375, problems: 2 } }) }],
+    ['checks that are older than the page', 3, { 'receipts.jsonl': receipts().replaceAll(/"at":"[^"]+"/g, '"at":"2020-01-01T00:00:00Z"') }],
+    ['a review without pairs', 3, { 'receipts.jsonl': receipts({ look: { ...full.look, ours: [] } }) }],
+    ['a list with an open line', 3, { 'fixes.md': '- [ ] repair, 04: a seam is cut off ==> crop it lower' }],
+    ['a list that does not say what kind', 3, { 'fixes.md': '- [x] 04: a fake boat ==> a photograph takes its place' }],
+    ['a picture replaced that nobody new has seen', 3, { 'fixes.md': '- [x] replace, 04: a fake boat ==> a photograph' }],
+    ['a score of 6 that nobody looked at again', 3, { 'readers/outside.md': OUTSIDE.replace('7.5', '6') }],
+    ['a story that breaks after the opening', 3, { 'readers/outside.md': OUTSIDE.replace('21', '04') }],
+    ['a page that loses beside every one of the best', 3, { 'readers/outside.md': OUTSIDE.replace('B, B, A', 'B, A, B') }],
+    ['a page without an insider', 3, { 'readers/insider.md': null }],
+    ['a waiver with its reason', 0, { 'readers/insider.md': null, 'waived.md': '- insider: nobody of the trade could be asked' }],
+    ['a second look that is under the bar', 4, { 'readers/outside.md': OUTSIDE.replace('7.5', '5'), 'readers/again.md': OUTSIDE.replace('7.5', '6') }],
+    ['a second look that is over it', 0, { 'readers/outside.md': OUTSIDE.replace('7.5', '5'), 'readers/again.md': OUTSIDE }],
+    ['a page only its maker has judged', 4, { 'readers/outside.md': null, 'readers/own.md': OUTSIDE, 'fixes.md': null }],
+  ]) {
+    const was = Object.fromEntries(Object.keys(files).map((name) => [name, existsSync(join(run, name)) ? whole(name) : null]));
+    const lay = (set) => { for (const [name, text] of Object.entries(set)) if (text === null) rmSync(join(run, name), { force: true }); else put(name, text); };
+    lay(files);
+    if (files['example.html'] !== undefined) for (const f of readdirSync(run)) if (/\.(html|css)$/.test(f) && f !== 'sheet.html') utimesSync(join(run, f), hour, hour);
+    verdict(what, want);
+    lay(was);
+  }
+} finally {
+  rmSync(bench, { recursive: true, force: true });
 }
 
 for (const p of problems) console.log(`- ${p}`);
-console.log(problems.length ? `\n${problems.length} problem(s).` : `Skill is sound: frontmatter, ${documents.length} documents, ${sources.length} sources.`);
+console.log(problems.length ? `\n${problems.length} problem(s).` : `Skill is sound: frontmatter, ${documents.length} documents, ${sources.length} sources, and its guards hold.`);
 process.exit(problems.length ? 1 : 0);

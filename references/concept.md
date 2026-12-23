@@ -8,8 +8,9 @@ pages that look alike, the skill has failed.
 Every concept wears the identity the user chose, in the quality of its reference route. What differs is the idea. Where a concept brings colours of its own (a form that
 is printed on three papers), add them as one more palette (`identity.md`, section 3) and say so when you show the opening.
 
-Write the niche and three concepts in `.depthsmith/concepts.md`, choose one, and build its opening (below). Three get you past your
-first, most habitual idea, and cost a few lines each; three built ones cost an hour, and two are thrown away.
+Write the niche and three concepts in `.depthsmith/concepts.md`, have them ranked, and build the opening of the first (below).
+Three get you past your first, most habitual idea, and cost a few lines each; three built ones cost an hour, and two are thrown
+away.
 
 ## The history
 
@@ -24,7 +25,7 @@ create them if they are missing. Fill every field from the page as built: a line
 inside the project appends to the first file and says so.
 
 ```
-<date> · <product> · <concept> · <composition> · <motif technique> · <ground> · <display face> · action <hex> · signatures: <each in a few words> · page-length device: <none, or what it was>
+<year-month-day> · <product> · <the concept's name, as in concepts.md> · <composition> · <motif technique> · <ground> · <display face> · action <hex> · signatures: <each in a few words> · page-length device: <none, or what it was>
 ```
 
 ## Read the niche
@@ -63,10 +64,11 @@ Then let the niche decide:
 
 ## The concept
 
-For all three, write the bet, the idea, the hero object, the peak and the main picture. Fill the whole form for the one you choose:
+For all three, write the bet, the idea, the hero object, the main picture, the thread, the story and the peak. Fill the whole form for
+the one that is chosen, and mark it:
 
 ```
-## A. <name>
+## A. <name>  (chosen)
 Bet:           <the insight from the niche this concept stakes the page on>
 Idea:          <one sentence: a product truth + the thing that shows it>
 Trade form:    <which of the trade's things leads this concept, and what it gives the page: a structure, letters, marks, a movement>
@@ -74,6 +76,7 @@ Job of the 3D: <what it does here that a flat picture could not (trade.md, secti
 Depth:         <what near and far, high and low, the camera's distance and the light each stand for>
 Hero object:   <what it is, what it is made of, how it moves at rest, where its model comes from (three.md)>
 Main picture:  <what fills the first screen, and what it is made with: a photograph in hand, a made thing to model, type, a drawing>
+Thread:        <the one thing that goes through the whole page: how it comes in, what happens to it in each part, how it leaves>
 Story:         <chapter by chapter: the product's process step, what the object shows, and what the visitor knows after it>
 Peak:          <the one moment a visitor would describe to somebody else, where it comes, and what it proves>
 World:         <the place, props near / mid / far, the light and how it changes, atmosphere, surface, camera moves>
@@ -81,9 +84,10 @@ Product shown: <per dense section: what proves the claim, and what changes as yo
 Signatures:    <2 or 3: what the visitor does or watches, the product verb it is, what it proves, where it lives>
 Composition:   <the pattern, and why this object and story need it>
 Grounds:       <where the page is paper, where it is dark, where a colour fills it, in the chosen palette>
-Type use:      <what the chosen voice does here that it does not do in the other two: its scale, its gesture>
+Headline:      <the hero's words, chosen from ten (copy.md)>
+Type use:      <what the chosen type voice does on this page and on no other: its scale, its gesture>
 Motion:        <the energy, and the easing and pace that carry it>
-Carries:       <the content.md sections the story carries; the ones that become dense sections>
+Carries:       <which parts of content.md, or lines of facts.txt, the story carries; which become dense sections>
 Risk:          <what the example must settle>
 ```
 
@@ -115,11 +119,38 @@ one picture cannot give. If a flat picture would say as much, the 3D has no job 
 where it is. Finish the sentence "now they know that..." for each: a chapter with no ending to it is cut, and two with the same
 ending are one.
 
+**Thread.** The next section. A concept without one is a good first screen, and no page.
+
 **Peak.** The screens before it hold back; it gets the page's largest scale, its best light and most of the triangles. A page
 that is equally impressive everywhere is remembered for nothing.
 
 **The rest.** The hero object reads as a silhouette at 375px. The world and the product shown follow `craft.md`, sections 2 and 3.
 The composition follows from the object and the story, never from habit.
+
+## The thread
+
+One thing goes through the whole page. It is what the customer puts in, follows or gets back: the coat that is being sewn, the
+letter that is on its way, the field between two harvests. It comes in on the first screen, something happens to it in every part,
+and it leaves on the last one changed. It is what makes ten sections one page, and what a visitor tells somebody else afterwards.
+
+- **One thing.** A seed in the opening, then a chart, then a lorry, then a form are four pages under each other, however well each is
+  made. When the product's steps work on different things, the thread is what they have in common: the one sack that is weighed in the
+  first, graded in the second, and on the lorry in the third.
+- **One example.** Where the product's own demo data are of several things, one of them is the thread, and the others are what it is
+  compared with.
+- **It changes.** For each part, finish the sentence "here it is ... ". The same object turning behind every section is wallpaper.
+- **The plain parts carry it too.** The prices are what it costs to send this one. The questions are asked about it. The close is
+  where it has arrived. Most pages drop their story after the opening, and the rest is tables: that is where they are judged
+  ordinary.
+- **Whole, or its mark.** Where the thing itself would be too much, what it leaves behind is enough: its number, its label, its
+  place in a row, its shadow, the cut it made.
+- **It need not be an object.** A tune that gains an instrument in every part, a sum that is counted down, one hour of a working
+  day, one building the camera never leaves, are threads. A line drawn down the page is one way to carry it, and only where the
+  story is a route.
+
+Test it before anything is built, with the words covered: can somebody tell from the pictures what happened to it, in six short
+sentences? `layout.md` plans it part by part (`craft.md`, section 4), the page in grey tries it (`example.md`), and a reader
+retells it twice.
 
 ## Signature interactions
 
@@ -151,12 +182,11 @@ as given.
 - Every signature is a real control with a label (a button, a slider, a toggle). It works with a mouse, a
   finger and the keyboard, shows its end state under reduced motion, and never hides a word the page must
   say.
-- Unity comes from the world, the palette, the type and the story's data, so no device has to run the length of the page. One
-  that does (a line drawn down it, a thread, a route, a gauge, a counter) comes in when this product's story is itself that line:
-  a parcel's way through a sorting hall, a vine growing through the season's chapters. It then carries the story: it
-  passes through what each chapter shows, each station changes as it arrives, and it ends where the story
-  ends. Shoot the page with it and without it at the same positions, and keep it only if the page reads better
-  with it. One per page, built as `motion.md` says ("A line down the page").
+- What holds the page together is the thread (above), then the world, the palette and the type. A device drawn down the page (a line,
+  a route, a gauge, a counter) is a way to carry the thread when this product's story is itself that line: a barge's way through the
+  locks, a vine growing through the season's chapters. It passes through what each chapter shows, each station changes as it
+  arrives, and it ends where the story ends. Shoot the page with it and without it at the same positions, and keep it only if the
+  page reads better with it. One per page, built as `motion.md` says ("A line down the page").
 
 ## Catalogues
 
@@ -208,7 +238,7 @@ chapter, a photographed or textured surface.
 ## The variety guard
 
 1. **Differ in kind,** by the catalogue rule above, and by the history.
-2. **Thumbnail test.** Write each opening in one line: the ground, where the object sits, where the words stand and how big they
+2. **Thumbnail test.** Write each opening in one line, under `## Guard` in `concepts.md`: the ground, where the object sits, where the words stand and how big they
    are, and what the scroll does to the scene. If two read alike, replace one concept, not its colours. A headline top left over a
    pinned stage with beats that fade is what comes by itself: one of the three at most, and with a reason.
 3. **A bold option.** At least one concept is bolder than the user would have asked for. Bold is a larger decision, not more
@@ -227,7 +257,9 @@ chapter, a photographed or textured surface.
 
 ## The opening
 
-1. Put the three concepts through the variety guard and score them (below). Take the highest.
+1. Put the three concepts through the variety guard and the two gates below. Then have them ranked, by somebody who did not invent
+   them: send `templates/choose.md` to an independent reader. It takes a few minutes, and the first in the order is built. You may
+   take the second for a reason you can name; write it down. Whoever scores his own ideas gives them all full marks.
 2. Build its opening for real, where the page will live (SKILL.md, Conventions): the first screen, with the hero's words written for its
    bet (`copy.md`), the main picture under its light, and the composition, in the chosen palette and type; then the one scroll move
    that makes its case. Nothing else yet: no other section, no signature, no vignette. Where the first screen is itself a screen of
@@ -243,16 +275,20 @@ chapter, a photographed or textured surface.
    other two in one line each. No file names, and none of this guide's terms. Ask one question: go on with this, or change
    something. "Another one" builds the next concept's opening, to the same finish.
 
-**Scoring.** Score each concept:
+**The two gates.** A concept that fails one is replaced before the three are ranked:
 
 - **Makeable:** can its main picture be made so that a stranger believes it, with what is here: the photographs in hand, made things for
   the model? One that needs a living thing nobody has photographed is out, whatever else it scores. One led by a whole vehicle, house, street
   or crowded room is led by a part of it instead, seen close (`three.md`, "Where the object comes from").
+- **Carried:** does its thread reach the last screen? How much of `content.md` can it take along, the prices and the questions
+  included?
+
+**What you weigh,** when the order of the reader and your own differ:
+
 - **Truth:** does it carry the one thing from the brief, or a secondary feature?
 - **Fit:** does its bet persuade this buyer, in their market and on their device? Would someone of the trade
   recognise it without its words, and find nothing wrong in it?
 - **Depth:** does the third dimension say something a flat picture could not?
-- **Reach:** how much of `content.md` can its story carry as chapters, and how much is left to plain sections?
 - **Ownership:** could nobody else in the category use it?
 - **Ambition:** would its first screen hold its own beside the bar's?
 

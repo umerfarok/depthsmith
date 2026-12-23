@@ -31,7 +31,7 @@ A long old page does not make a crowded new one: about ten sections, the first r
   its box is forgotten.
 - Empty space is one large piece on one side, not an even gap around everything.
 - The action's colour appears once.
-- The join: something of this screen (a shape, an edge, a colour, the light) becomes something in the next.
+- The join: what this screen ends with is what the next one starts with (`motion.md`, "Hand-offs").
 
 ## 2. Show the product; do not describe it
 
@@ -182,21 +182,30 @@ wallpaper.
 
 ## 4. A different composition in each section
 
-Plan before building, in `.depthsmith/layout.md`. Write one line per section: its pattern, its ground,
-its shot, the product it shows, its one motion, and what the visitor knows after that motion. For each story chapter, add three keyframes
-(start, middle and end): where the object, the camera and the words are. Mark the peak (`concept.md`) and the rests. Then check:
+Plan before building, in `.depthsmith/layout.md`, from `templates/layout.md`:
+
+- **The storyboard,** a row for each part of the page, the prices and the close too: how the thread (`concept.md`) comes in, what
+  changes it here, what the product does, what the visitor knows now, and what it goes on as. What a row hands on is what the next
+  one starts with, in the same words. A row in which nothing changes is joined to its neighbour, or is a rest, with
+  `rest` under Changes: one in four at most.
+  Two rows that could change places say that there is no story yet.
+- **The form,** a row for each part again: its pattern, its ground, its shot, its picture and its one motion.
+- **Keyframes** for each chapter of the story (start, middle and end): where the object, the camera and the words are. Mark the peak
+  (`concept.md`) and the rests.
+
+An hour of building costs more than the whole plan. `done.mjs --step 4` reads it, and says what is open. Then check:
 
 - every section but the nearly empty one has a picture, written with where it comes from: a photograph, a product frame, a still of the hero object from a new
   side, a chart of true figures. It is planned for all of them now: the story takes the work, and what is left for the second half is
   words. Two in a row without one is where a reader stops;
-- no pattern appears twice in a row;
+- no pattern appears twice in a row. A chapter is one row, and chapters that share one stage are one pattern;
 - the ground changes at least every three sections: a ground variant, a full-bleed image or band, or the
   3D world (`palette.md`);
 - density alternates: a dense section is followed by an open one;
 - where two neighbours show the same object, its side, scale and angle all change;
 - the words do not always stand at the left with the picture at the right: a third of the sections at most;
 - a thing stands somewhere. Cut out on flat colour it is a shop listing, in the price list too: give it a shelf, a bench, a wall;
-- every three sections have at least one full-bleed moment, and one that is nearly empty;
+- one section in three has a full-bleed moment, and one on the page is nearly empty;
 - the first screen's device comes back at the close, changed by what the visitor now knows. A page that spends its idea in the first
   act ends on a button.
 

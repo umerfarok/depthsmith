@@ -86,6 +86,21 @@ A chapter's own heading reads once, at the first beat, then fades and moves up b
 beats and the scene get its room. Measure the height in a `ResizeObserver`; under reduced motion, it
 stays.
 
+**What goes through.** The thread (`concept.md`) crosses every boundary, and the plan says as what. Ways to make it cross:
+
+| The next part starts with | Build |
+| --- | --- |
+| The same thing, moved | One element or one canvas over both parts; its place is read from an anchor in each |
+| The same thing, seen anew | The camera goes on into it or out of it, and the next part begins at that distance |
+| Its shape | A window, a card, a cut-out whose outline is the thing's own, at the same place and size as it was left |
+| Its state | The number, the label or the stamp it was given, on the first thing the next part shows |
+| Its light or its ground | The colour it stood on grows into the next ground (Ground shift, below) |
+
+Whatever holds it wears `data-thread`: `shoot.mjs --walk` says how much of the way down it is on the screen, and where it is gone.
+A scene that holds it for a part of its chapter only sets and removes the attribute itself. `shoot.mjs --at joins` shows every
+passage as a row of five pictures: a row in which one thing ends and an unrelated one begins is a cut. A page may have one, where
+the story turns.
+
 Anything that travels with the scroll ends *on* its destination (the card, the button, the slot it
 delivers to), over it in z-order, not beside it.
 

@@ -8,11 +8,16 @@ mounted and taken down. As a standalone `.depthsmith/example.html`, it is ported
 
 ## 1. Write the words first
 
-From `content.md`, the brief and `copy.md`, starting from the hero the opening already says:
+**Start from an empty page.** The old one is content, and nothing else: its sections, their order and its components stay behind.
+Going over what is there, with another hero, other colours and one more animation, gives the old page in a new coat, however often
+it is done.
+
+From `content.md`, the brief and `copy.md`, into `.depthsmith/words.md`, starting from the hero the opening already says:
 
 1. List the new page's sections as the visitor's questions, in order, each with its claim and proof.
 2. Give every item in `content.md` a home: a chapter of the story, a dense section, the close or the
-   footer. Mark each item with where it went.
+   footer. Mark each item in `content.md` with where it went. A list of facts stays as it is, since `content-diff.mjs` reads it: write
+   the homes of its lines under the storyboard.
 3. Add what the old page missed: the brief's truths it never said, and clearer words for what it said
    badly.
 4. Decide what is on show and what is a tap away. The first reading is short: one line of claim, one of proof. The rest of an old
@@ -23,8 +28,9 @@ Read the words alone before building anything: the page must sell with the 3D tu
 
 ## 2. Plan
 
-Write `.depthsmith/layout.md` (`craft.md`, section 4), with the form each section takes from the trade (`trade.md`, section
-3), and the system (`craft.md`, section 5; `type.md`).
+Write `.depthsmith/layout.md` (`craft.md`, section 4): the storyboard, then the form each section takes from the trade (`trade.md`,
+section 3). An insider reads it in words (`trade.md`, section 5). The system goes into the page's own stylesheet, as custom properties
+(`craft.md`, section 5; `type.md`).
 
 ## 3. Build the product's kit
 
@@ -49,11 +55,32 @@ put its close crops beside the photographs. A page of this kind cannot be better
 Build the first chapter in the look of the opening, and take in what the first look and the user said. Shoot both at 1440 by 900, 1280 by
 720 and 375 by 812 with `--sheet`, and lay them beside the bar. Go on when they hold.
 
-## 5. Build the whole page
+## 5. The page in grey
+
+Before the pictures are made, stand the whole page up below the opening, from the first screen to the footer. It takes about a
+quarter of an hour, it is the page itself and not a sketch beside it, and every grey box is replaced where it stands:
+
+- every section at its height, in its composition and on its ground, with its real words;
+- a flat grey box for every picture, vignette and scene that is still to come, with a few words in it: what it will show;
+- the thread as the simplest thing that can be told apart (its outline, its real label, a disc in its colour), and every move of
+  it: it comes in, changes, and passes from each part into the next as the storyboard says. Whatever holds it wears `data-thread`.
+
+```bash
+node <skill>/scripts/shoot.mjs <address> --widths 1440 --walk --at joins --out .depthsmith/shots/grey
+node <skill>/scripts/look.mjs <address> --retell
+```
+
+Look at the joins yourself first: each row is one passage, and one that is a cut is planned again now, while it costs a minute. The
+walk calls a grey box no picture, and is right: read what it says of the thread.
+Then send the letter. When the reader cannot tell the story, or says where it breaks, the plan is changed, and not the pictures.
+Aim for "Story: whole"; `done.mjs --step 4` takes no story that
+breaks in the first six tenths of the page.
+
+## 6. Build the whole page
 
 - The palette, from `palette.css` alone, and the type, with sized fallback fonts (`seo.md`).
 - The world, the hero object and the story's chapters (`three.md`, `motion.md`), each chapter showing one
-  step of the product working.
+  step of the product working. The thread takes its real form everywhere, down to the prices, the questions and the close.
 - The dense sections, each in the composition `layout.md` gave it, each showing the product with the story's data: plans,
   features and questions are designed, never pasted in as a template.
 - The signature interactions, each in the home the concept gave it.
@@ -62,12 +89,13 @@ Build the first chapter in the look of the opening, and take in what the first l
 
 Append the history line (`concept.md`) as soon as the page is built.
 
-## 6. Check and review
+## 7. Check and review
 
-`verify.md`, then the review (`critique.md`), which also says when to stop. A late detail is what breaks a frame rate or a line of words,
-and no still shows it: `perf.mjs` and `shoot.mjs --legible` run again after the last change.
+`verify.md`, then the review (`critique.md`), which also says when to stop. `done.mjs` says what is still owed. A late detail is
+what breaks a frame rate or a line of words, and no still shows it: `perf.mjs` and `shoot.mjs --legible` run again after the last
+change.
 
-## 7. Present it
+## 8. Present it
 
 Copy `templates/sheet.html` to `.depthsmith/sheet.html` and fill its `EXAMPLE` entry: the first screens before and after beside
 the category's (`before/`, `category/`), the example beside the bar at the same scroll positions, the live frames, the palette
@@ -77,7 +105,8 @@ Give the user:
 
 - the sheet's URL, or screenshots;
 - the idea in one plain line;
-- the coverage numbers, the score with who gave it, and what only they can improve (the *ask* lines of `fixes.md`);
+- the coverage numbers, the score with who gave it, what only they can improve (the *ask* lines of `fixes.md`), and the last lines of
+  `done.mjs` as it printed them, its waivers included;
 - one question: is it ready to go in as it is, or what should change?
 
 Write the decision into `state.md`.

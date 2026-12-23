@@ -2,7 +2,7 @@
 // depthsmith headless screenshots and audit, for agents without a browser tool.
 // Needs Node 22+ (built-in WebSocket) and Chrome, Edge or Chromium. Installs nothing.
 //
-// Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5 | sections] [--out dir]
+// Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5 | sections | joins] [--out dir]
 //                       [--wait 2500] [--settle 700] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet]
 //                       [--clip selector] [--styles selector]... [--no-3d] [--software]
 //                       [--wheel px] [--clean] [--eval code] [--legible] [--walk] [--no-words]
@@ -10,7 +10,9 @@
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
 //                     bottom at the viewport bottom for 1 (the engine's default chapter). A section shorter than the
 //                     screen goes from its bottom at the viewport bottom to its top at the viewport top. The word
-//                     sections stops once at every part of the page, and three times in a long one. Without --at, an
+//                     sections stops once at every part of the page, and three times in a long one. The word joins stops five
+//                     times on the way from each part into the next, and writes them a row each to joins-w<width>-1.jpg and on:
+//                     what comes through, and what is only cut off. Without --at, an
 //                     address with ?p= (engine.js) is shot where the page itself scrolled to
 //   --out             default .depthsmith/shots/<page>, one folder per page, so shooting a.html, b.html and
 //                     c.html never overwrites each other
@@ -19,7 +21,8 @@
 //   --settle          ms to wait after each scroll, once the scroll position has landed and 20 frames have
 //                     drawn (default 700); raise it for pages that ease their progress toward the scroll
 //   --audit           also runs scripts/audit.js in the page at each width. It prints the problems found, CLS and
-//                     LCP, and writes the full report to audit-w<width>.json in --out. Each width loads with the
+//                     LCP, and writes the full report to audit-w<width>.json in --out. A problem there fails the run (exit 3),
+//                     like the page's own. Each width loads with the
 //                     cache off, so LCP is comparable across widths.
 //   --content         scrolls the whole page once (so lazy sections render), runs scripts/content.js and writes
 //                     content-w<width>.json to --out: the page's inventory for content-diff.mjs
@@ -57,7 +60,9 @@
 //                     picture, 40 frames at most. A stretch of half a screen or more with nothing on it, or of a screen and
 //                     a half where nothing changes, is a problem. So are two screens and more that show no picture, only words and
 //                     lines. It prints a line for every part of the page: how much of its screens is picture, on which side, and
-//                     the most words on one of them. Product frames (ui-) count as pictures. With no --at, nothing else is shot
+//                     the most words on one of them. Product frames (ui-) count as pictures. It says how much of the page the
+//                     thread is on (references/concept.md): whatever holds it wears data-thread, and two and a half screens
+//                     without it are a problem. With no --at, nothing else is shot
 //   --no-words        hides every word and the header, so the picture has to say what trade this is (references/trade.md). File
 //                     names end in -nowords. Words drawn into the scene stay
 //   --software        draws on the processor instead of the GPU: slower, and the same on every machine
@@ -72,13 +77,13 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { aboutThePage, launch, sleep } from './chrome.mjs';
-import { runFolder } from './folder.mjs';
+import { receipt, runFolder } from './folder.mjs';
 import { compose } from './sheet.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const url = args.find((a) => /^(https?|file):/.test(a));
-if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5 | sections] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]... [--no-3d] [--legible] [--walk] [--no-words] [--clean] [--wheel px] [--eval code]'); process.exit(1); }
+if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5 | sections | joins] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]... [--no-3d] [--legible] [--walk] [--no-words] [--clean] [--wheel px] [--eval code]'); process.exit(1); }
 const widths = flag('widths', '1440,375').split(',').map((size) => {
   const [w, h] = size.split('x').map(Number);
   if (!(w > 0) || (size.includes('x') && !(h > 0))) { console.error(`--widths ${flag('widths')}: widths with commas, such as 1440,375, or whole screens, such as 1280x720,820x1180.`); process.exit(1); }
@@ -86,7 +91,7 @@ const widths = flag('widths', '1440,375').split(',').map((size) => {
 });
 // A stop is a page fraction ("0.5") or progress through a chapter ("#how:0.5").
 const placed = !flag('at') && !args.includes('--walk') && new URL(url).searchParams.has('p');
-const sections = flag('at') === 'sections';
+const joins = flag('at') === 'joins', sections = joins || flag('at') === 'sections'; // both find their stops in the page
 const stops = placed ? [{ label: 'placed', p: null }] : sections ? [] : (flag('at') ?? (args.includes('--walk') ? '' : '0')).split(',').filter(Boolean).map((token) => {
   const chapter = token.match(/^#([\w-]+):([\d.]+)$/);
   if (chapter) return { label: `${chapter[1]}-${String(Math.round(chapter[2] * 100)).padStart(3, '0')}`, id: chapter[1], p: Number(chapter[2]) };
@@ -137,7 +142,8 @@ const { send, on, open, evaluate, close } = await launch({ software, no3d });
 
 // Everything the page complains about, tagged with the width it happened at.
 const problems = [];
-let currentWidth = null;
+let currentWidth = null, stopped = Infinity;
+const audited = {};
 // On somebody else's page, their trackers' errors are not the page's: they are counted, and do not fail the run.
 const host = new URL(url).hostname.replace(/^www\./, '');
 const localPage = /^(localhost|127\.0\.0\.1|\[::1\]|)$|\.localhost$/.test(host);
@@ -196,6 +202,14 @@ const partStops = `(() => {
     return e.offsetHeight < innerHeight ? [{ label: name, part, p: 1, lands: true }] : e.offsetHeight < innerHeight * 1.5 ? [{ label: name, part, p: 0, lands: true }]
       : [5, 50, 95].map((p) => ({ label: name + '-' + String(p).padStart(3, '0'), part, p: p / 100 }));
   });
+})()`;
+
+// --at joins: from each part into the next, in five steps: the next one's top edge low on the screen, and at last at its top.
+const joinStops = `(() => { // none on a page of one part
+  ${partStops};
+  const name = (e, i) => e.id || e.tagName.toLowerCase() + '-' + (i + 1);
+  return window.__parts.slice(1).flatMap((e, i) => [0.85, 0.62, 0.4, 0.2, 0.02].map((low, n) => ({ part: i + 1, low, label: 'join' + String(i + 1).padStart(2, '0') + '-' + (n + 1),
+    says: 'join ' + (i + 1) + ', step ' + (n + 1) + ': ' + name(window.__parts[i], i) + ' to ' + name(e, i + 1) })));
 })()`;
 
 // The contact sheet is drawn by the browser too: each shot is scaled down to a JPEG as it is taken, and the
@@ -393,6 +407,13 @@ const wordsHere = `(() => {
   }
   return n;
 })()`;
+// Is whatever carries the thread on this screen? null when nothing on the page wears data-thread.
+const threadHere = `(() => {
+  const all = [...document.querySelectorAll('[data-thread]')];
+  return all.length ? all.some((e) => { const r = e.getBoundingClientRect(); return e.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > 40 && Math.min(r.right, innerWidth) - Math.max(r.left, 0) > 20; }) : null;
+})()`;
+const thread = {};
 const walkDown = async (w, h, size) => {
   await evaluate(typeReady);
   await evaluate(partStops);
@@ -402,7 +423,7 @@ const walkDown = async (w, h, size) => {
     const y = await evaluate(`(async () => { scrollTo({ top: ${i / steps} * (document.documentElement.scrollHeight - innerHeight), behavior: 'instant' }); await new Promise((r) => setTimeout(r, 120)); return scrollY; })()`);
     const { data } = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80, clip: { x: 0, y, width: w, height: h, scale: (w < 768 ? 110 : 226) / w } });
     const at = `p${(i / steps).toFixed(3)}`;
-    frames.push({ at, t: await evaluate(thumb(data)), section: await evaluate(`(() => { const n = window.__parts.findIndex((e) => { const b = e.getBoundingClientRect(); return b.top <= innerHeight / 2 && b.bottom > innerHeight / 2; }), e = window.__parts[n]; return e ? e.id ? '#' + e.id : e.tagName.toLowerCase() + ' ' + (n + 1) : ''; })()`) });
+    frames.push({ at, t: await evaluate(thumb(data)), thread: await evaluate(threadHere), section: await evaluate(`(() => { const n = window.__parts.findIndex((e) => { const b = e.getBoundingClientRect(); return b.top <= innerHeight / 2 && b.bottom > innerHeight / 2; }), e = window.__parts[n]; return e ? e.id ? '#' + e.id : e.tagName.toLowerCase() + ' ' + (n + 1) : ''; })()`) });
     if (i % every === 0 || i === steps) cells.push({ w, name: at, src: `data:image/jpeg;base64,${data}` });
     // Twice a screen is often enough to see where the pictures are.
     if (i % 2 === 0 || i === steps) {
@@ -433,6 +454,12 @@ const walkDown = async (w, h, size) => {
   stretches((f) => nothingOn(f.t), 0.5, 'nothing is on the screen');
   stretches((f, first) => !nothingOn(first.t) && unchanged(f.t, first.t), 1.5, 'scrolling changes nothing');
   stretches((f) => f.share < 0.1, 1.2, 'words and lines, and no picture,');
+  if (frames.some((f) => f.thread !== null)) {
+    const on = Math.round(100 * frames.filter((f) => f.thread).length / frames.length);
+    console.log(`the thread at ${size}: on ${on}% of the way down`);
+    thread[size] = on;
+    stretches((f) => f.thread !== true, 2.5, 'the thread is gone');
+  } else if (localPage) console.log(`the thread at ${size}: nothing on the page wears data-thread, so nobody can say where it goes`);
   strips.push({ size, cells });
 };
 
@@ -574,6 +601,7 @@ try {
       const lcp = report.lcp && typeof report.lcp === 'object' ? `${report.lcp.ms}ms on ${report.lcp.element}` : report.lcp;
       console.log(`audit ${size}: ${report.problems.length} problem(s), CLS ${report.cls}, LCP ${lcp}. Full report: ${file}`);
       for (const p of report.problems) console.log(`  - ${p}`);
+      audited[size] = report.problems.length;
     }
     if (content) {
       // Walk the page a viewport at a time so sections that render on scroll are in the DOM, then come back.
@@ -619,12 +647,15 @@ try {
     let stagesCome = true;
     // --legible: the words that were seen, and where the others should have been; those that were whole, and where the others were cut
     const legibleWords = new Set(), hidden = new Map(), wholeWords = new Set(), cutWords = new Map();
-    const here = sections ? await evaluate(partStops) : stops;
-    if (sections && !here.length) throw aboutThePage('--at sections: the page has no <section>, no <footer> and nothing in <main>');
+    const here = sections ? await evaluate(joins ? joinStops : partStops) : stops;
+    if (sections && !joins && !here.length) throw aboutThePage('--at sections: the page has no <section>, no <footer> and nothing in <main>');
+    if (joins && !here.length) console.log('--at joins: the page has only one part, and no passage from one to another');
+    stopped = Math.min(stopped, here.length);
     for (const stop of here) {
       const top = stop.id || sections
         ? `(() => { const el = ${sections ? `window.__parts[${stop.part}]` : `document.getElementById(${JSON.stringify(stop.id)})`};
              if (!el) throw new Error('--at: no element with id "${stop.id}"');
+             if (${stop.low !== undefined}) return el.getBoundingClientRect().top + scrollY - ${stop.low ?? 0} * innerHeight;
              const room = el.offsetHeight - innerHeight;
              const kept = ${sections} ? (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) + (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) : 0;
              return el.getBoundingClientRect().top + scrollY + (room < 0 ? 1 - ${stop.p} : ${stop.p}) * room - (${stop.lands ?? false} ? kept : 0); })()`
@@ -670,8 +701,8 @@ try {
       console.log(file);
       if (here.length > 2) seen.push(await evaluate(thumb(data)));
       if (sampleBoxes) console.log(`  median of ${sampleBoxes[size].join(',')}: ${await evaluate(medianOf(data, sampleBoxes[size]))}`);
-      const scale = clip ? Math.min(1, 640 / clip.width) : w < 768 ? 0.5 : 1 / 3;
-      if (sheet) sheetCells.push({ w, name: `${size} ${stop.label}`, src: await evaluate(shrink(data, scale)) });
+      const scale = clip ? Math.min(1, 640 / clip.width) : joins ? 372 / w : w < 768 ? 0.5 : 1 / 3; // five to a row for a join
+      if (sheet || joins) sheetCells.push({ w, size, name: stop.says ?? `${size} ${stop.label}`, src: await evaluate(shrink(data, scale)) });
     }
     for (const [text, at] of hidden) if (!legibleWords.has(text)) report('words', `${at}: "${text}" is on the screen and cannot be seen: something lies over it`);
     for (const [text, at] of cutWords) if (!wholeWords.has(text)) report('words', `${at}: "${text}" runs off the side of the screen, at this and every other stop`);
@@ -681,13 +712,20 @@ try {
       report('stuck', `all ${seen.length} shots show the same picture. The page is still loading (raise --wait), scrolls by its own script (--wheel 12000), or is a robot check (leave it, and take another site)`);
     }
   }
-  if (sheet || walk) await open('about:blank');
+  if (sheet || walk || joins) await open('about:blank');
   for (const strip of strips) {
     const file = join(out, `walk-${strip.size}${variant}.jpg`);
     writeFileSync(file, Buffer.from((await evaluate(compose(strip.cells, url))).split(',')[1], 'base64'));
     console.log(file);
   }
-  if (sheet) {
+  if (joins) for (const { name: size } of widths) {
+    const own = sheetCells.filter((c) => c.size === size);
+    for (let from = 0; from < own.length; from += 25) {
+      const file = join(out, `joins-${size}-${from / 25 + 1}${variant}.jpg`);
+      writeFileSync(file, Buffer.from((await evaluate(compose(own.slice(from, from + 25), `${url}: each row goes from one part of the page into the next`))).split(',')[1], 'base64'));
+      console.log(file);
+    }
+  } else if (sheet) {
     const title = `${url}${reducedMotion ? ' (reduced motion)' : ''}${no3d ? ' (no WebGL)' : ''}`;
     const jpeg = await evaluate(compose(sheetCells, title));
     const file = join(out, `sheet${variant}.jpg`);
@@ -702,8 +740,16 @@ if (problems.length) {
   console.error(`\n${problems.length} page problem(s):`);
   for (const p of problems) console.error(`  ${p}`);
   process.exitCode = 3;
+} else if (Object.values(audited).some(Boolean)) {
+  console.error(`\nThe audit found ${Object.values(audited).reduce((a, b) => a + b)} problem(s), listed above.`);
+  process.exitCode = 3;
 } else {
   console.log(`\nNo console errors, exceptions or failed requests${legible ? ', and every line of words is legible' : ''}.`);
 }
 if (productWords.size) console.log(`In the product's own frames, as the product itself has it: ${[...productWords].join('; ')}`);
 if (thirdParty) console.log(`${thirdParty} error(s) from other companies' scripts on this page, not counted.`);
+// By screen: a run of two that fails on the phone alone says so. How many stops it made says what "every line is legible" is worth.
+if (localPage) {
+  const found = Object.fromEntries(widths.map(({ name }) => [name, problems.filter((p) => p.startsWith(`[${name}]`)).length + (audited[name] ?? 0)]));
+  receipt('shoot', !process.exitCode, { url, problems: found, sections: sections && !joins, stops: stopped, legible, audit, content, walk, reducedMotion, no3d, noWords, ...(walk && { thread }) });
+}
