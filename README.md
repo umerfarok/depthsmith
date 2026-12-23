@@ -26,9 +26,9 @@ Saturday's peg is bare. Scrolling walks along the rail until somebody takes the 
 fall, or move Joe's Sunday start and see the light on the wall move with the hour. Built in Blender, filmed for the scroll, with no photograph and
 no 3D library on the page.
 ([concepts](examples/splitshift/concepts.md), [trade notes](examples/splitshift/trade.md), [page](examples/splitshift/sample.html),
-[source](examples/splitshift/source), [Blender script](examples/splitshift/model/rail.py), [the whole page as a video](docs/splitshift.mp4))
+[source](examples/splitshift/source), [Blender script](examples/splitshift/model/rail.py), [the whole page as a video](https://cdn.jsdelivr.net/gh/umerfarok/depthsmith@main/docs/splitshift.mp4))
 
-[![Splitshift sample: scrolling along a peg rail of aprons, one for each shift of a café's week, to the one bare peg on Saturday](docs/splitshift.webp)](docs/splitshift.mp4)
+[![Splitshift sample: scrolling along a peg rail of aprons, one for each shift of a café's week, to the one bare peg on Saturday](docs/splitshift.webp)](https://cdn.jsdelivr.net/gh/umerfarok/depthsmith@main/docs/splitshift.mp4)
 
 The next three each began as a one-page README: no logo, no photographs, no page (Tare also had two product screens). Every object in them is
 drawn in code.
