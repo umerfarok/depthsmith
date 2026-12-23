@@ -52,7 +52,7 @@ Agent-built 3D landing pages fail in seven ways. Every step below exists to stop
 - Start what does not depend on something else at the same time: the bar's sites, the page's inventory and the theme report
   are separate commands, three shoots at most together. `perf.mjs` runs alone.
 - Settle the cheap things first. A colour changed on the identity board costs a minute; on a finished page, a day.
-- Never sit and wait. Renders run in the background, in one queue, while you write the next section. Collect the changes to a scene and
+- Never sit and wait. Long renders wait for each other by themselves: start them in the background and write the next section. Collect the changes to a scene and
   render them together, and keep films as drafts until the last review (`three.md`, "A film").
 - Look at the clock at the end of every step, and write the time into `state.md`. Aim to show the opening within the first hour and
   the finished page within three. A step that runs over is cut to what matters, not continued.

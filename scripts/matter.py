@@ -3,8 +3,10 @@
 #   wood('ash', linear('#d9b98a'), along='z')              growth lines, pores and flecks along the part's own axis
 #   brushed('steel', linear('#d2d4d6'), along='x')         sheet and bar: straight marks one way, and the hands since
 #   lathed('brass', linear('#e6cd92'), axis='z')           whatever is round: fine rings about its axis, and a fan of light
+#   wood('top', linear('#c49a62'), along='x', boards=0.15)  anything wider than a hand is glued from boards
 #   cast('body', role('object'))                           paint or enamel over a casting: a skin that is not quite flat. More coat is
 #                                                          more mirror, and washes a colour that has to stay the brand's
+#   paint('door', role('object'))                          a large flat panel, sprayed: a car, a fridge, a machine. cast() makes clouds there
 #   stone('step', linear('#b9b2a6'))                       a ground of grains and specks
 #   cloth('felt', role('action'), thread=0.0007)           a weave
 #   bricks('wall', linear('#a4553a'), linear('#cfc4b2'))   courses, each brick a tone of its own
@@ -88,15 +90,32 @@ def make(name):
     m = bpy.data.materials.new(name)
     return m, Graph(m)
 
-def wood(name, color, dark=None, along='z', line=0.0045, fleck=0.001, flecks=0.3, late=0.26, roughness=0.42, coat=0.1):
+def wood(name, color, dark=None, along='z', line=0.0045, fleck=0.001, flecks=0.3, late=0.26, roughness=0.42, coat=0.1, boards=0):
     """line: between two growth lines; fleck: how long a fleck is wide, near 0; flecks and late: how dark the flecks and the lines are.
-    Close woods (maple, pear): fleck 0.0007, flecks 0.15. Open ones (oak, ash, walnut): fleck 0.0015, flecks 0.45, late 0.4."""
+    Close woods (maple, pear): fleck 0.0007, flecks 0.15. Open ones (oak, ash, walnut): fleck 0.0015, flecks 0.45, late 0.4.
+    boards: the width of the boards that a wide thing is glued from, 0.12 to 0.18. No tree gives a table top in one piece."""
     m, g = make(name)
     dark = dark or tint(color, 0.5, 0.18)
-    # Growth lines are the contours of a slow hill, cut by the surface: close together here, a wide flame there. Every fleck and pore
-    # sits thicker where a line is.
-    ring = g.math('FRACT', g.math('MULTIPLY', g.noise(g.place(along, 11.0), line * 11, detail=1.2, rough=0.3, bend=0.12), 30.0))
-    lines = g.math('SUBTRACT', g.step(ring, 0.45, 0.96), g.step(ring, 0.96, 1.0))
+    # A tree is rings about a heart, and a board is cut beside it: lines close together at its edges, wide arches in its middle where
+    # the heart leans. Each part, and each board of a wide one, has a heart of its own, some twenty lines away.
+    own = [g.add('ShaderNodeSeparateXYZ', _out=i, Vector=g.own()) for i in range(3)]
+    length = own.pop('xyz'.index(along))
+    lot, seam = g.add('ShaderNodeObjectInfo', _out=5), None
+    if boards:
+        each = [g.math('FLOOR', g.math('ADD', g.math('DIVIDE', side, boards), 0.5)) for side in own]
+        own = [g.math('SUBTRACT', side, g.math('MULTIPLY', n, boards)) for side, n in zip(own, each)]
+        lot = g.add('ShaderNodeTexWhiteNoise', _set={'noise_dimensions': '3D'}, Vector=g.add('ShaderNodeCombineXYZ', X=each[0], Y=each[1], Z=g.math('MULTIPLY', lot, 97.0)))
+        seam = g.step(g.math('MAXIMUM', *(g.math('ABSOLUTE', side) for side in own)), boards / 2 - 0.0007, boards / 2 - 0.0002)
+    turn = g.math('MULTIPLY', lot, 2 * math.pi)
+    away = g.math('ADD', g.math('ADD', line * 16, g.math('MULTIPLY', g.math('FRACT', g.math('MULTIPLY', lot, 17.0)), line * 10)), g.math('MULTIPLY', length, 0.035))
+    off = []
+    for side, way, size in zip(own, ('COSINE', 'SINE'), (0.31, 0.23)):
+        sway = g.math('MULTIPLY', g.math('SUBTRACT', g.noise(g.place(along, 6.0), size * line * 90, detail=2, rough=0.45), 0.5), line * 9)
+        off.append(g.math('ADD', g.math('SUBTRACT', side, g.math('MULTIPLY', g.math(way, turn), away)), sway))
+    years = g.math('DIVIDE', g.math('SQRT', g.math('ADD', g.math('POWER', off[0], 2.0), g.math('POWER', off[1], 2.0))), line)
+    # Good years and lean ones.
+    ring = g.math('FRACT', g.math('ADD', years, g.math('MULTIPLY', g.noise(g.add('ShaderNodeCombineXYZ', X=years, Y=g.math('MULTIPLY', lot, 50.0)), 5.0, detail=1), 3.0)))
+    lines = g.math('SUBTRACT', g.step(ring, 0.35, 0.94), g.step(ring, 0.94, 1.0))
     def near_line(pattern, by): return g.math('ADD', pattern, g.math('MULTIPLY', lines, by))
     # No two flecks are cut alike: long ones, short faint ones, and places with hardly any.
     crowd = g.step(g.noise(g.place(along, 1.8), 0.017, detail=2, rough=0.6), 0.36, 0.68)
@@ -107,7 +126,9 @@ def wood(name, color, dark=None, along='z', line=0.0045, fleck=0.001, flecks=0.3
     pores = g.step(near_line(g.noise(g.place(along, 15.0), fleck * 0.24, detail=2, rough=0.6), 0.06), 0.55, 0.72)
     slow = g.step(g.noise(g.place(along, 3.5), 0.085, detail=2.5), 0.3, 0.7)
     tone = g.mix(slow, tint(color, 0.93, 0.03), tint(color, 1.05, -0.02))
+    if boards: tone = g.mix(g.math('FRACT', g.math('MULTIPLY', lot, 7.0)), tone, tint(color, 0.86, 0.04))
     tone = g.mix(g.math('MULTIPLY', lines, late), tone, dark)
+    if boards: tone = g.mix(g.math('MULTIPLY', seam, 0.45), tone, tint(dark, 0.6))
     tone = g.mix(g.math('MULTIPLY', pores, 0.22), tone, dark)
     g.set('Base Color', g.mix(g.math('MULTIPLY', marks, flecks), tone, tint(dark, 0.85)))
     g.set('Roughness', g.math('ADD', g.math('MULTIPLY', pores, 0.14), g.step(slow, 0.0, 1.0, roughness - 0.05, roughness + 0.06)))
@@ -152,6 +173,17 @@ def cast(name, color, grain=0.0009, roughness=0.42, coat=0.15):
     g.set('Roughness', g.step(slow, 0.3, 0.72, roughness - 0.07, roughness + 0.1))
     g.set('Coat Weight', coat); g.set('Coat Roughness', 0.08)
     g.bump(skin, grain * 0.06)
+    return m
+
+def paint(name, color, roughness=0.38, coat=1.0):
+    # The colour is even: what moves over a painted panel is the room, a little broken by a skin that dried as it ran.
+    m, g = make(name)
+    g.set('Base Color', color); g.set('Roughness', roughness)
+    g.set('Coat Weight', coat); g.set('Coat Roughness', 0.04)
+    skin = g.tree.nodes.new('ShaderNodeBump')
+    skin.inputs['Distance'].default_value = 0.000012
+    g.put(g.noise(g.place(), 0.005, detail=1), skin.inputs['Height'])
+    g.set('Coat Normal', skin.outputs[0])
     return m
 
 def stone(name, color, grain=0.0016, speck=0.25, roughness=0.75):
@@ -264,4 +296,4 @@ def worn(m, edge=0.35, dirt=0.35, size=0.003):
     g.set('Roughness', g.math('ADD', shine, g.math('SUBTRACT', g.math('MULTIPLY', dark, 0.25), g.math('MULTIPLY', rubbed, 0.08))))
     return m
 
-ALL = {f.__name__: f for f in (wood, brushed, lathed, cast, stone, cloth, bricks, glass, liquid, printed, worn)}
+ALL = {f.__name__: f for f in (wood, brushed, lathed, cast, paint, stone, cloth, bricks, glass, liquid, printed, worn)}

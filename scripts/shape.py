@@ -199,7 +199,14 @@ def sheet(name, place, wide, high, mat, thick=0.0, steps=(120, 60)):
     if thick:
         m = o.modifiers.new('thick', 'SOLIDIFY')
         m.thickness, m.offset = thick, 1
-    return finish(o, mat, angle=180)
+    finish(o, mat, angle=180)
+    if thick:
+        # Paper bends, and its edge does not: smoothed over the edge, a flat card shines like a bent sheet of metal.
+        sides = {}
+        for f in data.polygons:
+            for key in f.edge_keys: sides[key] = sides.get(key, 0) + 1
+        for e in data.edges: e.use_edge_sharp = sides[e.key] == 1
+    return o
 
 # Stuck on by hand: tilt, in degrees, a hair out of true. Its front toward -y, like the front of everything.
 def label(name, wide, high, mat, r=None, at=(0, 0, 0), thick=0.00012, tilt=0.4):

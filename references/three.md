@@ -242,13 +242,14 @@ node <skill>/scripts/model.mjs .depthsmith/model/<object>.py --palette .depthsmi
 ### Matter
 
 One smooth colour is what makes a thing look computed, however well it is shaped. `scripts/matter.py` has what real things are
-made of, ready in any build script: `wood()`, `brushed()` (sheet and bar), `lathed()` (whatever is round), `cast()` (paint,
-enamel, a casting), `stone()`, `cloth()`, `bricks()`, `glass()`, `liquid()`, `printed()`, and `worn()`, which rubs the edges of
+made of, ready in any build script: `wood()`, `brushed()` (sheet and bar), `lathed()` (whatever is round), `cast()` (a casting,
+plastic, small enamelled things), `paint()` (large flat panels: a car, a fridge), `stone()`, `cloth()`, `bricks()`, `glass()`, `liquid()`, `printed()`, and `worn()`, which rubs the edges of
 any of them and darkens the corners. Its head says what each takes.
 
 - Sizes are real: the width between two growth lines, of a thread, of a brick. Take them from a photograph with something in it
   whose size you know. Grain at three times its size is what turns a box into a toy.
-- Grain runs the length of a board: one material for each direction (`along`), and the ends of a board show the rings.
+- Grain runs the length of a board: one material for each direction (`along`), and the ends of a board show the rings. Whatever is
+  wider than a hand is glued from boards: `boards=0.15`.
 - Metal is the picture of its room. Give it lamps with edges, a dark side, and something of the page's colour to mirror; and pale
   colours, since brass in the hand is lighter than the word.
 - Every object starts its pattern somewhere else, so a row of things is a row of different things. Vary the shape a little too.
@@ -284,8 +285,13 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
 ```
 
 - **Frames** come to 15 to 40 KB at 1600px, twice that where the picture is full of detail, so 60 of them are 1 to 4 MB: load
-  them near their chapter, with frame 0 as the poster in the HTML. 40 to 60 for a slow move, 90 for a turn. A few seconds each
-  to make: run the whole film in the background, alone on the graphics card, and go on with `--resume` if it stops halfway.
+  them near their chapter, with frame 0 as the poster in the HTML. 40 to 60 for a slow move, 90 for a turn. Above 2 MB for one film,
+  take fewer frames first, then `--quality 72`: nobody sees either while it moves. A few seconds each to make, and many times that
+  while something else uses the graphics card. Run it in the background: a second one waits until the first is done. `--resume` goes
+  on with one that stopped halfway.
+- **One script, many films.** A page needs several, and they share their things. Name them: `shot_night(p)`, with its own
+  `light_night(hour)` and `set_night()` where it needs them, filmed by `--shot night` into a folder of that name.
+  `--shot night,close` makes both, and builds the scene once.
 - **Drafts until the last review.** Every change to the scene makes its whole film again, and that is where a run waits. While the page
   is still changing, play the film small and coarse (`--widths 800 --samples 24`), and make only the places where the scroll rests at
   full size: `--widths 1600 --sharp 0,0.5,1`. Those are what a reviewer sees. After the last review's fixes, run the full line once,
@@ -295,6 +301,10 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
 - **Sharp where it rests.** A film is a little soft, which nobody sees while it moves and everybody sees when it stops. Once the
   frames are made, run the same line again with `--sharp 0,0.5,1`, the places where the words hold the scroll, and give the
   pictures to `createSequence()` as `sharp`. They take the film's place at rest, half as large again.
+- **Drawn beside filmed.** A drawer, a label or a machine made of CSS is the cheapest thing on a page that also shows the filmed one.
+  Take a still of it from the same script, and lay the words on that.
+- **An upright tablet** gets the phone's tall film, cropped at its top or its foot. Look at 820 by 1180, and give
+  `createSequence()` the point that has to stay in view (`at`).
 - **Live beside filmed.** The two stand on one page and are compared: the live scene takes the same model with its `--skin`, the
   same matter, the same lamps' places and warmth in its studio, and keeps the distance at which it holds. Where it still looks
   poorer, film the section and let the hand choose the frame.
@@ -309,7 +319,8 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
 - **A film can answer a hand.** Dragging a slide or pressing a button can choose the frame, as the scroll does. It is live enough
   where the thing has one way to move.
 - **Words** stand beside it in the page, never in the film. What the film shows is described in the section's text.
-- Reduced motion and no script show the frame that says most, as an image.
+- Reduced motion and no script show the frame that says most, as an image. Where the film changes what is said (shut, then open), both
+  ends stand in the HTML, each beside its words.
 
 A film cannot follow the pointer, open at a tap or change its colour: where the visitor acts on the object, it is live.
 

@@ -53,6 +53,7 @@
     --scrim: var(--paper);   /* behind the words on phones: the ground they sit on (--ground on a dark page) */
   }
   * { box-sizing: border-box; margin: 0; }
+  html { scroll-padding-top: var(--bar); }  /* a link lands with its heading below the header, not behind it */
   body { background: var(--paper); color: var(--ink); font: 400 17px/1.6 var(--body); }
   a { color: inherit; }
   .action { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px;

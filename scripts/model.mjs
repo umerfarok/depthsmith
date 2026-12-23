@@ -10,7 +10,7 @@
 //                role('object')                      a colour of palette.css, ready for a shader
 //                material('enamel', role('object'), roughness=0.3, coat=1, metallic=0)
 //                finish(obj, enamel, bevel=0.002, smooth=2)   rounds the edges, smooths, and gives the material
-//                wood(), brushed(), lathed(), cast(), stone(), cloth(), bricks(), glass(), liquid(), printed(), worn()
+//                wood(), brushed(), lathed(), cast(), paint(), stone(), cloth(), bricks(), glass(), liquid(), printed(), worn()
 //                                                    real matter: scripts/matter.py says what each takes
 //                turned(), cut(), loft(), bent(), wheel(), screw(), coil(), carved(), poured(), sheet(), label(), joined()
 //                                                    made things: scripts/shape.py
@@ -39,14 +39,20 @@
 //              --height 0.5625 of the width; more than 1 is for a phone, and shot(p, tall) hears of it. --widths, --samples 128,
 //              --quality 82, --clear for no ground, --stands for the shadow on it, --resume to go on with a film that was cut short. Then, once the film is made, the same line with --sharp 0,0.5,1: a picture half as
 //              large again for each place where the scroll comes to rest, laid beside the frames
+//   --shot     night,close: the films of shot_night(p) and shot_close(p) in the same script, one after another, each into a folder of its
+//              name (night/film-w1600). Beside each the script may have light_night(hour), its own light, and set_night(), which builds what
+//              only that film shows and hides what it does not (o.hide_render = True)
 //   --still    frame 0 alone, for a poster, a phone still or the social picture
 //   --without  parts to leave out of the pictures, by name (cover,screws), to see or show what is behind them. The model keeps them
+//
+// Long renders (--film, --turn, --bake) wait for each other by themselves, across projects. Start them all, and go on with the page.
 //
 // The light is the studio of blocks/studio.js where the script has none, and the colours are tone-mapped as the stage does it, so a photograph and the
 // live scene can stand on one page.
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { connect, createServer } from 'node:net';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync } from 'node:zlib';
 
@@ -56,7 +62,7 @@ if (source !== null) check();
 function check() {
   if (!source || source.startsWith('--')) { console.error('Usage: node model.mjs <build.py | model.blend | model.glb> [--palette palette.css] [--look] [--glb out.glb] [--turn 72] [--out dir]'); process.exit(1); }
   if (!existsSync(source)) { console.error(`No file ${resolve(source)}`); process.exit(1); }
-  const known = ['palette', 'look', 'close', 'glb', 'draco', 'skin', 'bake', 'hours', 'samples', 'turn', 'widths', 'view', 'height', 'lens', 'on', 'film', 'at', 'sharp', 'quality', 'clear', 'stands', 'resume', 'still', 'without', 'out'];
+  const known = ['palette', 'look', 'close', 'glb', 'draco', 'skin', 'bake', 'hours', 'samples', 'turn', 'widths', 'view', 'height', 'lens', 'on', 'film', 'at', 'sharp', 'quality', 'clear', 'stands', 'resume', 'still', 'without', 'shot', 'out'];
   const odd = args.filter((a) => a.startsWith('--') && !known.includes(a.slice(2)));
   if (odd.length) { console.error(`No option ${odd.join(', ')}. There are: ${known.map((k) => `--${k}`).join(' ')}`); process.exit(1); }
 }
@@ -69,6 +75,37 @@ if (asked && !existsSync(asked)) { console.error(`BLENDER_PATH is ${asked}, and 
 const blender = [asked, ...onPath, ...installed, '/Applications/Blender.app/Contents/MacOS/Blender', '/snap/bin/blender'].filter(Boolean).find((p) => existsSync(p));
 if (!blender) { console.error('No Blender found. Set BLENDER_PATH, or build the object in code (references/three.md, "Where the object comes from").'); process.exit(1); }
 if (source === null) { console.log(blender); process.exit(0); }
+
+// Two long renders at once each take more than twice as long, and one may come out black. So a film, a turn and a bake wait for each other,
+// whichever project they belong to; a quick look goes straight through. The one that renders holds a port, which the system takes
+// back when it ends, however it ends.
+const QUEUE = 27391, HELLO = 'depthsmith renders ';
+const has = (name) => args.includes(`--${name}`);
+if (has('turn') || has('bake') || (has('film') && !has('at'))) {
+  const me = `${HELLO}${basename(source)}${has('shot') ? ` ${args[args.indexOf('--shot') + 1]}` : ''} (process ${process.pid})\n`;
+  for (let told = false; ;) {
+    const server = createServer((line) => { line.on('error', () => {}).unref(); line.write(me); });
+    const mine = await new Promise((done, broken) => {
+      server.once('error', (e) => (e.code === 'EADDRINUSE' ? done(false) : broken(e))).listen(QUEUE, '127.0.0.1', () => done(true));
+    });
+    if (mine) { server.unref(); break; }
+    // The line stays open as long as the other one renders.
+    await new Promise((done, broken) => {
+      const line = connect(QUEUE, '127.0.0.1').setEncoding('utf8');
+      const strange = () => broken(new Error(`Another program holds port ${QUEUE}, by which long renders wait for each other. Close it and start again.`));
+      const late = setTimeout(strange, 5000);
+      let heard = '';
+      line.on('data', (said) => {
+        heard += said;
+        if (!heard.endsWith('\n')) return;
+        clearTimeout(late);
+        if (!heard.startsWith(HELLO)) return strange();
+        if (!told) console.log(`waiting: ${heard.trim()}`);
+        told = true;
+      }).on('error', () => {}).on('close', () => { clearTimeout(late); done(); });
+    });
+  }
+}
 
 const run = spawn(blender, ['--background', '--factory-startup', '--python-exit-code', '1', '--python', join(dirname(fileURLToPath(import.meta.url)), 'model.py'), '--', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
 // Stopped halfway, it takes its Blender along: one that renders on alone holds the graphics card for nobody.

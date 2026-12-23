@@ -7,7 +7,7 @@
 // Usage: node look.mjs <url> [--bar a.png,b.png,c.png] [--stops 26] [--until 1] [--out folder]
 //   --bar     pictures of other pages at 1440 as shoot.mjs named them (w1440-p050.png): each is paired with ours at the same place
 //   --stops   how many pictures from top to bottom, for each of the two screens. A long pinned story needs more
-//   --until   where to stop, from 0 to 1: the end of the opening, when only that is built
+//   --until   where to stop: '#opening', the end of the part with that id, or a place from 0 to 1. For when only the opening is built
 //   --out     the folder. A new one in the system's temporary files without it
 // Exits 3, as shoot.mjs does, when the page itself has problems: they are printed, and are yours to fix before anybody looks.
 import { spawn } from 'node:child_process';
@@ -21,8 +21,8 @@ const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[
 const fail = (message) => { console.error(message); process.exit(1); };
 const url = args.find((a) => /^https?:/.test(a));
 if (!url) fail('Usage: node look.mjs <url> [--bar a.png,b.png,c.png] [--stops 26] [--until 1] [--out folder]');
-const bar = (flag('bar') ?? '').split(',').filter(Boolean).map((f) => resolve(f)), stops = Number(flag('stops', 26)), until = Number(flag('until', 1));
-if (!(stops > 1) || !(until > 0 && until <= 1)) fail('--stops is a number above 1, --until a place from 0 to 1.');
+const bar = (flag('bar') ?? '').split(',').filter(Boolean).map((f) => resolve(f)), stops = Number(flag('stops', 26)), part = flag('until')?.match(/^#[\w-]+$/)?.[0], until = part ? 1 : Number(flag('until', 1));
+if (!(stops > 1) || !(until > 0 && until <= 1)) fail('--stops is a number above 1, --until a place from 0 to 1, or the #id of the part that ends there.');
 for (const f of bar) {
   if (!existsSync(f)) fail(`--bar: no picture ${f}`);
   if (!/w1440-p\d{3}/.test(f)) fail(`--bar: ${f} does not say where on its page it was taken. Give one that shoot.mjs made: w1440-p050.png`);
@@ -39,12 +39,12 @@ const run = (script, ...rest) => new Promise((done) => {
   child.on('close', (code) => done({ code, said }));
 });
 const at = Array.from({ length: stops }, (_, i) => Math.round(1000 * until * i / (stops - 1)) / 1000);
-const place = (file) => Number(file.match(/-p(\d{3})/)[1]) / 100;
+const place = (file) => Number(file.match(/-p?(\d{3})\.png$/)[1]) / 100;
 
 // Two browsers at once, and no more: a third makes the first two miss their frames.
 const screens = [['desktop', 1440, 900], ['phone', 375, 812]];
 const raw = join(out, 'raw');
-const shot = await Promise.all(screens.map(([name, w, h]) => run('shoot.mjs', url, '--widths', w, '--height', h, '--at', at.join(','), '--legible', '--out', join(raw, name))));
+const shot = await Promise.all(screens.map(([name, w, h]) => run('shoot.mjs', url, '--widths', w, '--height', h, '--at', at.map((p) => (part ? `${part}:${p}` : p)).join(','), '--legible', '--out', join(raw, name))));
 const count = {}, ours = [];
 for (const [i, [name]] of screens.entries()) {
   const { code, said } = shot[i];

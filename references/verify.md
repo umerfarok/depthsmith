@@ -8,29 +8,25 @@ Report results as measured numbers, never estimates. If something was not checke
 
 ## Shoot
 
-With `.depthsmith` served on port 4477 (the project's root instead, when the example uses the project's own files). Replace
-`chapter` with the id of each pinned section:
+With `.depthsmith` served on port 4477 (the project's root instead, when the example uses the project's own files):
 
 ```bash
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --at 0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.75,0.8,0.85,0.9,0.95,1 --legible --audit --content --sheet --out .depthsmith/after
-node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1280 --height 720 --at '#chapter:0.05,#chapter:0.3,#chapter:0.5,#chapter:0.7,#chapter:0.95' --sheet --legible --out .depthsmith/shots/laptop
-node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 375 --height 667 --at '0,#chapter:0.5' --sheet --legible --out .depthsmith/shots/short-phone
-node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 820 --height 1180 --at 0,0.2,0.4,0.6,0.8,1 --sheet --legible --out .depthsmith/shots/tablet
-node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1180 --height 820 --at 0,0.2,0.4,0.6,0.8,1 --sheet --legible --out .depthsmith/shots/squarer
-node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1920 --height 1080 --at 0,0.2,0.4,0.6,0.8,1 --sheet --legible --out .depthsmith/shots/wide
-node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --reduced-motion --at 0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1 --sheet --legible --out .depthsmith/shots/rm
+node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1280x720,375x667,820x1180 --at sections --sheet --legible --out .depthsmith/shots/sizes
+node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1180x820,1920x1080 --at sections --sheet --legible --out .depthsmith/shots/wide
+node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --reduced-motion --at sections --sheet --legible --out .depthsmith/shots/rm
 node <skill>/scripts/shoot.mjs http://127.0.0.1:4477/example.html --widths 1440,375 --walk --out .depthsmith/shots/walk
 node <skill>/scripts/content-diff.mjs .depthsmith/before/content-w1440.json .depthsmith/after/content-w1440.json
 ```
 
+- `--at sections` stops once at every part of the page, where a link to it lands, and three times in a long or pinned one. A heading
+  behind the menu there is a fault: `scroll-padding-top` on `html`, as high as the menu. Two of these lines can run at the same time.
 - A scene framed by eye at 1440 by 900 breaks at another shape: 1180 by 820 (a tablet on its side, a window beside another) is where
   the words slide off the edge, and 1920 by 1080 is where the set ends too soon.
 - `#chapter:0.5` is halfway through the pinned section with id `chapter`. Shoot the joins too: plain fractions between two
   chapters (`--at 0.22,0.24,0.26`). That is where a camera flies through a wall and words cross the wrong ground.
 - Where something enters or crosses the picture, take ten stops close together with `--legible`, at 1440 by 900 and 375 by 667.
   The menu is words too, and what comes in from above passes behind it.
-- Pick each section's stop with its heading in view. A heading cut by the top edge of a shot reads as a
-  layout fault to a reviewer.
 - `shoot.mjs` lists console errors and warnings, exceptions and failed requests, and exits with 3 if there are any. A shader's
   faults arrive as warnings.
 - If a page eases its progress toward the scroll position, raise `--settle` until two runs of the same

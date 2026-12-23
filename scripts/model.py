@@ -130,6 +130,7 @@ def camera(at, to, lens=50, focus=None, sharp=None, roll=0.0):
         cam.data.dof.focus_distance, cam.data.dof.aperture_fstop = away, max(0.1, sharp * (lens / 1000) ** 2 / (2 * 0.00003 * away ** 2))
 
 light = shot = apart = None
+shots, sets = flag('shot', '').split(',') if flag('shot') else [''], {}
 if source.endswith('.blend'): bpy.ops.wm.open_mainfile(filepath=source)
 else:
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -139,6 +140,19 @@ else:
         build = {'bpy': bpy, 'math': math, 'Vector': Vector, 'role': role, 'linear': linear, 'material': material, 'finish': finish, 'sky': sky, 'lamp': lamp, 'pane': pane, 'camera': camera, **matter.ALL, **shape.ALL, '__file__': source, '__name__': 'build'}
         exec(code, build)
         light, shot, apart = build.get('light'), build.get('shot'), build.get('apart')
+        # One script, many films: shot_night(p) is filmed by --shot night, under light_night(hour) where there is one, and set_night() builds
+        # and hides what only that film has. Every set is made now, and put away until its turn comes.
+        for name in filter(None, shots):
+            if f'shot_{name}' not in build:
+                there = [k[5:] for k in build if k.startswith('shot_')]
+                fail(f'--shot {name}: the script has no shot_{name}(p). ' + (f'It has {", ".join(there)}' if there else 'It has none by name'))
+            before = {o: (o.hide_render, o.matrix_basis.copy()) for o in bpy.data.objects}
+            build.get(f'set_{name}', lambda: None)()
+            bpy.context.view_layer.update()
+            sets[name] = {o: (o.hide_render, o.matrix_basis.copy()) for o in bpy.data.objects if o.type != 'LIGHT'}  # light() has its own
+            for o in bpy.data.objects:
+                o.hide_render, o.matrix_basis = before[o] if o in before else (True, o.matrix_basis)
+        bpy.context.view_layer.update()
     else: fail('model.mjs takes a .py that builds the object, a .blend or a .glb')
 scene = bpy.context.scene
 if bpy.context.mode != 'OBJECT': bpy.ops.object.mode_set(mode='OBJECT')  # a .blend saved in the middle of an edit
@@ -189,7 +203,8 @@ def named(option, name):
 
 baked, skin, film = flag('bake'), flag('skin'), flag('film')
 pictures = bool({'--look', '--turn', '--still', '--close', '--film'} & set(args))
-if film and not shot: fail('--film: the script has no shot(p) to call')
+if flag('shot') and not film: fail('--shot names a film: say of how many frames, as in --film 60 --shot night')
+if film and not shot and not sets: fail('--film: the script has no shot(p) to call' + (', but others: name them with --shot' if source.endswith('.py') and any(k.startswith('shot_') for k in build) else ''))
 if '--resume' in args and (not film or flag('at')): fail('--resume goes on with a film that was cut short: name it, with its number of frames, as in --film 60')
 if '--stands' in args and not film: fail('--stands puts a floor under a film. A still and a turn have theirs')
 if film and int(film) < 2: fail('--film: how many frames? It takes two or more')
@@ -215,7 +230,7 @@ if baked or skin or pictures:
             cycles.device = 'GPU'
             break
     # Through a full bottle light passes a dozen surfaces; stopped halfway, the picture is black there.
-    deep = 32 if any(principled(m) and has(principled(m), 'Transmission Weight') for m in used()) else 12
+    deep = 32 if any(m.node_tree and principled(m) and has(principled(m), 'Transmission Weight') for m in bpy.data.materials) else 12
     cycles.max_bounces = cycles.transmission_bounces = deep
     if deep > 12: cycles.transparent_max_bounces, cycles.volume_bounces, cycles.sample_clamp_indirect = 32, 16, 8
     say(f'rendering on the {"graphics card" if cycles.device == "GPU" else "processor: slow, so keep --samples and --turn low"}')
@@ -588,14 +603,17 @@ scene.render.image_settings.file_format = 'WEBP'
 scene.render.image_settings.quality = int(flag('quality', 82))
 
 # A film: the script's own camera, moved by the scroll. shot(p) sets it for every p from 0 to 1, and moves what moves.
-if film:
+for name in shots if film else ():
+    usual = light
+    if name: shot, light = build[f'shot_{name}'], build.get(f'light_{name}', light)
     relight(hours[0])
+    places, shown_before = stood(), [(o, o.hide_render) for o in scene.objects]
+    for o, (hidden, at) in sets.get(name, {}).items(): o.hide_render, o.matrix_basis = hidden, at
     # Things that stand on the page need a floor that shows their shadow and nothing else, and that no glass or metal mirrors.
     if '--stands' in args:
         bpy.ops.mesh.primitive_plane_add(size=reach * 40, location=(middle.x, middle.y, low.z - reach / 2000))
         bpy.context.object.is_shadow_catcher, bpy.context.object.visible_glossy = True, False
         bpy.context.object.name = 'film-floor'
-    places = stood()
     shape = float(flag('height', 0.5625))
     tall = shape > 1
     count, asked, sharp = int(film), flag('at') or flag('sharp'), '--sharp' in args
@@ -606,7 +624,7 @@ if film:
     for wide in map(int, flag('widths', '780' if tall else '1600').split(',')):
         width = round(wide * 1.5) if sharp else wide
         scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = width, round(width * shape), 100
-        folder, shown = os.path.join(out, f'{"try" if asked and not sharp else "film"}{"-tall" if tall else ""}-w{wide}'), []
+        folder, shown = os.path.join(out, name, f'{"try" if asked and not sharp else "film"}{"-tall" if tall else ""}-w{wide}'), []
         if '--resume' in args:
             # The last one may have been cut off as it was written.
             done = sorted(glob.glob(os.path.join(folder, '[0-9][0-9][0-9].webp')), key=os.path.getmtime)
@@ -624,8 +642,10 @@ if film:
         say(f'film      {len(shown)} frames at {width}px, {sum(sizes) / 1024 / len(shown):.0f} KB each, {sum(sizes) / 1048576:.1f} MB: {folder}')
         if asked: say(f'          {", ".join(map(os.path.basename, shown))}')
     put_back(places)
+    for o, hidden in shown_before: o.hide_render = hidden
+    light = usual
     if 'film-floor' in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects['film-floor'])
-    if not {'--look', '--turn', '--still', '--close'} & set(args): raise SystemExit(0)
+if film and not {'--look', '--turn', '--still', '--close'} & set(args): raise SystemExit(0)
 
 turn = bpy.data.objects.new('turn', None)
 turn.location = (middle.x, middle.y, 0)

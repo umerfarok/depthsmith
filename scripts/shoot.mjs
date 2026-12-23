@@ -2,18 +2,20 @@
 // depthsmith headless screenshots and audit, for agents without a browser tool.
 // Needs Node 22+ (built-in WebSocket) and Chrome, Edge or Chromium. Installs nothing.
 //
-// Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5] [--out dir]
+// Usage: node shoot.mjs <url> [--widths 1440,375] [--height 900] [--at 0,0.5,#chapter:0.5 | sections] [--out dir]
 //                       [--wait 2500] [--settle 700] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet]
 //                       [--clip selector] [--styles selector]... [--no-3d] [--software]
 //                       [--wheel px] [--clean] [--eval code] [--legible] [--walk] [--no-words]
 //   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
 //                     bottom at the viewport bottom for 1 (the engine's default chapter). A section shorter than the
-//                     screen goes from its bottom at the viewport bottom to its top at the viewport top. Without --at, an
+//                     screen goes from its bottom at the viewport bottom to its top at the viewport top. The word
+//                     sections stops once at every part of the page, and three times in a long one. Without --at, an
 //                     address with ?p= (engine.js) is shot where the page itself scrolled to
 //   --out             default .depthsmith/shots/<page>, one folder per page, so shooting a.html, b.html and
 //                     c.html never overwrites each other
-//   --height          viewport height; default 900 on desktop widths and 812 below 768
+//   --widths          widths with commas, or whole screens: 1280x720,820x1180,375x667
+//   --height          the height of every width that names none; without it 900 on desktop widths and 812 below 768
 //   --settle          ms to wait after each scroll, once the scroll position has landed and 20 frames have
 //                     drawn (default 700); raise it for pages that ease their progress toward the scroll
 //   --audit           also runs scripts/audit.js in the page at each width. It prints the problems found, CLS and
@@ -74,12 +76,16 @@ import { compose } from './sheet.mjs';
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const url = args.find((a) => /^(https?|file):/.test(a));
-if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]... [--no-3d] [--legible] [--walk] [--no-words] [--clean] [--wheel px] [--eval code]'); process.exit(1); }
-const widths = flag('widths', '1440,375').split(',').map(Number);
-if (!widths.every((w) => w > 0)) { console.error(`--widths ${flag('widths')}: plain widths with commas, such as 1440,375. The height is --height, one for them all.`); process.exit(1); }
+if (!url) { console.error('Usage: node shoot.mjs <url> [--widths 1440,375] [--height px] [--at 0,0.5,#chapter:0.5 | sections] [--out dir] [--wait ms] [--settle ms] [--audit] [--content] [--reduced-motion] [--sample x,y,w,h] [--sheet] [--clip selector] [--styles selector]... [--no-3d] [--legible] [--walk] [--no-words] [--clean] [--wheel px] [--eval code]'); process.exit(1); }
+const widths = flag('widths', '1440,375').split(',').map((size) => {
+  const [w, h] = size.split('x').map(Number);
+  if (!(w > 0) || (size.includes('x') && !(h > 0))) { console.error(`--widths ${flag('widths')}: widths with commas, such as 1440,375, or whole screens, such as 1280x720,820x1180.`); process.exit(1); }
+  return { w, h, name: `w${size}` };
+});
 // A stop is a page fraction ("0.5") or progress through a chapter ("#how:0.5").
 const placed = !flag('at') && !args.includes('--walk') && new URL(url).searchParams.has('p');
-const stops = placed ? [{ label: 'placed', p: null }] : (flag('at') ?? (args.includes('--walk') ? '' : '0')).split(',').filter(Boolean).map((token) => {
+const sections = flag('at') === 'sections';
+const stops = placed ? [{ label: 'placed', p: null }] : sections ? [] : (flag('at') ?? (args.includes('--walk') ? '' : '0')).split(',').filter(Boolean).map((token) => {
   const chapter = token.match(/^#([\w-]+):([\d.]+)$/);
   if (chapter) return { label: `${chapter[1]}-${String(Math.round(chapter[2] * 100)).padStart(3, '0')}`, id: chapter[1], p: Number(chapter[2]) };
   const p = Number(token);
@@ -106,12 +112,12 @@ const clean = args.includes('--clean');
 const evalCode = flag('eval');
 const legible = args.includes('--legible');
 const walk = args.includes('--walk');
-if (wheel && stops.some((s) => s.id)) { console.error('--wheel turns the wheel by page fractions; give --at numbers, not #id stops.'); process.exit(1); }
+if (wheel && (sections || stops.some((s) => s.id))) { console.error('--wheel turns the wheel by page fractions; give --at numbers, not #id stops.'); process.exit(1); }
 const clipSelector = flag('clip');
 const styleSelectors = args.flatMap((a, i) => (a === '--styles' ? [args[i + 1]] : []));
 if (clipSelector && flag('sample')) { console.error('--sample measures the viewport; leave --clip out when sampling.'); process.exit(1); }
 const fixedHeight = flag('height') ? Number(flag('height')) : null;
-const heightFor = (w) => fixedHeight ?? (w < 768 ? 812 : 900);
+for (const size of widths) size.h ??= fixedHeight ?? (size.w < 768 ? 812 : 900);
 // A box in viewport fractions becomes CSS pixels for each width. Every viewport is known now, so a box that
 // leaves one is an error before any browser starts, never a silent #000000 later.
 const pixelBox = (box, w, h) => {
@@ -123,7 +129,7 @@ const pixelBox = (box, w, h) => {
   }
   return [x, y, bw, bh];
 };
-const sampleBoxes = sampleBox ? Object.fromEntries(widths.map((w) => [w, pixelBox(sampleBox, w, heightFor(w))])) : null;
+const sampleBoxes = sampleBox ? Object.fromEntries(widths.map(({ w, h, name }) => [name, pixelBox(sampleBox, w, h)])) : null;
 
 const { send, on, open, evaluate, close } = await launch({ software, no3d });
 
@@ -144,7 +150,7 @@ const foreign = (from) => {
 // The first line says what it is; of a shader, the lines that say why come far below it.
 const report = (kind, text) => {
   const [first, ...rest] = String(text).split('\n');
-  problems.push([`[w${currentWidth}] ${kind}: ${first.slice(0, 300)}`, ...rest.filter((l) => /^(ERROR|WARNING): \d+:/.test(l.trim())).slice(0, 4).map((l) => `    ${l.trim().slice(0, 300)}`)].join('\n'));
+  problems.push([`[${currentWidth}] ${kind}: ${first.slice(0, 300)}`, ...rest.filter((l) => /^(ERROR|WARNING): \d+:/.test(l.trim())).slice(0, 4).map((l) => `    ${l.trim().slice(0, 300)}`)].join('\n'));
 };
 on('Runtime.consoleAPICalled', ({ type, args: a, stackTrace }) => {
   // On your own page a warning counts too: three.js reports a shader's faults as warnings.
@@ -152,7 +158,15 @@ on('Runtime.consoleAPICalled', ({ type, args: a, stackTrace }) => {
 });
 on('Runtime.exceptionThrown', ({ exceptionDetails: d }) => foreign(d.url ?? d.stackTrace?.callFrames[0]?.url) || report('exception', d.exception?.description || d.text));
 // A missing favicon is the audit's business, not every quick test page's.
-on('Log.entryAdded', ({ entry }) => { if (entry.level === 'error' && !/\/favicon\.ico$/.test(entry.url ?? '') && !foreign(entry.url)) report(entry.source, `${entry.text}${entry.url ? ' ' + entry.url : ''}`); });
+// Sixty frames of a film that is not there are one fault, not sixty lines.
+const alike = new Map();
+on('Log.entryAdded', ({ entry }) => {
+  if (entry.level !== 'error' || /\/favicon\.ico$/.test(entry.url ?? '') || foreign(entry.url)) return;
+  const kind = `${currentWidth} ${entry.text} ${entry.url?.replace(/[^/]*$/, '')}`, first = entry.url && alike.get(kind);
+  if (first) { first.more++; return; }
+  alike.set(kind, { at: problems.length, more: 0 });
+  report(entry.source, `${entry.text}${entry.url ? ' ' + entry.url : ''}`);
+});
 // The page decodes the screenshot itself, so no image library is needed. From bytes, never through an <img>: a page's
 // content policy may forbid data: images.
 const decoded = (png) => `createImageBitmap(new Blob([Uint8Array.from(atob('${png}'), (c) => c.charCodeAt(0))], { type: 'image/png' }))`;
@@ -167,6 +181,19 @@ const medianOf = (png, [x, y, bw, bh]) => `(async () => {
   const ch = [[], [], []];
   for (let i = 0; i < d.length; i += 4) { ch[0].push(d[i]); ch[1].push(d[i + 1]); ch[2].push(d[i + 2]); }
   return '#' + ch.map((v) => v.sort((a, b) => a - b)[v.length >> 1].toString(16).padStart(2, '0')).join('');
+})()`;
+
+// --at sections: every part of the page once, where a link to it lands, and one longer than a screen and a half at its start, middle
+// and end. The parts are the sections, wherever they lie, and whatever else stands in <main>.
+const partStops = `(() => {
+  const all = [...document.querySelectorAll('section, main > *, footer')].filter((e) => e.offsetHeight > 40 && e.checkVisibility());
+  const whole = all.filter((e) => all.filter((o) => o !== e && e.contains(o)).length < 2);
+  window.__parts = whole.filter((e) => !whole.some((o) => o !== e && o.contains(e)));
+  return window.__parts.flatMap((e, part) => {
+    const name = e.id || e.tagName.toLowerCase() + '-' + (part + 1);
+    return e.offsetHeight < innerHeight ? [{ label: name, part, p: 1, lands: true }] : e.offsetHeight < innerHeight * 1.5 ? [{ label: name, part, p: 0, lands: true }]
+      : [5, 50, 95].map((p) => ({ label: name + '-' + String(p).padStart(3, '0'), part, p: p / 100 }));
+  });
 })()`;
 
 // The contact sheet is drawn by the browser too: each shot is scaled down to a JPEG as it is taken, and the
@@ -234,7 +261,8 @@ const wordsOn = `(() => {
     const e = n.parentElement;
     if (!n.data.trim() || e.closest('script, style, noscript, template, :disabled, [aria-disabled="true"]')) continue;
     const s = getComputedStyle(e), size = parseFloat(s.fontSize);
-    if (s.visibility !== 'visible' || !e.checkVisibility() || !opacity(e) || fading(e)) continue;
+    // checkVisibility() alone says yes to a word of a drawing whose group is switched off.
+    if (s.visibility !== 'visible' || !e.checkVisibility() || !e.getClientRects().length || !opacity(e) || fading(e)) continue;
     const [r, gr, b, a] = rgba(e instanceof SVGElement ? s.fill : s.webkitTextFillColor);
     if (!a) continue;
     if (!owners.includes(e)) owners.push(e);
@@ -326,7 +354,7 @@ const same = (a, b) => a.filter((v, i) => Math.abs(v - b[i]) >= 6).length < 5;
 const strips = [];
 const nothingOn = (t) => t.every((v, i) => i < 64 || ((i % 32 === 31 || Math.abs(v - t[i + 1]) < 6) && (i + 32 >= t.length || Math.abs(v - t[i + 32]) < 6)));
 const unchanged = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 6);
-const walkDown = async (w, h) => {
+const walkDown = async (w, h, size) => {
   await evaluate(typeReady);
   const screens = await evaluate('document.documentElement.scrollHeight / innerHeight') - 1;
   const steps = Math.max(1, Math.ceil(screens * 5)), every = Math.ceil(steps / 39), cells = [], frames = [];
@@ -348,7 +376,7 @@ const walkDown = async (w, h) => {
   };
   stretches((f) => nothingOn(f.t), 0.5, 'nothing is on the screen');
   stretches((f, first) => !nothingOn(first.t) && unchanged(f.t, first.t), 1.5, 'scrolling changes nothing');
-  strips.push({ w, cells });
+  strips.push({ size, cells });
 };
 
 // The visible part of the first matching element that is on screen, in page coordinates for the screenshot clip.
@@ -471,19 +499,18 @@ if (audit) { await send('Network.enable'); await send('Network.setCacheDisabled'
 if (reducedMotion) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
 
 try {
-  for (const w of widths) {
-    currentWidth = w;
-    const h = heightFor(w);
+  for (const { w, h, name: size } of widths) {
+    currentWidth = size;
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 768 });
     if (!await open(url)) console.log('The page never finished loading (20 s): shot as it stood then.');
     await sleep(wait);
     // Audit the fresh load, before any scrolling: LCP and layout shift describe what a visitor gets on arrival.
     if (audit) {
       const report = await evaluate(auditSource);
-      const file = join(out, `audit-w${w}.json`);
+      const file = join(out, `audit-${size}.json`);
       writeFileSync(file, JSON.stringify(report, null, 2));
       const lcp = report.lcp && typeof report.lcp === 'object' ? `${report.lcp.ms}ms on ${report.lcp.element}` : report.lcp;
-      console.log(`audit w${w}: ${report.problems.length} problem(s), CLS ${report.cls}, LCP ${lcp}. Full report: ${file}`);
+      console.log(`audit ${size}: ${report.problems.length} problem(s), CLS ${report.cls}, LCP ${lcp}. Full report: ${file}`);
       for (const p of report.problems) console.log(`  - ${p}`);
     }
     if (content) {
@@ -502,11 +529,11 @@ try {
           await new Promise((r) => setTimeout(r, 250));
         }
       })()`);
-      const file = join(out, `content-w${w}.json`);
+      const file = join(out, `content-${size}.json`);
       writeFileSync(file, JSON.stringify(await evaluate(contentSource), null, 2));
       console.log(file);
     }
-    if (styleSelectors.length) console.log(`styles w${w}:\n${await evaluate(stylesOf(styleSelectors))}`);
+    if (styleSelectors.length) console.log(`styles ${size}:\n${await evaluate(stylesOf(styleSelectors))}`);
     if (evalCode) {
       const value = await evaluate(evalCode);
       const files = value && typeof value === 'object' ? Object.entries(value).filter(([, v]) => /^data:[\w/+.-]+;base64,/.test(v)) : [];
@@ -515,7 +542,7 @@ try {
         writeFileSync(file, Buffer.from(data.split(',')[1], 'base64'));
         console.log(file);
       }
-      if (!files.length) console.log(`eval w${w}: ${JSON.stringify(value)}`);
+      if (!files.length) console.log(`eval ${size}: ${JSON.stringify(value)}`);
     }
     turned = 0;
     if (clean) await evaluate(popups); // an open one often locks the scroll
@@ -524,18 +551,21 @@ try {
     }
     if (noWords) await evaluate(`(document.head.append(Object.assign(document.createElement('style'), { textContent: '*, *::before, *::after { -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important } svg text { fill: transparent !important } header, [role=banner] { visibility: hidden !important }' })),
       document.querySelectorAll('body *').forEach((e) => { if (getComputedStyle(e).backgroundClip === 'text') e.style.setProperty('background-image', 'none', 'important'); }), true)`);
-    if (walk) await walkDown(w, h);
+    if (walk) await walkDown(w, h, size);
     const seen = [];
     const lateType = new Set();
     let stagesCome = true;
     // --legible: the words that were seen, and where the others should have been; those that were whole, and where the others were cut
     const legibleWords = new Set(), hidden = new Map(), wholeWords = new Set(), cutWords = new Map();
-    for (const stop of stops) {
-      const top = stop.id
-        ? `(() => { const el = document.getElementById(${JSON.stringify(stop.id)});
+    const here = sections ? await evaluate(partStops) : stops;
+    if (sections && !here.length) throw aboutThePage('--at sections: the page has no <section>, no <footer> and nothing in <main>');
+    for (const stop of here) {
+      const top = stop.id || sections
+        ? `(() => { const el = ${sections ? `window.__parts[${stop.part}]` : `document.getElementById(${JSON.stringify(stop.id)})`};
              if (!el) throw new Error('--at: no element with id "${stop.id}"');
              const room = el.offsetHeight - innerHeight;
-             return el.getBoundingClientRect().top + scrollY + (room < 0 ? 1 - ${stop.p} : ${stop.p}) * room; })()`
+             const kept = ${sections} ? (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) + (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) : 0;
+             return el.getBoundingClientRect().top + scrollY + (room < 0 ? 1 - ${stop.p} : ${stop.p}) * room - (${stop.lands ?? false} ? kept : 0); })()`
         : `${stop.p} * (document.documentElement.scrollHeight - innerHeight)`;
       let landed = null;
       if (wheel) await turnWheel(stop.p * wheel, w, h);
@@ -551,7 +581,7 @@ try {
       if (Math.abs(moved) > 2) report('scroll', `${stop.label}: the page moved its own scroll by ${Math.round(moved)}px while nobody touched it`);
       if (clipSelector && !(await evaluate(`Boolean(document.querySelector(${JSON.stringify(clipSelector)}))`))) throw aboutThePage(`--clip: nothing on the page matches ${clipSelector}`);
       const clip = clipSelector ? await evaluate(clipBox(clipSelector)) : null;
-      if (clipSelector && !clip) { console.log(`--clip ${clipSelector} is off screen at w${w} ${stop.label}; skipped`); continue; }
+      if (clipSelector && !clip) { console.log(`--clip ${clipSelector} is off screen at ${size} ${stop.label}; skipped`); continue; }
       const { data } = await send('Page.captureScreenshot', clip ? { format: 'png', clip } : { format: 'png' });
       if (legible) {
         const lines = await evaluate(wordsOn);
@@ -569,16 +599,16 @@ try {
         for (const text of read.crossed) report('words', `${stop.label}: ${text}`);
         for (const { product, text } of read.low) {
           if (product) productWords.add(text);
-          else if (!judged.has(`${w} ${stop.label} ${text}`)) { judged.add(`${w} ${stop.label} ${text}`); report('contrast', `${stop.label}: ${text}`); }
+          else if (!judged.has(`${size} ${stop.label} ${text}`)) { judged.add(`${size} ${stop.label} ${text}`); report('contrast', `${stop.label}: ${text}`); }
         }
       }
-      const file = join(out, `w${w}-${stop.label}${clip ? '-clip' : ''}${variant}.png`);
+      const file = join(out, `${size}-${stop.label}${clip ? '-clip' : ''}${variant}.png`);
       writeFileSync(file, Buffer.from(data, 'base64'));
       console.log(file);
-      if (stops.length > 2) seen.push(await evaluate(thumb(data)));
-      if (sampleBoxes) console.log(`  median of ${sampleBoxes[w].join(',')}: ${await evaluate(medianOf(data, sampleBoxes[w]))}`);
+      if (here.length > 2) seen.push(await evaluate(thumb(data)));
+      if (sampleBoxes) console.log(`  median of ${sampleBoxes[size].join(',')}: ${await evaluate(medianOf(data, sampleBoxes[size]))}`);
       const scale = clip ? Math.min(1, 640 / clip.width) : w < 768 ? 0.5 : 1 / 3;
-      if (sheet) sheetCells.push({ w, name: `w${w} ${stop.label}`, src: await evaluate(shrink(data, scale)) });
+      if (sheet) sheetCells.push({ w, name: `${size} ${stop.label}`, src: await evaluate(shrink(data, scale)) });
     }
     for (const [text, at] of hidden) if (!legibleWords.has(text)) report('words', `${at}: "${text}" is on the screen and cannot be seen: something lies over it`);
     for (const [text, at] of cutWords) if (!wholeWords.has(text)) report('words', `${at}: "${text}" runs off the side of the screen, at this and every other stop`);
@@ -590,7 +620,7 @@ try {
   }
   if (sheet || walk) await open('about:blank');
   for (const strip of strips) {
-    const file = join(out, `walk-w${strip.w}${variant}.jpg`);
+    const file = join(out, `walk-${strip.size}${variant}.jpg`);
     writeFileSync(file, Buffer.from((await evaluate(compose(strip.cells, url))).split(',')[1], 'base64'));
     console.log(file);
   }
@@ -604,6 +634,7 @@ try {
 } finally {
   await close();
 }
+for (const { at, more } of alike.values()) if (more) problems[at] += `, and ${more} more from the same folder`;
 if (problems.length) {
   console.error(`\n${problems.length} page problem(s):`);
   for (const p of problems) console.error(`  ${p}`);

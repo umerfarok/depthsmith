@@ -265,8 +265,12 @@ try {
       const labels = await evaluate(controls);
       for (let i = 0; i < labels.length; i++) {
         const at = await evaluate(`(async () => { const e = window.__controls[${i}]; if (!e.isConnected) return null; e.scrollIntoView({ block: 'center', behavior: 'instant' });
-          await new Promise((r) => setTimeout(r, 120)); window.__perf.answers.length = 0; const b = e.getBoundingClientRect(); return b.width ? [b.x + b.width * 0.7, b.y + b.height / 2] : null; })()`);
+          await new Promise((r) => setTimeout(r, 120)); const b = e.getBoundingClientRect(); return b.width ? [b.x + b.width * 0.7, b.y + b.height / 2] : null; })()`);
         if (!at) continue;
+        // Whoever presses a button has seen it. After a jump the browser may still be painting the place, and would count that as part
+        // of the answer; a picture is given out once it is on the screen.
+        await send('Page.captureScreenshot', { format: 'jpeg', quality: 10 });
+        await evaluate('window.__perf.answers.length = 0');
         for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: at[0], y: at[1], button: 'left', clickCount: 1 });
         await sleep(350);
         answers.push({ label: labels[i], ms: await evaluate('Math.max(0, ...window.__perf.answers)') });
