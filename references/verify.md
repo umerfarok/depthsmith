@@ -89,7 +89,8 @@ the shots: targets under 44px at a phone width, horizontal overflow, images with
 from assistive tech, heading order, the metadata with its lengths, layout shift with what moved, and external links missing
 `rel="noopener"`. A problem there ends the run with exit 3, as the page's own do.
 
-**Performance.** Run it on its own, with no other shoot or build going, since they share the processor:
+**Performance.** Run it on its own, with no other shoot or build going, since they share the processor. When something else is being built
+on the computer, `--when-quiet 20` waits for a quiet moment; a number taken in the noise proves nothing, good or bad:
 
 ```bash
 node <skill>/scripts/perf.mjs <url> --out .depthsmith/perf

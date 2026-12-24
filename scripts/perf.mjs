@@ -2,7 +2,7 @@
 // depthsmith performance check: what the page costs a visitor, measured on a throttled phone profile and on a desktop.
 // Needs Node 22+ and Chrome, Edge or Chromium. Installs nothing. About 50 seconds a profile.
 //
-// Usage: node perf.mjs <url> [--profiles phone,desktop] [--out .depthsmith/perf] [--no-controls] [--away 'a[href="/pricing"]']
+// Usage: node perf.mjs <url> [--profiles phone,desktop] [--out .depthsmith/perf] [--no-controls] [--away 'a[href="/pricing"]'] [--when-quiet 20]
 //
 //   phone    375 by 812 at 2x, the processor slowed 4 times, a slow 4G line (1.6 Mbit/s, 150 ms)
 //   desktop  1440 by 900 at 1x, full speed, a 10 Mbit/s line
@@ -26,7 +26,8 @@
 //             ported into an app that changes pages without loading them (React, Next.js, Vue, Svelte)
 // The processor is slowed, the graphics chip is not: hold draw calls, triangles and canvas pixels to the budget as well as
 // the frame times. The budgets below are explained in references/verify.md. A busy computer makes every time too long and no
-// count wrong, so the script measures how busy it is and says so.
+// count wrong, so the script measures how busy it is and says so. --when-quiet 20 waits up to twenty minutes for a quiet moment, and
+// measures nothing when there is none: for a computer on which something else is being built.
 //
 // Prints one line per measure, problems first, and writes perf.json. Exits 3 if a budget is missed.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -38,7 +39,9 @@ import { receipt, runFolder } from './folder.mjs';
 const args = process.argv.slice(2);
 const flag = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const url = args.find((a) => /^https?:/.test(a));
-if (!url) { console.error('Usage: node perf.mjs <url> [--profiles phone,desktop] [--out dir] [--no-controls] [--away selector]'); process.exit(1); }
+if (!url) { console.error('Usage: node perf.mjs <url> [--profiles phone,desktop] [--out dir] [--no-controls] [--away selector] [--when-quiet minutes]'); process.exit(1); }
+const patience = args.includes('--when-quiet') ? Number(flag('when-quiet')) : 0;
+if (!(patience >= 0)) { console.error('--when-quiet is a number of minutes.'); process.exit(1); }
 const out = flag('out') ? resolve(flag('out')) : runFolder('perf');
 const local = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(new URL(url).hostname);
 const away = flag('away', '');
@@ -202,7 +205,17 @@ const otherWork = async () => {
   const [idleNow, allNow] = total();
   return 1 - (idleNow - idle) / (allNow - all);
 };
-const before = await otherWork();
+const QUIET = 0.3;
+let before = await otherWork();
+if (patience && before > QUIET) {
+  console.log(`The computer is ${Math.round(before * 100)}% busy with other work: waiting up to ${patience} minutes for a quiet moment.`);
+  // Quiet for five seconds on end, since a build has pauses.
+  for (let calm = 0, end = Date.now() + patience * 6e4; calm < 5;) {
+    if (Date.now() > end) { console.error(`No quiet moment in ${patience} minutes. Nothing was measured.`); process.exit(1); }
+    before = await otherWork();
+    calm = before > QUIET ? 0 : calm + 1;
+  }
+}
 const browser = await launch();
 const { send, on, evaluate } = browser;
 const results = {};
@@ -338,8 +351,8 @@ try {
 }
 mkdirSync(out, { recursive: true });
 const busy = Math.round(Math.max(before, await otherWork()) * 100);
-if (busy > 30) console.log(`\nThe computer was ${busy}% busy with other work. The times above are longer than a visitor's; bytes, shift, draw calls, triangles, shaders and leaks hold. Measure again when it is quiet.`);
+if (busy > QUIET * 100) console.log(`\nThe computer was ${busy}% busy with other work. The times above are longer than a visitor's; bytes, shift, draw calls, triangles, shaders and leaks hold. Measure again with --when-quiet 20.`);
 writeFileSync(join(out, 'perf.json'), JSON.stringify({ url, busy, ...results }, null, 2));
 console.log(`\n${join(out, 'perf.json')}`);
-receipt('perf', !failed, { url, problems: Object.fromEntries(names.map((n) => [n, results[n].problems.length])) });
+receipt('perf', !failed, { url, busy, problems: Object.fromEntries(names.map((n) => [n, results[n].problems.length])) });
 process.exitCode = failed ? 3 : 0;

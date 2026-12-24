@@ -521,8 +521,12 @@ Keep whole letters on one side: half a letter in front looks like a rendering er
 - Name the scene's modules in `<link rel="modulepreload">`, or each import waits for the one before it.
 - Build the scene in short steps, with `await breathe()` between its parts (`slices()` in `engine.js`): one long task while
   the page loads leaves a phone deaf to the first tap.
-- Several canvases on one page are made one after another, each in a quiet moment (`requestIdleCallback`) before the scroll reaches it, and
-  large drawings (labels, screens) one by one. Six made at once held a page up for two seconds, and one by one for none.
+- One graphics context serves the whole page: several scenes draw on it in turn, and each lays its picture on a plain canvas of its own.
+  Every further context compiles the same shaders again; six made at once held a page up for two seconds. Large drawings (labels, screens)
+  are printed one by one, each in a quiet moment (`requestIdleCallback`).
+- A page led by films does all of it in a worker: `transferControlToOffscreen()` hands it the canvases, the page sends only how far the
+  scroll is, and the worker loads, unpacks and draws. A phone then scrolls while a frame is still being unpacked. Where a browser has no
+  such canvas, the same code runs on the page.
 - Build every object the page will show before the first frame, hidden until its chapter. Pose the first frame, then
   `await stage.warm()` behind the poster, then `engine.wake()`. `stage.render()` draws nothing until the warm-up is done, and is
   an error where it was never called.

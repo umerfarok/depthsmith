@@ -152,6 +152,7 @@ try {
     ['a concept without a thread', 3, { 'concepts.md': IDEAS.replace(/^Thread:.*$/m, 'Thread: <the one thing that goes through the whole page: how it comes in, how it leaves>') }],
     ['a history of other pages only', 3, { 'history.md': '2020-01-01 · Baker · The loaf\n' }],
     ['words measured on the first screen only', 3, { 'receipts.jsonl': receipts({ words: { ...full.words, sections: false, stops: 1 } }) }],
+    ['a page measured on a busy computer', 3, { 'receipts.jsonl': receipts({ perf: { check: 'perf', busy: 82, problems: { phone: 2, desktop: 0 } } }) }],
     ['a phone that failed before a desktop that passed', 3, { 'receipts.jsonl': receipts({ perf: { check: 'perf', problems: { phone: 4 } } }, { check: 'perf', problems: { desktop: 0 } }) }],
     ['a walk down one screen size only', 3, { 'receipts.jsonl': receipts({ walk: { ...full.walk, problems: { w375: 0 }, thread: { w375: 90 } } }) }],
     ['a thread that is gone after the opening', 3, { 'receipts.jsonl': receipts({ walk: { ...full.walk, thread: { w1440: 25, w375: 80 } } }) }],

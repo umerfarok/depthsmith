@@ -118,7 +118,7 @@ const check = (key, what, how, test, bad) => {
   const last = receipts.filter((r) => place(r.url) === address && test(r)).at(-1);
   if (!last) owes(5, key, `${what}: never run on this page (${how})`);
   else if (changed && Date.parse(last.at) < changed) owes(5, key, `${what}: last run ${Math.max(1, Math.round((changed - Date.parse(last.at)) / 6e4))} minute(s) before the page changed (${how})`);
-  else if (bad(last)) owes(5, key, `${what}: ended with ${bad(last)} problem(s) (${how})`);
+  else if (bad(last)) owes(5, key, `${what}: ended with ${bad(last)} problem(s)${last.busy > 30 ? `, measured while the computer was ${last.busy}% busy with other work: once more with --when-quiet 20` : ''} (${how})`);
   return last;
 };
 const wide = (r, w) => Object.keys(r.problems ?? {}).find((v) => v === `w${w}` || v.startsWith(`w${w}x`));
