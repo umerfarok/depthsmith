@@ -12,7 +12,8 @@
 //   --insider who does the work the page is about: prints a second letter, to a reader who answers as one of them, on the same pictures
 //   --one     one browser after the other, for a computer that is busy with something else
 //   --stops   how many pictures from top to bottom, for each of the two screens. A long pinned story needs more
-//   --until   where to stop: '#opening', the end of the part with that id, or a place from 0 to 1. For when only the opening is built
+//   --until   where to stop, from the top of the page: '#opening', the end of the part with that id, or a place from 0 to 1. For when only
+//             the first parts are built
 //   --out     the folder. A new one in the system's temporary files without it
 // Exits 3, as shoot.mjs does, when the page itself has problems: they are printed, and are yours to fix before anybody looks.
 import { spawn } from 'node:child_process';
@@ -53,7 +54,7 @@ const place = (file) => Number(file.match(/-p?(\d{3})\.png$/)[1]) / 100;
 // Two browsers at once, and no more: a third makes the first two miss their frames.
 const screens = [['desktop', 1440, 900], ['phone', 375, 812]];
 const raw = join(out, 'raw');
-const shoot = ([name, w, h]) => run('shoot.mjs', url, '--widths', w, '--height', h, '--at', at.map((p) => (part ? `${part}:${p}` : p)).join(','), '--legible', '--out', join(raw, name));
+const shoot = ([name, w, h]) => run('shoot.mjs', url, '--widths', w, '--height', h, '--at', at.map((p) => (part ? `^${part}:${p}` : p)).join(','), '--legible', '--out', join(raw, name));
 const shot = args.includes('--one') ? [await shoot(screens[0]), await shoot(screens[1])] : await Promise.all(screens.map(shoot));
 const count = {};
 for (const [i, [name]] of screens.entries()) {

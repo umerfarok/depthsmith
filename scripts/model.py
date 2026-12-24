@@ -1,5 +1,5 @@
 # depthsmith model, the half that runs inside Blender. Start it with model.mjs, which explains the options.
-import math, os, re, glob, shutil, sys, threading, zlib
+import json, math, os, re, glob, shutil, sys, threading, zlib
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -615,6 +615,14 @@ scene.view_settings.view_transform = 'Khronos PBR Neutral'
 scene.render.image_settings.file_format = 'WEBP'
 scene.render.image_settings.quality = int(flag('quality', 82))
 
+# Where the page prints: each label or screen made with live=True, and the camera that looks at it, for every frame. blocks/print.js
+# sends one ray through each pixel and meets it with that surface, so what it prints lies on the thing at any angle.
+def seen_now():
+    bpy.context.view_layer.update()
+    cam, line = scene.camera, lambda m: [round(v, 6) for row in m[:3] for v in row]
+    return {'eye': line(cam.matrix_world), 'lens': round(cam.data.lens / cam.data.sensor_width, 6),
+            'prints': {o['print']: line(o.matrix_world.inverted()) for o in scene.objects if 'print' in o and not o.hide_render}}
+
 # A film: the script's own camera, moved by the scroll. shot(p) sets it for every p from 0 to 1, and moves what moves.
 for name in shots if film else ():
     usual = light
@@ -637,7 +645,7 @@ for name in shots if film else ():
     for wide in map(int, flag('widths', '780' if tall else '1600').split(',')):
         width = round(wide * 1.5) if sharp else wide
         scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = width, round(width * shape), 100
-        folder, shown = os.path.join(out, name, f'{"try" if asked and not sharp else "film"}{"-tall" if tall else ""}-w{wide}'), []
+        folder, shown, track = os.path.join(out, name, f'{"try" if asked and not sharp else "film"}{"-tall" if tall else ""}-w{wide}'), [], []
         if '--resume' in args:
             # The last one may have been cut off as it was written.
             done = sorted(glob.glob(os.path.join(folder, '[0-9][0-9][0-9].webp')), key=os.path.getmtime)
@@ -645,15 +653,20 @@ for name in shots if film else ():
         elif not sharp: shutil.rmtree(folder, ignore_errors=True)  # frames of an earlier film would play on in this one
         for i, p in enumerate(map(float, asked.split(','))) if asked else ((i, i / (count - 1)) for i in range(count)):
             path = os.path.join(folder, (f'sharp-{p:.2f}' if sharp else f'{p:.2f}' if asked else f'{i:03}') + '.webp')
-            if '--resume' in args and os.path.exists(path): shown.append(path); continue
             # A sharp picture lies over the frame the page shows at p, so it is taken where that frame was.
             if sharp: p = math.floor(p * (count - 1) + 0.5) / (count - 1)
             shot(p, tall) if shot.__code__.co_argcount > 1 else shot(p)
+            track.append(seen_now())
+            if '--resume' in args and os.path.exists(path): shown.append(path); continue
             draw(path, f'film: the picture at {p:.2f}')
             shown.append(path)
         sizes = [os.path.getsize(path) for path in shown]
         say(f'film      {len(shown)} frames at {width}px, {sum(sizes) / 1024 / len(shown):.0f} KB each, {sum(sizes) / 1048576:.1f} MB: {folder}')
         if asked: say(f'          {", ".join(map(os.path.basename, shown))}')
+        elif any(t['prints'] for t in track):
+            live = {o['print']: [round(o['r'], 6), round(o['wide'], 6), round(o['high'], 6)] for o in scene.objects if 'print' in o}
+            with open(os.path.join(folder, 'track.json'), 'w') as f: json.dump({'surfaces': live, 'frames': track}, f, separators=(',', ':'))
+            say(f'prints    {", ".join(live)}: track.json, beside the frames, says where the page prints (blocks/print.js)')
     put_back(places)
     for o, hidden in shown_before: o.hide_render = hidden
     light = usual

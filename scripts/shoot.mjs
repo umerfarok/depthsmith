@@ -9,7 +9,8 @@
 //   --at              stops, comma separated. A number is a fraction of the page's scrollable height. #id:p is
 //                     progress p through a pinned chapter: the section's top at the viewport top for 0, its
 //                     bottom at the viewport bottom for 1 (the engine's default chapter). A section shorter than the
-//                     screen goes from its bottom at the viewport bottom to its top at the viewport top. The word
+//                     screen goes from its bottom at the viewport bottom to its top at the viewport top. ^#id:p is the share p
+//                     of the whole way from the top of the page to the end of that part. The word
 //                     sections stops once at every part of the page, and three times in a long one. The word joins stops five
 //                     times on the way from each part into the next, and writes them a row each to joins-w<width>-1.jpg and on:
 //                     what comes through, and what is only cut off. Without --at, an
@@ -93,8 +94,8 @@ const widths = flag('widths', '1440,375').split(',').map((size) => {
 const placed = !flag('at') && !args.includes('--walk') && new URL(url).searchParams.has('p');
 const joins = flag('at') === 'joins', sections = joins || flag('at') === 'sections'; // both find their stops in the page
 const stops = placed ? [{ label: 'placed', p: null }] : sections ? [] : (flag('at') ?? (args.includes('--walk') ? '' : '0')).split(',').filter(Boolean).map((token) => {
-  const chapter = token.match(/^#([\w-]+):([\d.]+)$/);
-  if (chapter) return { label: `${chapter[1]}-${String(Math.round(chapter[2] * 100)).padStart(3, '0')}`, id: chapter[1], p: Number(chapter[2]) };
+  const chapter = token.match(/^(\^?)#([\w-]+):([\d.]+)$/);
+  if (chapter) return { label: `${chapter[2]}-${String(Math.round(chapter[3] * 100)).padStart(3, '0')}`, id: chapter[2], p: Number(chapter[3]), fromTop: Boolean(chapter[1]) };
   const p = Number(token);
   if (Number.isNaN(p)) throw new Error(`--at: "${token}" is neither a number nor #id:progress`);
   return { label: `p${String(Math.round(p * 100)).padStart(3, '0')}`, p };
@@ -656,6 +657,7 @@ try {
         ? `(() => { const el = ${sections ? `window.__parts[${stop.part}]` : `document.getElementById(${JSON.stringify(stop.id)})`};
              if (!el) throw new Error('--at: no element with id "${stop.id}"');
              if (${stop.low !== undefined}) return el.getBoundingClientRect().top + scrollY - ${stop.low ?? 0} * innerHeight;
+             if (${stop.fromTop ?? false}) return ${stop.p} * Math.max(0, el.getBoundingClientRect().bottom + scrollY - innerHeight);
              const room = el.offsetHeight - innerHeight;
              const kept = ${sections} ? (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) + (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) : 0;
              return el.getBoundingClientRect().top + scrollY + (room < 0 ? 1 - ${stop.p} : ${stop.p}) * room - (${stop.lands ?? false} ? kept : 0); })()`

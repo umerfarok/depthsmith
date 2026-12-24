@@ -270,13 +270,21 @@ def hang(o, held=None, onto=(), stiff=1.0, frames=150):
     return o
 
 # Stuck on by hand: tilt, in degrees, a hair out of true. Its front toward -y, like the front of everything.
-def label(name, wide, high, mat, r=None, at=(0, 0, 0), thick=0.00012, tilt=0.4):
+def label(name, wide, high, mat, r=None, at=(0, 0, 0), thick=0.00012, tilt=0.4, live=False):
+    """live: the page prints on it (blocks/print.js), so it stays blank here: paper in white, a screen in black glass. It is straight then."""
+    if live: tilt = 0
     c, s, off = math.cos(math.radians(tilt)), math.sin(math.radians(tilt)), 0.00003
     def place(x, y):
         x, y = x * c - y * s, y * c + x * s
         p = ((r + off) * math.sin(x / r), -(r + off) * math.cos(x / r), y) if r else (x, -off, y)
         return Vector(p) + Vector(at)
-    return sheet(name, place, wide, high, mat, thick, steps=(max(8, round(wide / r * 14)) if r else 1, 1))  # as many as the bend needs
+    o = sheet(name, place, wide, high, mat, thick, steps=(max(8, round(wide / r * 14)) if r else 1, 1))  # as many as the bend needs
+    if live:
+        # Its own origin in its middle, so that the page finds it from there wherever it is moved.
+        for v in o.data.vertices: v.co -= Vector(at)
+        o.location = at
+        o['print'], o['r'], o['wide'], o['high'] = name, r or 0.0, wide, high
+    return o
 
 def joined(name, *things):
     bpy.ops.object.select_all(action='DESELECT')

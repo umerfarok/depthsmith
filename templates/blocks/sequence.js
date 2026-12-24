@@ -19,10 +19,11 @@
 //   at: [0.5, 0.5], the point of the picture that stays in view when it is cropped, and of the container where it stands, as in
 //     object-position: [0, 0] keeps the top left.
 //   first: how many frames come before the film moves.
+//   painter: createPrinter() of print.js, when the page prints on the filmed thing. It draws the frames instead of this file.
 //   show(p): shows the frame for progress p (0..1). It draws only when the frame on screen changes.
 //   ready: resolves once frame 0, the poster, has arrived, and rejects when it cannot be had.
 //   loaded: how many frames have arrived.
-export function createSequence(container, { count, src, sharp = {}, fit = 'cover', at = [0.5, 0.5], first = 9, maxDpr = 2, parallel = 6 } = {}) {
+export function createSequence(container, { count, src, sharp = {}, fit = 'cover', at = [0.5, 0.5], first = 9, maxDpr = 2, parallel = 6, painter } = {}) {
   if (!container) throw new Error('createSequence: container not found');
   if (!(count > 1)) throw new Error('createSequence: count must be 2 or more');
   if (typeof src !== 'function') throw new Error('createSequence: src(i) must return the URL of frame i');
@@ -32,7 +33,8 @@ export function createSequence(container, { count, src, sharp = {}, fit = 'cover
   canvas.setAttribute('aria-hidden', 'true');
   canvas.style.cssText = 'display:block;width:100%;height:100%';
   container.appendChild(canvas);
-  const ctx = canvas.getContext('2d');
+  const ctx = painter ? null : canvas.getContext('2d');
+  painter?.begin(canvas, () => settle(true));
 
   const frames = new Array(count).fill(null);
   let want = 0;
@@ -58,8 +60,9 @@ export function createSequence(container, { count, src, sharp = {}, fit = 'cover
     return -1;
   };
 
-  // Draws a picture the way CSS would fit it.
-  const put = (img, alpha = 1) => {
+  // Draws a picture the way CSS would fit it. i: the frame it is, or stands on.
+  const put = (img, i, alpha = 1) => {
+    if (painter) return painter.draw(img, i, { fit, at });
     const { width: cw, height: ch } = canvas;
     const scale = (fit === 'contain' ? Math.min : Math.max)(cw / img.naturalWidth, ch / img.naturalHeight);
     const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
@@ -74,7 +77,7 @@ export function createSequence(container, { count, src, sharp = {}, fit = 'cover
     const i = nearest();
     if (i < 0 || (i === shown && !again)) return;
     shown = i;
-    if (!over) put(frames[i]);
+    if (!over) put(frames[i], i);
   };
 
   // The sharp pictures, by the frame they stand on. One fades in while the film rests there, and is gone at the first move. It is
@@ -96,8 +99,11 @@ export function createSequence(container, { count, src, sharp = {}, fit = 'cover
       const fade = (now) => {
         from ??= now;
         const alpha = Math.min(1, (now - from) / 250);
-        if (alpha < 1 && shown >= 0) put(frames[shown]);
-        put(picture, alpha);
+        if (alpha < 1 && shown >= 0 && painter) painter.draw(frames[shown], shown, { fit, at, over: picture, alpha });
+        else {
+          if (alpha < 1 && shown >= 0) put(frames[shown], shown);
+          put(picture, want, alpha);
+        }
         if (alpha < 1) fading = requestAnimationFrame(fade);
       };
       fading = requestAnimationFrame(fade);
@@ -172,6 +178,7 @@ export function createSequence(container, { count, src, sharp = {}, fit = 'cover
       near.disconnect();
       clearTimeout(resting);
       cancelAnimationFrame(fading);
+      painter?.dispose();
       canvas.remove();
     },
   };

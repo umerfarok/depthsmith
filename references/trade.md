@@ -113,7 +113,8 @@ The first test on the opening, all three on the finished page, and the insider o
 2. **The insider.** A second fresh reader answers as someone who has done this work for ten years. `look.mjs --insider` prints the letter
    for the finished page. Every point is fixed, or goes on the list for the owner where it is their own data: an insider's mistake is not a
    matter of taste. Ask them first in words, when `layout.md` is written: every object of every scene in a line each (what lies in it,
-   what is written on it, what happens to it), and what is missing. That answer is
+   what is written on it, what happens to it), and what is missing. Ask too what they would read first on the hero object, and put that
+   first: "amount: 0 mg" says in a second why a vial is empty, and "row 2" never does. That answer is
    `readers/insider-plan.md`. A wrong tool costs a word there, and a night of renders later.
 3. **The middle alone.** Put the sections between the story and the close on one picture, without the first screen
    (`sheet.mjs`). Could they be another company's page? The first screen always passes, and carries a weak middle past everyone

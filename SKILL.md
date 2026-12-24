@@ -68,7 +68,7 @@ Agent-built 3D landing pages fail in eight ways. Every step below exists to stop
 - Read each reference once, when its step starts (the table below). A section whose heading is not about this product can wait
   until it is.
 - In `examples/`, read only a block's test bench (`blocks.html`, `world.html`, `moves.html`, `layers.html`, `outdoors.html`,
-  `surfaces.html`, `model.html`, `matter.html`, `light.html`), when you are about to use that block, and `history.md`. The folders are samples for
+  `surfaces.html`, `model.html`, `matter.html`, `light.html`, `print.html`), when you are about to use that block, and `history.md`. The folders are samples for
   people; they show neither the level nor devices to reuse.
 - Keep `state.md` current: the step, the last review, the user's decisions, what comes next. Update it at the end of every
   step. A new session reads it first and goes on from there.
@@ -155,6 +155,6 @@ Each rule has one home, which says how:
 | `scripts/audit.js` | In-page audit, for `shoot.mjs --audit` or a browser console |
 | `scripts/serve.mjs` | Static server |
 | `templates/` | `brief.md`, `content.md`, `brand.md`, `state.md`, `layout.md` (the storyboard), `choose.md`, `retell.md`, `reader.md` and `insider.md` (the letters that rank the concepts, try the story, and ask an outside reader and one of the trade); `type.html` (the type bench), `identity.html` (the board), `example.html` (the unstyled scaffold of a standalone page), `sheet.html` (the review sheet) |
-| `templates/blocks/` | engine (progress, the one loop), stage (renderer, warm-up, several scenes on one canvas), theme (the scene reads the palette), studio (softbox light), materials, model (a GLB, sized, its parts by name, under live or baked light), shapes (a logo in 3D, boxes, tubes), wire (outlines drawn by progress), type-stage (giant words with objects between the letters), moves (a horizontal track, stacked cards), points (particles), labels, lines (text by line or word), stills, world (a set indoors), outdoors (a sun, crowds, one weather), post (the finish), path-draw (a line through stations), sequence (pre-rendered frames scrubbed by scroll) |
+| `templates/blocks/` | engine (progress, the one loop), stage (renderer, warm-up, several scenes on one canvas), theme (the scene reads the palette), studio (softbox light), materials, model (a GLB, sized, its parts by name, under live or baked light), shapes (a logo in 3D, boxes, tubes), wire (outlines drawn by progress), type-stage (giant words with objects between the letters), moves (a horizontal track, stacked cards), points (particles), labels, lines (text by line or word), stills, world (a set indoors), outdoors (a sun, crowds, one weather), post (the finish), path-draw (a line through stations), sequence (pre-rendered frames scrubbed by scroll), print (the page prints on a filmed thing: a label that fills in, a real screen on a filmed phone) |
 
 `scripts/check-skill.mjs` is for work on the skill itself.

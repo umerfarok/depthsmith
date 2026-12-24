@@ -269,7 +269,8 @@ any of them and darkens the corners. Its head says what each takes.
   `carved(bottle, inside, keep=True)` and fill it with `poured()`. `liquid()` takes the colour you see through so much of it: hold
   the real thing to a window. Glass is the picture of its room and of what is behind it, so light it with two panes: a window
   to one side, tall enough to run the height of the thing, and a card behind it, out of sight, which makes what is inside glow. A
-  label shuts that light out where it stands.
+  label shuts that light out where it stands. `glass()` lets a lamp shine through onto what stands in it, which Cycles by itself does not.
+  A powder is its own grains: push the points of a real mesh about by a millimetre, or it is a grey card in a jar.
 - Film what is see-through, above all full. Live, glass is good and a liquid is one glowing colour: right for a thing to
   turn in the hand beside the film, not for the picture that has to convince.
 - **Print** is made as a page: the label in HTML at its own proportions, in the product's typeface and real words, 20 px to a
@@ -303,7 +304,8 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
   take fewer frames first, then `--quality 72`: nobody sees either while it moves. A few seconds each to make, and many times that
   while something else uses the graphics card. Run it in the background: a second one waits until the first is done. `--resume` goes
   on with one that stopped halfway.
-- **One script, many films.** A page needs several, and they share their things. Name them: `shot_night(p)`, with its own
+- **One script, many films.** A page needs several, and they share their things. `set_night()` builds and hides, and is undone for the next
+  film; a colour or a material changed there stays changed, so give a thing its colour in `shot_night(p)`. Name them: `shot_night(p)`, with its own
   `light_night(hour)` and `set_night()` where it needs them, filmed by `--shot night` into a folder of that name.
   `--shot night,close` makes both, and builds the scene once.
 - **Drafts until the last review.** Every change to the scene makes its whole film again, and that is where a run waits. While the page
@@ -319,6 +321,8 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
   pictures to `createSequence()` as `sharp`. They take the film's place at rest, half as large again.
 - **Drawn beside filmed.** A drawer, a label or a machine made of CSS is the cheapest thing on a page that also shows the filmed one.
   Take a still of it from the same script, and lay the words on that.
+- **On an upright screen** the words stand above the thing. Film it on a plain ground with room over it, and let the picture hang lower in
+  its box; the ground goes on upwards.
 - **An upright tablet** gets the phone's tall film, cropped at its top or its foot. Look at 820 by 1180, and give
   `createSequence()` the point that has to stay in view (`at`).
 - **Live beside filmed.** The two stand on one page and are compared: the live scene takes the same model with its `--skin`, the
@@ -339,7 +343,31 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
 - Reduced motion and no script show the frame that says most, as an image. Where the film changes what is said (shut, then open), both
   ends stand in the HTML, each beside its words.
 
-A film cannot follow the pointer, open at a tap or change its colour: where the visitor acts on the object, it is live.
+A film cannot follow the pointer, open at a tap or change its colour: where the visitor acts on the object, it is live. What is
+written on it can change all the same:
+
+### Words on a filmed thing
+
+A label that is filled in line by line, a price that changes, the product's real screen on a filmed phone: `blocks/print.js` lets the
+page print on the photograph, at any angle and in the light that falls on it. The thing keeps the look only a film has, and its words are
+the page's own, sharp at every size. `examples/print.html` is a jar and a phone.
+
+- In the build script, leave the surface blank and name it: `label('tag', wide, high, paper, r=radius, live=True)`, round with a radius
+  and flat without. Paper is white; a screen is black glass, and is printed as light, under the reflections that were filmed.
+- `--film` then writes `track.json` beside the frames: the camera and the surface in each. Hand it to `createPrinter()`, and the printer to
+  `createSequence()` as `painter`. Nothing is matched by eye.
+- Give two drawings, the form and the values, and `done()` says how far each line is written: one number a line as the scroll goes on, and
+  no new drawing. Draw them once the typeface is there (`document.fonts.load()`).
+- Whatever turns round its own axis (a vial, a tin, a bottle) can be turned by its label alone. Two such things side by side, the same in
+  front and different behind, make a peak from one film.
+- On a plain ground give the printer that colour (`ground`): packing leaves faint squares there, which a reviewer sees and you do not.
+- Nothing may stand before the surface in the film, and a screen reader hears none of it: the words are in the HTML as well.
+- Where `canPrint()` says no, leave the painter out: the film shows with its blank label, and the page has to read without the print.
+
+**A story in one take.** Films that share a camera at their ends join without a cut: the last frame of the one and the first of the next
+are the same picture in another light, laid over each other for a third of a screen of scrolling. Go so close that one surface fills the
+picture, and the place behind it can change unseen: in by daylight, out into a cellar. The next words come in once the ground they are
+read on is there, and not only by the scroll: on a slow line the film arrives later than the visitor.
 
 ### A place with baked light
 
@@ -493,6 +521,8 @@ Keep whole letters on one side: half a letter in front looks like a rendering er
 - Name the scene's modules in `<link rel="modulepreload">`, or each import waits for the one before it.
 - Build the scene in short steps, with `await breathe()` between its parts (`slices()` in `engine.js`): one long task while
   the page loads leaves a phone deaf to the first tap.
+- Several canvases on one page are made one after another, each in a quiet moment (`requestIdleCallback`) before the scroll reaches it, and
+  large drawings (labels, screens) one by one. Six made at once held a page up for two seconds, and one by one for none.
 - Build every object the page will show before the first frame, hidden until its chapter. Pose the first frame, then
   `await stage.warm()` behind the poster, then `engine.wake()`. `stage.render()` draws nothing until the warm-up is done, and is
   an error where it was never called.

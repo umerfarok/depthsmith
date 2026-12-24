@@ -87,6 +87,9 @@
   const h1 = headings.filter((n) => n === 1).length;
   // A page served from this computer has no address of its own yet: the port adds the canonical link (references/seo.md).
   const local = /^(localhost|127\.0\.0\.1|\[::1\]|)$|\.localhost$/.test(location.hostname);
+  // Written into the HTML by a development build, or left over from one: nobody else can open it.
+  const mine = /^(localhost|127\.0\.0\.1|\[::1\])$/;
+  const toHere = [...document.links].filter((a) => mine.test(a.hostname) && a.host !== location.host).map((a) => a.href);
   const overflow = document.documentElement.scrollWidth > vw + 1;
   // Limits from references/seo.md: a title over about 60 characters and a description over about 155 are cut off
   // in results; one under about 70 says too little.
@@ -115,6 +118,7 @@
     h1 !== 1 && `${h1} h1 elements; one is right`,
     skips && `${skips} skipped heading level(s)`,
     ...seoProblems,
+    toHere.length && `${toHere.length} link(s) to this computer: ${[...new Set(toHere)].slice(0, 3).join(', ')}. In a development server that may be its own app; in the built page it is a mistake`,
     noopener.length && `${noopener.length} external link(s) without rel="noopener"`,
     cls !== null && cls >= 0.01 && `layout shift ${cls.toFixed(3)}; the target is 0 (see shifts for what moved)`,
   ].filter(Boolean);

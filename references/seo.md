@@ -8,6 +8,10 @@ Every headline, sentence, feature, price and answer is real HTML in the server r
 rendered or static). View the page source: if a sentence is not there, search engines and assistants may
 not see it. Never render meaningful text only inside WebGL or as images of text.
 
+The words are in the HTML before any script runs: a page that is built in the browser is written into its `index.html` when it is built.
+Render it from the production build, with the same settings as the browser's: a development render writes the links of this computer into
+the page, and the browser then throws all of it away. Let the build stop when the HTML holds `localhost`.
+
 ## Speed
 
 - **Largest Contentful Paint** must be text or a still image, never a canvas waiting for WebGL. Show the

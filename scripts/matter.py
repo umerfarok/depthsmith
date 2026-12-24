@@ -264,6 +264,12 @@ def glass(name, color=(1, 1, 1, 1), roughness=0.0, wave=0.0002, ior=1.5):
     m, g = make(name)
     for key, value in {'Base Color': color, 'Roughness': roughness, 'Transmission Weight': 1.0, 'IOR': ior}.items(): g.set(key, value)
     if wave: g.bump(g.noise(g.place(), 0.018, detail=1.5), wave)
+    # Cycles lets no lamp shine through glass, and what stands in it (a powder, a sweet, a card) goes flat and grey. So a shadow ray passes.
+    through = g.add('ShaderNodeBsdfTransparent', Color=tuple(0.94 * c for c in color[:3]) + (1,))
+    end = next(n for n in g.tree.nodes if n.type == 'OUTPUT_MATERIAL').inputs['Surface']
+    was = end.links[0].from_socket
+    both = g.add('ShaderNodeMixShader', i0=g.add('ShaderNodeLightPath', _out=1), i1=was, i2=through)
+    g.tree.links.new(both, end)
     return m
 
 def liquid(name, color, depth, haze=0.0, ior=1.34, glass=1.5):
