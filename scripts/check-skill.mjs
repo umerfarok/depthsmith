@@ -138,7 +138,7 @@ try {
     words: { check: 'shoot', sections: true, stops: 9, legible: true, audit: true, problems: both },
     walk: { check: 'shoot', walk: true, stops: 0, problems: both, thread: { w1440: 80, w375: 72 } },
     calm: { check: 'shoot', sections: true, stops: 9, reducedMotion: true, legible: true, problems: both },
-    phones: { check: 'shoot', sections: true, stops: 9, legible: true, problems: { w360: 0, w430x932: 0, w375x667: 0 } },
+    phones: { check: 'shoot', sections: true, stops: 9, legible: true, audit: true, problems: { w360: 0, w430x932: 0, w375x667: 0 } },
     lost: { check: 'content', width: 1440, problems: 0 }, lost375: { check: 'content', width: 375, problems: 0 }, perf: { check: 'perf', problems: { phone: 0, desktop: 0 } },
     grey: { check: 'look', retell: true, pictures: 26, ours: [] }, look: { check: 'look', pictures: 26, ours },
   };
@@ -170,6 +170,7 @@ try {
     ['a walk down one screen size only', 3, { 'receipts.jsonl': receipts({ walk: { ...full.walk, problems: { w375: 0 }, thread: { w375: 90 } } }) }],
     ['a thread that is gone after the opening', 3, { 'receipts.jsonl': receipts({ walk: { ...full.walk, thread: { w1440: 25, w375: 80 } } }) }],
     ['words that run into the picture on a narrow phone', 3, { 'receipts.jsonl': receipts({ phones: { ...full.phones, problems: { ...full.phones.problems, w360: 2 } } }) }],
+    ['a narrow phone whose width nobody measured', 3, { 'receipts.jsonl': receipts({ phones: { ...full.phones, audit: false } }) }],
     ['something lost on the phone', 3, { 'receipts.jsonl': receipts({ lost375: { ...full.lost375, problems: 2 } }) }],
     ['checks that are older than the page', 3, { 'receipts.jsonl': receipts().replaceAll(/"at":"[^"]+"/g, '"at":"2020-01-01T00:00:00Z"') }],
     ['a review without pairs', 3, { 'receipts.jsonl': receipts({ look: { ...full.look, ours: [] } }) }],

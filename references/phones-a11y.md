@@ -49,6 +49,8 @@ Either way it sits where the stage was, sized for it, with no empty gap: gaps wh
 - Display words scale with the viewport (`clamp()`) and never cause horizontal scrolling. Whatever stands outside the screen on
   purpose (letters on their way in, a wide drawing) sits in a box with `overflow: clip`: a phone otherwise makes the whole page as
   wide as the farthest thing, and every fixed layer with it.
+  A panel turned in 3D counts as well: it reaches past its own box. On `body` the rule goes to the window and stops nothing; put it on the
+  element that holds the page. In a language written from the right, look at every wide picture again: it shows its other end.
 - Every tap target is at least 44px tall. Pad a link to fill its cell and pull the padding back with
   negative margin, so the target grows and the layout does not.
 - Test at 375 by 812 and on a short phone, 375 by 667. An upright tablet (820 by 1180) is neither a phone nor a

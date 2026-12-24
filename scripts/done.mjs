@@ -132,9 +132,10 @@ for (const w of address ? [1440, 375] : []) {
   check(`reduced-motion-${w}`, `with less movement at ${w}`, `shoot.mjs --widths ${w} --at sections --reduced-motion --legible`, (r) => shot(r) && r.reducedMotion && all(r) && wide(r, w), here);
   check(`content-${w}`, `nothing lost at ${w}`, `content-diff.mjs with content-w${w}.json, until it exits 0`, (r) => r.check === 'content' && r.width === w, (r) => r.problems);
 }
-// Words that clear the picture at 375 by 812 run into it on a narrower, a wider or a shorter phone.
+// Words that clear the picture at 375 by 812 run into it on a narrower, a wider or a shorter phone, and a page that is as wide as the
+// screen there can be pushed sideways here.
 const PHONES = ['360', '430x932', '375x667'];
-for (const size of address ? PHONES : []) check(`legible-${size}`, `every part on a phone of ${size}`, `shoot.mjs --widths ${PHONES.join()} --at sections --legible`, (r) => shot(r) && !r.reducedMotion && r.legible && all(r) && `w${size}` in (r.problems ?? {}), (r) => r.problems[`w${size}`]);
+for (const size of address ? PHONES : []) check(`legible-${size}`, `every part on a phone of ${size}`, `shoot.mjs --widths ${PHONES.join()} --at sections --legible --audit`, (r) => shot(r) && !r.reducedMotion && r.legible && r.audit && all(r) && `w${size}` in (r.problems ?? {}), (r) => r.problems[`w${size}`]);
 for (const p of address ? ['phone', 'desktop'] : []) check(`perf-${p}`, `what it costs a visitor on a ${p}`, `perf.mjs --profiles ${p}`, (r) => r.check === 'perf' && p in r.problems, (r) => r.problems[p]);
 
 const again = read('readers/again.md') !== null && verdict('again', looks.at(-1)), outside = verdict('outside', again ? looks.at(-2) ?? looks.at(-1) : looks.at(-1));
