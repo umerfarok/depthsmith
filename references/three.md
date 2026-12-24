@@ -322,7 +322,8 @@ node <skill>/scripts/model.mjs .depthsmith/model/<thing>.py --palette .depthsmit
 - **Drawn beside filmed.** A drawer, a label or a machine made of CSS is the cheapest thing on a page that also shows the filmed one.
   Take a still of it from the same script, and lay the words on that.
 - **On an upright screen** the words stand above the thing. Film it on a plain ground with room over it, and let the picture hang lower in
-  its box; the ground goes on upwards.
+  its box; the ground goes on upwards. Work out how low from where the words end (`offsetTop + offsetHeight` of their box, read again when
+  the size changes) and from how high in the film the thing begins. An offset set by eye fits one phone and one text.
 - **An upright tablet** gets the phone's tall film, cropped at its top or its foot. Look at 820 by 1180, and give
   `createSequence()` the point that has to stay in view (`at`).
 - **Live beside filmed.** The two stand on one page and are compared: the live scene takes the same model with its `--skin`, the

@@ -118,6 +118,9 @@
     for (const m of t.matchAll(/\b(\d(?:[\d,]*\d)?(?:\.\d+)?\+?)[\s-]([a-z]+)\b/g)) if (!glue.has(m[2])) numbers.add(`${m[1]} ${m[2]}`);
   }
 
+  // The places a link on this page can lead to.
+  const anchors = [...document.querySelectorAll('[id]')].filter((el) => !skip(el)).map((el) => el.id);
+
   const meta = (sel, attr = 'content') => document.querySelector(sel)?.getAttribute(attr) ?? null;
   return {
     url: location.href,
@@ -127,6 +130,7 @@
     blocks,
     places,
     links,
+    anchors,
     numbers: [...numbers],
     words: textOf(document.body).split(' ').length,
   };

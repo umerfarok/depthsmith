@@ -91,7 +91,7 @@ problems.push(...(await Promise.all(sources.map(parse))).filter(Boolean));
 const bench = mkdtempSync(join(tmpdir(), 'depthsmith-check-'));
 const node = (cwd, script, ...rest) => spawnSync(process.execPath, [join(root, 'scripts', script), ...rest], { cwd, encoding: 'utf8' });
 try {
-  const page = (blocks, places) => JSON.stringify({ url: 'http://a.test/', title: '', description: '', words: 9, headings: [], links: [], numbers: [], blocks, places });
+  const page = (blocks, places, more) => JSON.stringify({ url: 'http://a.test/', title: '', description: '', words: 9, headings: [], links: [], numbers: [], blocks, places, ...more });
   const plans = ['Starter holds 5 boats for ten pounds a month', 'We do not sell your logbook to anyone'], stand = [{ text: '5 boats', under: 'Starter' }, { text: '50 boats', under: 'Harbour' }];
   writeFileSync(join(bench, 'old.json'), page(plans, stand));
   for (const [what, want, blocks, places] of [
@@ -105,6 +105,18 @@ try {
     const { status } = node(bench, 'content-diff.mjs', 'old.json', 'new.json');
     if (status !== want) problems.push(`content-diff.mjs: ${what} exits ${status}, not ${want}`);
   }
+  const links = [{ text: 'See the report', href: 'http://a.test/#report' }, { text: 'Terms', href: 'http://a.test/terms' }];
+  writeFileSync(join(bench, 'old.json'), page(plans, stand, { links }));
+  for (const [what, want, more] of [
+    ['a place that is still on the page', 0, { links: [links[1]], anchors: ['report'] }],
+    ['a place that is gone', 2, { links: [links[1]], anchors: ['plans'] }],
+    ['a page nobody links to any more', 2, { links: [links[0]] }],
+  ]) {
+    writeFileSync(join(bench, 'new.json'), page(plans, stand, more));
+    const { status } = node(bench, 'content-diff.mjs', 'old.json', 'new.json');
+    if (status !== want) problems.push(`content-diff.mjs: ${what} exits ${status}, not ${want}`);
+  }
+  writeFileSync(join(bench, 'new.json'), page(plans, [{ text: '5 boats', under: 'Harbour' }, { text: '50 boats', under: 'Starter' }]));
   const printed = node(bench, 'content-diff.mjs', 'old.json', 'new.json').stdout.split('\n').filter((l) => l.startsWith('  - ')).join('\n');
   writeFileSync(join(bench, 'yes.txt'), printed);
   if (node(bench, 'content-diff.mjs', 'old.json', 'new.json', '--ignore', 'yes.txt').status) problems.push('content-diff.mjs: its own printed lines, given back to --ignore, are not taken');
@@ -126,6 +138,7 @@ try {
     words: { check: 'shoot', sections: true, stops: 9, legible: true, audit: true, problems: both },
     walk: { check: 'shoot', walk: true, stops: 0, problems: both, thread: { w1440: 80, w375: 72 } },
     calm: { check: 'shoot', sections: true, stops: 9, reducedMotion: true, legible: true, problems: both },
+    phones: { check: 'shoot', sections: true, stops: 9, legible: true, problems: { w360: 0, w430x932: 0, w375x667: 0 } },
     lost: { check: 'content', width: 1440, problems: 0 }, lost375: { check: 'content', width: 375, problems: 0 }, perf: { check: 'perf', problems: { phone: 0, desktop: 0 } },
     grey: { check: 'look', retell: true, pictures: 26, ours: [] }, look: { check: 'look', pictures: 26, ours },
   };
@@ -156,6 +169,7 @@ try {
     ['a phone that failed before a desktop that passed', 3, { 'receipts.jsonl': receipts({ perf: { check: 'perf', problems: { phone: 4 } } }, { check: 'perf', problems: { desktop: 0 } }) }],
     ['a walk down one screen size only', 3, { 'receipts.jsonl': receipts({ walk: { ...full.walk, problems: { w375: 0 }, thread: { w375: 90 } } }) }],
     ['a thread that is gone after the opening', 3, { 'receipts.jsonl': receipts({ walk: { ...full.walk, thread: { w1440: 25, w375: 80 } } }) }],
+    ['words that run into the picture on a narrow phone', 3, { 'receipts.jsonl': receipts({ phones: { ...full.phones, problems: { ...full.phones.problems, w360: 2 } } }) }],
     ['something lost on the phone', 3, { 'receipts.jsonl': receipts({ lost375: { ...full.lost375, problems: 2 } }) }],
     ['checks that are older than the page', 3, { 'receipts.jsonl': receipts().replaceAll(/"at":"[^"]+"/g, '"at":"2020-01-01T00:00:00Z"') }],
     ['a review without pairs', 3, { 'receipts.jsonl': receipts({ look: { ...full.look, ours: [] } }) }],

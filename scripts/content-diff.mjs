@@ -70,7 +70,8 @@ const afterNumbers = new Set(facts
   : after.numbers.map(normNumber));
 // A link survives if the new page links to the same address, whatever its words. Links to the site itself compare
 // by path: the site is the old page's host and the new page's host (a local build of the redesign links to the
-// live domain), with or without www. A link to a place on its own page is that place, wherever the page is served.
+// live domain), with or without www. A link to a place on its own page is that place, wherever the page is served, and it is
+// kept while the new page still has the place: a visitor gets there by reading on.
 const bare = (host) => host.replace(/^www\./, '');
 const ownHosts = new Set((facts ? [after.url] : [before.url, after.url]).map((u) => bare(new URL(u).host)));
 const normHref = (h, page) => {
@@ -81,8 +82,9 @@ const normHref = (h, page) => {
     return (ownHosts.has(bare(u.host)) ? path : bare(u.host) + path) + u.search + u.hash;
   } catch { return h; }
 };
-const afterHrefs = new Set(after.links.map((l) => normHref(l.href, after.url)));
+const afterHrefs = new Set([...after.links.map((l) => normHref(l.href, after.url)), ...(after.anchors ?? []).map((id) => '#' + encodeURI(id))]);
 const samePage = (h) => normHref(h, before.url) === normHref(before.url, before.url);
+const linkLine = (l) => `${l.text || '(no text)'} ==> ${l.href}`;
 const linkKept = (l) => afterHrefs.has(normHref(l.href, before.url));
 
 // Same words, another meaning. Each sentence of the old page is held against the one of the new page that is nearest to it in its
@@ -124,7 +126,7 @@ for (const { text, under } of facts ? [] : before.places ?? []) {
 
 const missing = {
   numbers: before.numbers.filter((n) => !afterNumbers.has(normNumber(n)) && !isIgnored(n)),
-  links: before.links.filter((l) => !samePage(l.href) && !linkKept(l) && !isIgnored(l.text + ' ' + l.href)),
+  links: before.links.filter((l) => !samePage(l.href) && !linkKept(l) && !isIgnored(linkLine(l))),
   headings: before.headings.filter((h) => !covered(h.text) && !isIgnored(h.text)).map((h) => h.text),
   text: before.blocks.filter((b) => words(b).size >= 3 && !covered(b) && !isIgnored(b)),
   meaning: turned.filter((t) => !isIgnored(t)),
@@ -158,7 +160,7 @@ const show = (title, list, fmt = (x) => x) => {
   for (const x of list) console.log(`  - ${fmt(x)}`);
 };
 show('Missing numbers (FAIL: a fact the visitor acts on)', missing.numbers);
-show('Missing links (FAIL: a page the visitor can no longer reach)', missing.links, (l) => `${l.text || '(no text)'} ==> ${l.href}`);
+show('Missing links (FAIL: a page the visitor can no longer reach)', missing.links, linkLine);
 show('Headings with no match (check: rephrased, moved or lost?)', missing.headings);
 show('Kept its words and says something else (check each: a visitor acts on this)', missing.meaning);
 show('Text with no match (check: rephrased, moved or lost?)', missing.text, (t) => (t.length > 140 ? t.slice(0, 137) + '...' : t));
